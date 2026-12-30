@@ -1245,4 +1245,518 @@ theorem bentCutBlock_partial_area_deficit_le {T z η : ℝ} (hT0 : 0 < T) (hT1 :
   have h20 : 20 / T = 20 * (1 / T) := by ring
   linarith
 
+/-! ## Section 4: Deterministic Bernoulli Progression, General Weierstrass Angle, and Sliver/Peel Helpers -/
+
+/-- Deterministic Bernoulli progression bound for fractional parts along an arithmetic progression:
+for any `C : ℝ`, `z ∈ (0, 1]`, and `L : ℕ`,
+`∑ n ∈ Finset.range L, Int.fract (C + z * n) ≤ (1 / 2 + z / 2) * L + 1 + 1 / (8 * z)`. -/
+theorem bernoulli_prog_fract_sum_le (C z : ℝ) (L : ℕ) (hz0 : 0 < z) (hz1 : z ≤ 1) :
+    ∑ n ∈ Finset.range L, Int.fract (C + z * (n : ℝ)) ≤
+      (1 / 2 + z / 2) * (L : ℝ) + 1 + 1 / (8 * z) := by
+  let F : ℝ → ℝ := fun u => (Int.fract u ^ 2 - Int.fract u) / 2
+  have hF_bounds : ∀ u : ℝ, -(1 / 8 : ℝ) ≤ F u ∧ F u ≤ 0 := fun u => by
+    have h0 : 0 ≤ Int.fract u := Int.fract_nonneg u
+    have h1 : Int.fract u < 1 := Int.fract_lt_one u
+    dsimp only [F]
+    constructor <;> nlinarith [sq_nonneg (Int.fract u - 1 / 2)]
+  have hstep : ∀ a : ℝ, Int.fract a ≤
+      (1 / 2 - z / 2) + (F (a + z) - F a) / z + ((Int.floor (a + z) : ℝ) - (Int.floor a : ℝ)) := by
+    intro a
+    have hfa0 : 0 ≤ Int.fract a := Int.fract_nonneg a
+    have hfa1 : Int.fract a < 1 := Int.fract_lt_one a
+    have hfl_le : Int.floor a ≤ Int.floor (a + z) := Int.floor_mono (by linarith)
+    have hfl_hi : Int.floor (a + z) ≤ Int.floor a + 1 := by
+      have hlt : a + z < ((Int.floor a + 2 : ℤ) : ℝ) := by
+        push_cast; linarith [Int.lt_floor_add_one a]
+      have hltZ : Int.floor (a + z) < Int.floor a + 2 := (Int.floor_lt).mpr hlt
+      omega
+    have hcases : Int.floor (a + z) = Int.floor a ∨ Int.floor (a + z) = Int.floor a + 1 := by omega
+    rcases hcases with h0 | h1
+    · have hfr : Int.fract (a + z) = Int.fract a + z := by
+        simp only [Int.fract, h0]; ring
+      have hFd : (F (a + z) - F a) / z = Int.fract a - 1 / 2 + z / 2 := by
+        dsimp only [F]; rw [hfr]; field_simp [hz0.ne']; ring
+      rw [hFd, h0]; linarith
+    · have hfr : Int.fract (a + z) = Int.fract a + z - 1 := by
+        simp only [Int.fract, h1]; push_cast; ring
+      have hfr_le : Int.fract (a + z) ≤ z := by linarith
+      have hFd : (F (a + z) - F a) / z = Int.fract a - 1 / 2 + z / 2 - Int.fract (a + z) / z := by
+        dsimp only [F]
+        have hnum : (Int.fract (a + z) ^ 2 - Int.fract (a + z)) / 2 - (Int.fract a ^ 2 - Int.fract a) / 2 =
+            z * (Int.fract a - 1 / 2 + z / 2) - Int.fract (a + z) := by
+          rw [hfr]; ring
+        rw [hnum]; field_simp [hz0.ne']
+      have hdiv : Int.fract (a + z) / z ≤ 1 := (div_le_one hz0).mpr hfr_le
+      have hfl_diff : (Int.floor (a + z) : ℝ) - (Int.floor a : ℝ) = 1 := by
+        rw [h1]; push_cast; ring
+      rw [hFd, hfl_diff]; linarith
+  have hsum_le : ∑ n ∈ Finset.range L, Int.fract (C + z * (n : ℝ)) ≤
+      ∑ n ∈ Finset.range L, ((1 / 2 - z / 2) +
+        (F (C + z * ((n + 1 : ℕ) : ℝ)) - F (C + z * (n : ℝ))) / z +
+        ((Int.floor (C + z * ((n + 1 : ℕ) : ℝ)) : ℝ) - (Int.floor (C + z * (n : ℝ)) : ℝ))) := by
+    refine Finset.sum_le_sum fun n _ => ?_
+    have heq : C + z * (n : ℝ) + z = C + z * ((n + 1 : ℕ) : ℝ) := by push_cast; ring
+    simpa only [heq] using hstep (C + z * (n : ℝ))
+  have hteleF : ∑ n ∈ Finset.range L,
+      (F (C + z * ((n + 1 : ℕ) : ℝ)) - F (C + z * (n : ℝ))) / z =
+      (F (C + z * (L : ℝ)) - F C) / z := by
+    rw [← Finset.sum_div]
+    have ht := Finset.sum_range_sub (fun n => F (C + z * (n : ℝ))) L
+    simp only [Nat.cast_zero, mul_zero, add_zero] at ht
+    rw [ht]
+  have hteleFl : ∑ n ∈ Finset.range L,
+      ((Int.floor (C + z * ((n + 1 : ℕ) : ℝ)) : ℝ) - (Int.floor (C + z * (n : ℝ)) : ℝ)) =
+      (Int.floor (C + z * (L : ℝ)) : ℝ) - (Int.floor C : ℝ) := by
+    have ht := Finset.sum_range_sub (fun n => (Int.floor (C + z * (n : ℝ)) : ℝ)) L
+    simp only [Nat.cast_zero, mul_zero, add_zero] at ht
+    exact ht
+  have hsplit : ∑ n ∈ Finset.range L, ((1 / 2 - z / 2) +
+        (F (C + z * ((n + 1 : ℕ) : ℝ)) - F (C + z * (n : ℝ))) / z +
+        ((Int.floor (C + z * ((n + 1 : ℕ) : ℝ)) : ℝ) - (Int.floor (C + z * (n : ℝ)) : ℝ))) =
+      (1 / 2 - z / 2) * (L : ℝ) + (F (C + z * (L : ℝ)) - F C) / z +
+        ((Int.floor (C + z * (L : ℝ)) : ℝ) - (Int.floor C : ℝ)) := by
+    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hteleF, hteleFl]
+    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    ring
+  rw [hsplit] at hsum_le
+  have hF_diff : (F (C + z * (L : ℝ)) - F C) / z ≤ 1 / (8 * z) := by
+    have hnum : F (C + z * (L : ℝ)) - F C ≤ 1 / 8 := by
+      linarith [(hF_bounds (C + z * (L : ℝ))).2, (hF_bounds C).1]
+    calc (F (C + z * (L : ℝ)) - F C) / z ≤ (1 / 8 : ℝ) / z :=
+          div_le_div_of_nonneg_right hnum hz0.le
+      _ = 1 / (8 * z) := by ring
+  have hfl_diff : (Int.floor (C + z * (L : ℝ)) : ℝ) - (Int.floor C : ℝ) ≤ z * (L : ℝ) + 1 := by
+    have h1 : (Int.floor (C + z * (L : ℝ)) : ℝ) ≤ C + z * (L : ℝ) := Int.floor_le _
+    have h2 : C - 1 < (Int.floor C : ℝ) := by linarith [Int.lt_floor_add_one C]
+    linarith
+  linarith
+
+/-- Deterministic Bernoulli column packing of `rightTrapezoid χ z W_int` (`0 < z ≤ 1`),
+simultaneously achieving both `(1 + z / 2) * W_int` and `(1 / 2 + z) * W_int + 1 + 1 / (8 * z)`. -/
+theorem gridRightTrapezoid_pack_bernoulli (χ z : ℝ) (W_int : ℕ)
+    (hχ : 0 ≤ χ) (hz0 : 0 < z) (hz1 : z ≤ 1) :
+    ∃ P : RegionPacking (rightTrapezoid χ z (W_int : ℝ)),
+      rightTrapezoidArea χ z (W_int : ℝ) - (P.card : ℝ) ≤
+        min ((1 + z / 2) * (W_int : ℝ)) ((1 / 2 + z) * (W_int : ℝ) + 1 + 1 / (8 * z)) := by
+  let colH : Fin W_int → ℕ := fun n => Nat.floor (χ + z * (n.val : ℝ))
+  let Ωcol : Fin W_int → Set (Fin 2 → ℝ) := fun n =>
+    {x : Fin 2 → ℝ | (n.val : ℝ) ≤ x 0 ∧ x 0 ≤ (n.val : ℝ) + 1 ∧ 0 ≤ x 1 ∧ x 1 ≤ (colH n : ℝ)}
+  let Pcol : ∀ n : Fin W_int, RegionPacking (Ωcol n) := fun n =>
+    let g := axisGrid2D 1 (colH n)
+    (g.1.translate (vec2 (n.val : ℝ) 0)).mono (fun x hx => by
+      have h0 := hx 0 (Set.mem_univ 0)
+      have h1 := hx 1 (Set.mem_univ 1)
+      simp only [Pi.sub_apply, vec2_0, vec2_1, sub_zero, Set.mem_Icc,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Nat.cast_one] at h0 h1
+      exact ⟨by linarith [h0.1], by linarith [h0.2], h1.1, h1.2⟩)
+  have hIn : ∀ n : Fin W_int, Ωcol n ⊆ rightTrapezoid χ z (W_int : ℝ) := fun n x hx => by
+    have hn_nn : (0 : ℝ) ≤ (n.val : ℝ) := Nat.cast_nonneg _
+    have hn_lt : (n.val : ℝ) + 1 ≤ (W_int : ℝ) := by exact_mod_cast n.isLt
+    have hfl : (colH n : ℝ) ≤ χ + z * (n.val : ℝ) := Nat.floor_le (by positivity)
+    exact ⟨by linarith [hx.1], by linarith [hx.2.1], hx.2.2.1, by nlinarith [hx.1, hx.2.2.2, hfl]⟩
+  have hSep : ∀ n₁ n₂ : Fin W_int, n₁ ≠ n₂ → ∀ i j,
+      Disjoint ((Pcol n₁).squares i).openRegion ((Pcol n₂).squares j).openRegion :=
+    fun n₁ n₂ hne i j => by
+    rw [Set.disjoint_left]; intro x hx1 hx2
+    have hval : n₁.val ≠ n₂.val := fun h => hne (Fin.ext h)
+    let e0 : Fin 2 → ℝ := vec2 1 0
+    have he0 : e0 0 ≠ 0 ∨ e0 1 ≠ 0 := Or.inl one_ne_zero
+    have hdot : ∀ y : Fin 2 → ℝ, dot2 e0 y = y 0 := fun y => by simp [dot2, e0]
+    have h1 : dot2 e0 x < (n₁.val : ℝ) + 1 :=
+      openRegion_strict_halfspace ((Pcol n₁).squares i) he0
+        (fun y hy => by change dot2 e0 y ≤ _; rw [hdot]; exact ((Pcol n₁).hIn i hy).2.1) hx1
+    have h1' : (n₁.val : ℝ) < dot2 e0 x :=
+      openRegion_strict_halfspace_ge ((Pcol n₁).squares i) he0
+        (fun y hy => by change _ ≤ dot2 e0 y; rw [hdot]; exact ((Pcol n₁).hIn i hy).1) hx1
+    have h2 : dot2 e0 x < (n₂.val : ℝ) + 1 :=
+      openRegion_strict_halfspace ((Pcol n₂).squares j) he0
+        (fun y hy => by change dot2 e0 y ≤ _; rw [hdot]; exact ((Pcol n₂).hIn j hy).2.1) hx2
+    have h2' : (n₂.val : ℝ) < dot2 e0 x :=
+      openRegion_strict_halfspace_ge ((Pcol n₂).squares j) he0
+        (fun y hy => by change _ ≤ dot2 e0 y; rw [hdot]; exact ((Pcol n₂).hIn j hy).1) hx2
+    rw [hdot] at h1 h1' h2 h2'
+    rcases lt_or_gt_of_ne hval with hlt | hgt
+    · have : (n₁.val : ℝ) + 1 ≤ (n₂.val : ℝ) := by exact_mod_cast hlt
+      linarith
+    · have : (n₂.val : ℝ) + 1 ≤ (n₁.val : ℝ) := by exact_mod_cast hgt
+      linarith
+  rcases RegionPacking.glueFin Ωcol Pcol hIn hSep with ⟨P, hPcard⟩
+  refine ⟨P, ?_⟩
+  have hcard_eq : (P.card : ℝ) = ∑ n ∈ Finset.range W_int, (Nat.floor (χ + z * (n : ℝ)) : ℝ) := by
+    rw [hPcard, Nat.cast_sum]
+    have hfin : ∑ n : Fin W_int, ((Pcol n).card : ℝ) = ∑ n : Fin W_int, (colH n : ℝ) :=
+      Finset.sum_congr rfl fun n _ => by
+        dsimp only [Pcol, RegionPacking.mono, RegionPacking.translate]
+        rw [(axisGrid2D 1 (colH n)).2]; simp
+    rw [hfin]
+    exact Fin.sum_univ_eq_sum_range (fun n => (Nat.floor (χ + z * (n : ℝ)) : ℝ)) W_int
+  have hsum_nat : (∑ n ∈ Finset.range W_int, (n : ℝ)) = (W_int : ℝ) * ((W_int : ℝ) - 1) / 2 := by
+    have hnat : 2 * ∑ n ∈ Finset.range W_int, n = W_int * (W_int - 1) := by
+      have := Finset.sum_range_id_mul_two W_int; linarith
+    have hcast : (2 : ℝ) * ((∑ n ∈ Finset.range W_int, n : ℕ) : ℝ) = ((W_int * (W_int - 1) : ℕ) : ℝ) := by
+      exact_mod_cast hnat
+    rw [Nat.cast_sum] at hcast
+    by_cases hW0 : W_int = 0
+    · subst hW0; simp
+    · rw [Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ W_int), Nat.cast_one] at hcast
+      linarith
+  have hlin : ∑ n ∈ Finset.range W_int, (χ + z * (n : ℝ)) =
+      rightTrapezoidArea χ z (W_int : ℝ) - (z / 2) * (W_int : ℝ) := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, hsum_nat]
+    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    unfold rightTrapezoidArea; ring
+  have hdiff : rightTrapezoidArea χ z (W_int : ℝ) - (P.card : ℝ) =
+      (z / 2) * (W_int : ℝ) + ∑ n ∈ Finset.range W_int, Int.fract (χ + z * (n : ℝ)) := by
+    rw [hcard_eq]
+    have hfr : ∑ n ∈ Finset.range W_int, ((χ + z * (n : ℝ)) - (Nat.floor (χ + z * (n : ℝ)) : ℝ)) =
+        ∑ n ∈ Finset.range W_int, Int.fract (χ + z * (n : ℝ)) := by
+      refine Finset.sum_congr rfl fun n _ => ?_
+      have hnn : 0 ≤ χ + z * (n : ℝ) := by positivity
+      have hfl : Int.floor (χ + z * (n : ℝ)) = (Nat.floor (χ + z * (n : ℝ)) : ℤ) :=
+        Int.floor_eq_iff.mpr ⟨by push_cast; exact Nat.floor_le hnn, by push_cast; exact Nat.lt_floor_add_one _⟩
+      simp only [Int.fract, hfl, Int.cast_natCast]
+    rw [Finset.sum_sub_distrib, hlin] at hfr
+    linarith
+  rw [hdiff]
+  refine le_min ?_ ?_
+  · have htriv : ∑ n ∈ Finset.range W_int, Int.fract (χ + z * (n : ℝ)) ≤ (W_int : ℝ) := by
+      calc ∑ n ∈ Finset.range W_int, Int.fract (χ + z * (n : ℝ))
+          ≤ ∑ _n ∈ Finset.range W_int, (1 : ℝ) := Finset.sum_le_sum fun n _ => (Int.fract_lt_one _).le
+        _ = (W_int : ℝ) := by simp
+    linarith
+  · have hb := bernoulli_prog_fract_sum_le χ z W_int hz0 hz1
+    linarith
+
+/-- Explicit Weierstrass construction of `TiltedRowAngle b δ` valid for all `b ≥ 6` and `δ ∈ (0, 1)`. -/
+def mkTiltedRowAngle_all {b : ℕ} (hb : 6 ≤ b) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    TiltedRowAngle b δ :=
+  let D : ℝ := 2 * (b : ℝ) - δ
+  let R : ℝ := Real.sqrt (1 + δ * D)
+  let t : ℝ := (1 + R) / D
+  let c : ℝ := (1 - t ^ 2) / (1 + t ^ 2)
+  let s : ℝ := 2 * t / (1 + t ^ 2)
+  let z : ℝ := s / c
+  have hbR : (6 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
+  have hD_ge : (11 : ℝ) ≤ D := by dsimp only [D]; linarith
+  have hD_pos : 0 < D := by linarith
+  have hdisc_pos : 1 < 1 + δ * D := by nlinarith
+  have hR_gt1 : 1 < R := by
+    dsimp only [R]; calc (1 : ℝ) = Real.sqrt 1 := by simp
+      _ < Real.sqrt (1 + δ * D) := Real.sqrt_lt_sqrt (by norm_num) hdisc_pos
+  have hR_sq : R ^ 2 = 1 + δ * D := Real.sq_sqrt (by linarith)
+  have hR_le : R ≤ 1 + Real.sqrt (δ * D) := by
+    dsimp only [R]
+    have hsq : 1 + δ * D ≤ (1 + Real.sqrt (δ * D)) ^ 2 := by
+      have hs := Real.sq_sqrt (by positivity : 0 ≤ δ * D)
+      have hnn : 0 ≤ Real.sqrt (δ * D) := Real.sqrt_nonneg _
+      nlinarith
+    calc Real.sqrt (1 + δ * D) ≤ Real.sqrt ((1 + Real.sqrt (δ * D)) ^ 2) := Real.sqrt_le_sqrt hsq
+      _ = 1 + Real.sqrt (δ * D) := Real.sqrt_sq (by positivity)
+  have hR_le_2b : R ≤ Real.sqrt (2 * (b : ℝ)) := by
+    have h1 : 1 + δ * D ≤ 2 * (b : ℝ) := by dsimp only [D]; nlinarith
+    exact Real.sqrt_le_sqrt h1
+  have ht_pos : 0 < t := by dsimp only [t]; positivity
+  have ht_le_half : t ≤ 1 / 2 := by
+    dsimp only [t]
+    rw [div_le_iff₀ hD_pos]
+    have hsq : 2 * (b : ℝ) ≤ (D / 2 - 1) ^ 2 := by dsimp only [D]; nlinarith
+    have hrt : Real.sqrt (2 * (b : ℝ)) ≤ D / 2 - 1 := by
+      calc Real.sqrt (2 * (b : ℝ)) ≤ Real.sqrt ((D / 2 - 1) ^ 2) := Real.sqrt_le_sqrt hsq
+        _ = D / 2 - 1 := Real.sqrt_sq (by linarith)
+    linarith
+  have h1t2_pos : 0 < 1 + t ^ 2 := by positivity
+  have h1mt2_pos : 0 < 1 - t ^ 2 := by nlinarith
+  have hc_pos : 0 < c := div_pos h1mt2_pos h1t2_pos
+  have hc_le1 : c ≤ 1 := (div_le_one h1t2_pos).mpr (by nlinarith)
+  have hs_pos : 0 < s := div_pos (by linarith) h1t2_pos
+  have hs_lt1 : s < 1 := (div_lt_one h1t2_pos).mpr (by nlinarith)
+  have hcs : c ^ 2 + s ^ 2 = 1 := by
+    dsimp only [c, s]; field_simp [h1t2_pos.ne']; ring
+  have hquad : D * t ^ 2 - 2 * t - δ = 0 := by
+    dsimp only [t]
+    have h1 : D * ((1 + R) / D) ^ 2 - 2 * ((1 + R) / D) - δ =
+        ((1 + R) ^ 2 - 2 * (1 + R) - δ * D) / D := by field_simp [hD_pos.ne']
+    rw [h1]; have hnum : (1 + R) ^ 2 - 2 * (1 + R) - δ * D = 0 := by nlinarith [hR_sq]
+    rw [hnum, zero_div]
+  have hwidth : (b : ℝ) * c + s = (b : ℝ) - δ := by
+    dsimp only [c, s]
+    rw [show (b : ℝ) * ((1 - t ^ 2) / (1 + t ^ 2)) + 2 * t / (1 + t ^ 2) =
+        ((b : ℝ) * (1 - t ^ 2) + 2 * t) / (1 + t ^ 2) by ring, div_eq_iff h1t2_pos.ne']
+    dsimp only [D] at hquad
+    linarith
+  have hz_eq_t : z = 2 * t / (1 - t ^ 2) := by
+    dsimp only [z, s, c]; field_simp [h1t2_pos.ne', h1mt2_pos.ne']
+  have hz_le : z ≤ 4 * (1 / (b : ℝ) + Real.sqrt (δ / (b : ℝ))) := by
+    rw [hz_eq_t]
+    have hden : (3 / 4 : ℝ) ≤ 1 - t ^ 2 := by nlinarith
+    have hD_lo : (11 / 6 : ℝ) * (b : ℝ) ≤ D := by dsimp only [D]; linarith
+    have hnum : 1 + R ≤ 2 + Real.sqrt (2 * δ * (b : ℝ)) := by
+      have h1 : δ * D ≤ 2 * δ * (b : ℝ) := by dsimp only [D]; nlinarith
+      linarith [hR_le, Real.sqrt_le_sqrt h1]
+    have ht_bd : t ≤ (2 + Real.sqrt (2 * δ * (b : ℝ))) / ((11 / 6 : ℝ) * (b : ℝ)) := by
+      dsimp only [t]
+      calc (1 + R) / D ≤ (2 + Real.sqrt (2 * δ * (b : ℝ))) / D :=
+            div_le_div_of_nonneg_right hnum hD_pos.le
+        _ ≤ (2 + Real.sqrt (2 * δ * (b : ℝ))) / ((11 / 6 : ℝ) * (b : ℝ)) :=
+            div_le_div_of_nonneg_left (by positivity) (by positivity) hD_lo
+    have hrt : Real.sqrt (2 * δ * (b : ℝ)) / (b : ℝ) = Real.sqrt 2 * Real.sqrt (δ / (b : ℝ)) := by
+      have hbpos : (0 : ℝ) < (b : ℝ) := by linarith
+      rw [Real.sqrt_div hδ0.le,
+        Real.sqrt_mul (by positivity : 0 ≤ 2 * δ), Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
+      have hsqb := Real.mul_self_sqrt hbpos.le
+      have hsp : 0 < Real.sqrt (b : ℝ) := Real.sqrt_pos.mpr hbpos
+      field_simp [hbpos.ne', hsp.ne']; nlinarith
+    have hsq2 : Real.sqrt 2 ≤ 3 / 2 := by
+      calc Real.sqrt 2 ≤ Real.sqrt ((3 / 2 : ℝ) ^ 2) := Real.sqrt_le_sqrt (by norm_num)
+        _ = 3 / 2 := Real.sqrt_sq (by norm_num)
+    have ht_bd2 : t ≤ (12 / 11 : ℝ) * (1 / (b : ℝ)) + (9 / 11 : ℝ) * Real.sqrt (δ / (b : ℝ)) := by
+      have heq : (2 + Real.sqrt (2 * δ * (b : ℝ))) / ((11 / 6 : ℝ) * (b : ℝ)) =
+          (12 / 11 : ℝ) * (1 / (b : ℝ)) + (6 / 11 : ℝ) * (Real.sqrt (2 * δ * (b : ℝ)) / (b : ℝ)) := by
+        field_simp [show (b : ℝ) ≠ 0 by linarith]; ring
+      rw [heq, hrt] at ht_bd
+      have hnn : 0 ≤ Real.sqrt (δ / (b : ℝ)) := Real.sqrt_nonneg _
+      nlinarith
+    calc 2 * t / (1 - t ^ 2) ≤ 2 * t / (3 / 4 : ℝ) :=
+          div_le_div_of_nonneg_left (by positivity) (by norm_num) hden
+      _ = (8 / 3 : ℝ) * t := by ring
+      _ ≤ (8 / 3 : ℝ) * ((12 / 11 : ℝ) * (1 / (b : ℝ)) + (9 / 11 : ℝ) * Real.sqrt (δ / (b : ℝ))) :=
+          mul_le_mul_of_nonneg_left ht_bd2 (by norm_num)
+      _ ≤ 4 * (1 / (b : ℝ) + Real.sqrt (δ / (b : ℝ))) := by
+          have h1 : 0 ≤ 1 / (b : ℝ) := by positivity
+          have h2 : 0 ≤ Real.sqrt (δ / (b : ℝ)) := Real.sqrt_nonneg _
+          nlinarith
+  have hz_ge : 1 / (b : ℝ) ≤ z := by
+    rw [hz_eq_t]
+    have ht_ge : 2 / D ≤ t := by
+      dsimp only [t]; exact div_le_div_of_nonneg_right (by linarith) hD_pos.le
+    have h2D : 1 / (b : ℝ) ≤ 2 / D := by
+      rw [div_le_div_iff₀ (by linarith) hD_pos]; dsimp only [D]; linarith
+    have hden1 : 1 - t ^ 2 ≤ 1 := by nlinarith
+    calc 1 / (b : ℝ) ≤ 2 / D := h2D
+      _ ≤ t := ht_ge
+      _ ≤ 2 * t := by linarith
+      _ ≤ 2 * t / (1 - t ^ 2) := (le_div_iff₀ h1mt2_pos).mpr (by nlinarith)
+  { c, s, z, hc_pos, hc_le1, hs_pos, hs_lt1, hcs, hz_eq := rfl,
+    hz_pos := div_pos hs_pos hc_pos, hwidth, hz_le, hz_ge }
+
+/-- Exact Weierstrass parameter formulas and tight two-sided bounds for `mkTiltedRowAngle_all`. -/
+theorem mkTiltedRowAngle_all_exact {b : ℕ} (hb : 6 ≤ b) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    let A := mkTiltedRowAngle_all hb hδ0 hδ1
+    let D : ℝ := 2 * (b : ℝ) - δ
+    let R : ℝ := Real.sqrt (1 + δ * D)
+    let t : ℝ := (1 + R) / D
+    (0 < t ∧ t ≤ 1 / 2) ∧
+    A.c = (1 - t ^ 2) / (1 + t ^ 2) ∧
+    A.s = 2 * t / (1 + t ^ 2) ∧
+    A.z = 2 * t / (1 - t ^ 2) ∧
+    A.s ≤ 2 * t ∧
+    2 / (b : ℝ) ≤ A.z ∧
+    Real.sqrt (2 * δ / (b : ℝ)) ≤ A.z := by
+  intro A D R t
+  have hbR : (6 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
+  have hD_pos : 0 < D := by dsimp only [D]; linarith
+  have hR_gt1 : 1 < R := by
+    dsimp only [R]; calc (1 : ℝ) = Real.sqrt 1 := by simp
+      _ < Real.sqrt (1 + δ * D) := Real.sqrt_lt_sqrt (by norm_num) (by nlinarith)
+  have ht_pos : 0 < t := by dsimp only [t]; positivity
+  have ht_le_half : t ≤ 1 / 2 := by
+    dsimp only [t]
+    rw [div_le_iff₀ hD_pos]
+    have h1 : 1 + δ * D ≤ 2 * (b : ℝ) := by dsimp only [D]; nlinarith
+    have h2 : 2 * (b : ℝ) ≤ (D / 2 - 1) ^ 2 := by dsimp only [D]; nlinarith
+    have hrt : R ≤ D / 2 - 1 := by
+      calc R ≤ Real.sqrt ((D / 2 - 1) ^ 2) := Real.sqrt_le_sqrt (h1.trans h2)
+        _ = D / 2 - 1 := Real.sqrt_sq (by dsimp only [D]; linarith)
+    linarith
+  have h1t2_pos : 0 < 1 + t ^ 2 := by positivity
+  have h1mt2_pos : 0 < 1 - t ^ 2 := by nlinarith
+  have hc_eq : A.c = (1 - t ^ 2) / (1 + t ^ 2) := rfl
+  have hs_eq : A.s = 2 * t / (1 + t ^ 2) := rfl
+  have hz_eq : A.z = 2 * t / (1 - t ^ 2) := by
+    rw [A.hz_eq, hs_eq, hc_eq]; field_simp [h1t2_pos.ne', h1mt2_pos.ne']
+  have hs_le : A.s ≤ 2 * t := by
+    rw [hs_eq]; exact div_le_self (by positivity) (by nlinarith)
+  have hz_ge_2b : 2 / (b : ℝ) ≤ A.z := by
+    rw [hz_eq]
+    have ht_ge : 2 / D ≤ t := by dsimp only [t]; exact div_le_div_of_nonneg_right (by linarith) hD_pos.le
+    have h4D : 2 / (b : ℝ) ≤ 4 / D := by
+      rw [div_le_div_iff₀ (by linarith) hD_pos]; dsimp only [D]; linarith
+    calc 2 / (b : ℝ) ≤ 4 / D := h4D
+      _ = 2 * (2 / D) := by ring
+      _ ≤ 2 * t := by linarith
+      _ ≤ 2 * t / (1 - t ^ 2) := (le_div_iff₀ h1mt2_pos).mpr (by nlinarith)
+  have hz_ge_sq : Real.sqrt (2 * δ / (b : ℝ)) ≤ A.z := by
+    rw [hz_eq]
+    have h1 : 2 * δ / (b : ℝ) ≤ (2 * t) ^ 2 := by
+      have hD_le : D ≤ 2 * (b : ℝ) := by dsimp only [D]; linarith
+      have hR_sq : R ^ 2 = 1 + δ * D := Real.sq_sqrt (by nlinarith)
+      have h2t_ge : 4 * δ / D ≤ (2 * t) ^ 2 := by
+        dsimp only [t]
+        rw [show (2 * ((1 + R) / D)) ^ 2 = 4 * (1 + R) ^ 2 / D ^ 2 by ring,
+          div_le_div_iff₀ hD_pos (pow_pos hD_pos 2)]
+        nlinarith [hR_gt1, hR_sq]
+      calc 2 * δ / (b : ℝ) = 4 * δ / (2 * (b : ℝ)) := by field_simp [show (b : ℝ) ≠ 0 by linarith]; norm_num
+        _ ≤ 4 * δ / D := div_le_div_of_nonneg_left (by positivity) hD_pos hD_le
+        _ ≤ (2 * t) ^ 2 := h2t_ge
+    calc Real.sqrt (2 * δ / (b : ℝ)) ≤ Real.sqrt ((2 * t) ^ 2) := Real.sqrt_le_sqrt h1
+      _ = 2 * t := Real.sqrt_sq (by positivity)
+      _ ≤ 2 * t / (1 - t ^ 2) := (le_div_iff₀ h1mt2_pos).mpr (by nlinarith)
+  exact ⟨⟨ht_pos, ht_le_half⟩, hc_eq, hs_eq, hz_eq, hs_le, hz_ge_2b, hz_ge_sq⟩
+
+/-- Exact empty-sliver embedding from integer width `b - 1` into real width `b - δ` (`0 < δ < 1`). -/
+theorem packTrapezoidReal_sliver {χ z : ℝ} {b : ℕ} {δ : ℝ}
+    (_hχ : 0 ≤ χ) (_hz : 0 ≤ z) (_hδ0 : 0 < δ) (hδ1 : δ < 1) (hb : 2 ≤ b)
+    (P : RegionPacking (rightTrapezoid χ z ((b - 1 : ℕ) : ℝ))) :
+    ∃ Q : RegionPacking (rightTrapezoid χ z ((b : ℝ) - δ)),
+      rightTrapezoidArea χ z ((b : ℝ) - δ) - (Q.card : ℝ) =
+        (rightTrapezoidArea χ z ((b - 1 : ℕ) : ℝ) - (P.card : ℝ)) +
+          (1 - δ) * (χ + z * ((b : ℝ) - 1)) + (1 / 2 : ℝ) * z * (1 - δ) ^ 2 := by
+  have hb1 : ((b - 1 : ℕ) : ℝ) = (b : ℝ) - 1 := by rw [Nat.cast_sub (by omega : 1 ≤ b), Nat.cast_one]
+  have hsub : rightTrapezoid χ z ((b - 1 : ℕ) : ℝ) ⊆ rightTrapezoid χ z ((b : ℝ) - δ) := fun x hx =>
+    ⟨hx.1, by linarith [hx.2.1, hb1, hδ1], hx.2.2.1, hx.2.2.2⟩
+  refine ⟨P.mono hsub, ?_⟩
+  change rightTrapezoidArea χ z ((b : ℝ) - δ) - (P.card : ℝ) = _
+  generalize (P.card : ℝ) = pc
+  unfold rightTrapezoidArea
+  rw [hb1]
+  ring
+
+/-- Sharp pure tilted-row rectangle packer valid for ANY `A : TiltedRowAngle m_s δ` (`0 < δ < 1`,
+`H ≥ 0`), achieving waste `≤ H * A.s + m_s * (1 + (m_s - δ) * A.s)`. -/
+theorem packTiltedRect_sharp {m_s : ℕ} {δ H : ℝ} (A : TiltedRowAngle m_s δ)
+    (_hδ0 : 0 < δ) (hδ1 : δ < 1) (hm : 2 ≤ m_s) (_hH : 0 ≤ H) :
+    let W : ℝ := (m_s : ℝ) - δ
+    ∃ P : RegionPacking (Set.pi Set.univ ![Set.Icc 0 W, Set.Icc 0 H]),
+      W * H - (P.card : ℝ) ≤ H * A.s + (m_s : ℝ) * (1 + W * A.s) := by
+  intro W
+  have hmR : (2 : ℝ) ≤ (m_s : ℝ) := by exact_mod_cast hm
+  have hW_pos : 0 < W := by dsimp only [W]; linarith
+  have hc_pos := A.hc_pos
+  have hz_pos := A.hz_pos
+  let H_avail : ℝ := H - W * A.z
+  by_cases hHav : H_avail ≤ 0
+  · refine ⟨RegionPacking.empty _, ?_⟩
+    simp only [RegionPacking.empty, Nat.cast_zero, sub_zero]
+    have hH_le : H ≤ W * A.z := by dsimp only [H_avail] at hHav; linarith
+    have hW_eq : W = (m_s : ℝ) * A.c + A.s := by dsimp only [W]; linarith [A.hwidth]
+    have h1 : W * A.z * A.c = W * A.s := by rw [A.hz_eq]; field_simp [hc_pos.ne']
+    have hHc : H * A.c ≤ W * A.s := by
+      calc H * A.c ≤ (W * A.z) * A.c := mul_le_mul_of_nonneg_right hH_le hc_pos.le
+        _ = W * A.s := h1
+    have hmul : (m_s : ℝ) * (H * A.c) ≤ (m_s : ℝ) * (W * A.s) :=
+      mul_le_mul_of_nonneg_left hHc (Nat.cast_nonneg _)
+    have hWH_exp : W * H = H * A.s + (m_s : ℝ) * (H * A.c) := by rw [hW_eq]; ring
+    nlinarith [hmR]
+  · push Not at hHav
+    let N : ℕ := Nat.floor (H_avail * A.c)
+    have hN_le : (N : ℝ) ≤ H_avail * A.c := Nat.floor_le (by positivity)
+    have hN_gt : H_avail * A.c - 1 < (N : ℝ) := by
+      dsimp only [N]; linarith [Nat.lt_floor_add_one (H_avail * A.c)]
+    rcases packTiltedBand A 0 N with ⟨P0, hP0_card⟩
+    have hsub : {x : Fin 2 → ℝ | 0 ≤ x 0 ∧ x 0 ≤ W ∧ 0 + A.z * x 0 ≤ x 1 ∧
+        x 1 ≤ 0 + A.z * x 0 + (N : ℝ) / A.c} ⊆
+        Set.pi Set.univ ![Set.Icc 0 W, Set.Icc 0 H] := by
+      intro x hx i _
+      fin_cases i
+      · change 0 ≤ x 0 ∧ x 0 ≤ W; exact ⟨hx.1, hx.2.1⟩
+      · change 0 ≤ x 1 ∧ x 1 ≤ H
+        have h1 : 0 ≤ x 1 := by linarith [hx.2.2.1, mul_nonneg hz_pos.le hx.1]
+        have h2 : x 1 ≤ H := by
+          have hzx : A.z * x 0 ≤ W * A.z := by nlinarith [hx.2.1, hz_pos]
+          have hNc : (N : ℝ) / A.c ≤ H_avail := (div_le_iff₀ hc_pos).mpr hN_le
+          dsimp only [H_avail] at hNc
+          linarith [hx.2.2.2]
+        exact ⟨h1, h2⟩
+    refine ⟨P0.mono hsub, ?_⟩
+    change W * H - (P0.card : ℝ) ≤ _
+    rw [hP0_card, Nat.cast_mul]
+    have hW_eq : W = (m_s : ℝ) * A.c + A.s := by dsimp only [W]; linarith [A.hwidth]
+    have hWz_c : W * A.z * A.c = W * A.s := by rw [A.hz_eq]; field_simp [hc_pos.ne']
+    have hN_low : (N : ℝ) * (m_s : ℝ) ≥ (H * A.c - W * A.s - 1) * (m_s : ℝ) := by
+      have h1 : H_avail * A.c = H * A.c - W * A.s := by dsimp only [H_avail]; linarith [hWz_c]
+      have h2 : H * A.c - W * A.s - 1 ≤ (N : ℝ) := by linarith [hN_gt, h1]
+      exact mul_le_mul_of_nonneg_right h2 (Nat.cast_nonneg _)
+    have hWH_exp : W * H = H * A.s + H * A.c * (m_s : ℝ) := by rw [hW_eq]; ring
+    linarith
+
+/-- Right-strip peel combining an integer-width trapezoid `rightTrapezoid χ z (b - m_s)` with a
+Weierstrass tilted-row rectangle on `[b - m_s, b - δ]`. -/
+theorem packTrapezoidReal_peel {χ z δ : ℝ} {b m_s : ℕ}
+    (hχ : 0 ≤ χ) (hz : 0 ≤ z) (hδ0 : 0 < δ) (hδ1 : δ < 1)
+    (hm : 6 ≤ m_s) (hmb : m_s ≤ b)
+    (P_L : RegionPacking (rightTrapezoid χ z ((b - m_s : ℕ) : ℝ))) :
+    let A_p := mkTiltedRowAngle_all hm hδ0 hδ1
+    let W_s : ℝ := (m_s : ℝ) - δ
+    let H_s : ℝ := χ + z * ((b - m_s : ℕ) : ℝ)
+    ∃ Q : RegionPacking (rightTrapezoid χ z ((b : ℝ) - δ)),
+      rightTrapezoidArea χ z ((b : ℝ) - δ) - (Q.card : ℝ) ≤
+        (rightTrapezoidArea χ z ((b - m_s : ℕ) : ℝ) - (P_L.card : ℝ)) +
+          H_s * A_p.s + (m_s : ℝ) * (1 + W_s * A_p.s) + (1 / 2 : ℝ) * z * W_s ^ 2 := by
+  intro A_p W_s H_s
+  let W_int : ℕ := b - m_s
+  have hWint_R : (W_int : ℝ) = (b : ℝ) - (m_s : ℝ) := Nat.cast_sub hmb
+  have hW_split : (W_int : ℝ) + W_s = (b : ℝ) - δ := by dsimp only [W_s]; linarith
+  have hWint_le : (W_int : ℝ) ≤ (b : ℝ) - δ := by
+    linarith [show (6 : ℝ) ≤ (m_s : ℝ) by exact_mod_cast hm]
+  have hHs_nn : 0 ≤ H_s := by dsimp only [H_s]; positivity
+  rcases packTiltedRect_sharp A_p hδ0 hδ1 (by omega) hHs_nn with ⟨P_R0, hPR0⟩
+  let P_R := P_R0.translate (vec2 (W_int : ℝ) 0)
+  let P_comb : RegionPacking (rightTrapezoid χ z ((b : ℝ) - δ)) := P_L.appendHalfspace P_R
+    (fun x hx => ⟨hx.1, hx.2.1.trans hWint_le, hx.2.2.1, hx.2.2.2⟩)
+    (fun x hx => by
+      have h0 := hx 0 (Set.mem_univ 0); have h1 := hx 1 (Set.mem_univ 1)
+      simp only [Pi.sub_apply, vec2_0, vec2_1, sub_zero, Set.mem_Icc,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at h0 h1
+      have hx0_lo : (W_int : ℝ) ≤ x 0 := by linarith [h0.1]
+      have hx0_hi : x 0 ≤ (b : ℝ) - δ := by linarith [h0.2, hW_split]
+      exact ⟨by linarith [Nat.cast_nonneg (α := ℝ) W_int], hx0_hi, h1.1,
+        by dsimp only [H_s] at h1; nlinarith [hz, h1.2]⟩)
+    (u := vec2 1 0) (Or.inl one_ne_zero) (W_int : ℝ)
+    (fun x hx => by simp only [dot2, vec2_0, vec2_1, one_mul, zero_mul, add_zero]; exact hx.2.1)
+    (fun x hx => by
+      have h0 := hx 0 (Set.mem_univ 0)
+      simp only [Pi.sub_apply, vec2_0, Set.mem_Icc, Matrix.cons_val_zero] at h0
+      simp [dot2]; linarith [h0.1])
+  refine ⟨P_comb, ?_⟩
+  have hcard : (P_comb.card : ℝ) = (P_L.card : ℝ) + (P_R0.card : ℝ) := by
+    change ((P_L.card + P_R0.card : ℕ) : ℝ) = _; push_cast; ring
+  have harea : rightTrapezoidArea χ z ((b : ℝ) - δ) =
+      rightTrapezoidArea χ z (W_int : ℝ) + W_s * H_s + (1 / 2 : ℝ) * z * W_s ^ 2 := by
+    unfold rightTrapezoidArea; dsimp only [H_s]; rw [← hW_split]; ring
+  rw [harea, hcard]
+  linarith [hPR0]
+
+/-- Unrestricted exact full-block area-deficit identity (valid whenever `0 < B.d'`, which holds
+automatically for all `T, z ∈ (0, 1/4]`). -/
+theorem bentCutBlock_full_area_deficit_id {T z η : ℝ} (hT0 : 0 < T) (hT1 : T ≤ 1 / 4)
+    (hz0 : 0 < z) (hz1 : z ≤ 1 / 4) (M P : ℕ) :
+    let B := mkBentCutParams hT0 hT1 hz0 hz1
+    let eR : ℝ := z * ((P : ℝ) - (M : ℝ) * B.Z) + B.w + η + z * B.c0
+    let Ω_area : ℝ := (M : ℝ) * ((P : ℝ) + B.c0) + (1 / 2 : ℝ) * B.κ * (M : ℝ) ^ 2 -
+        ((M : ℝ) * B.q * B.d - B.w - η) ^ 2 / (2 * z * B.d) + eR ^ 2 / (2 * z * B.d')
+    0 < B.d' ∧
+    Ω_area - (M : ℝ) * (P : ℝ) =
+      (M : ℝ) * B.c0 + ((M : ℝ) * B.q / z) * (B.w + η) - (B.w + η) ^ 2 / (2 * z * B.d) +
+        eR ^ 2 / (2 * z * B.d') := by
+  intro B eR Ω_area
+  have hid := bentCutParams_identities hT0 hT1 hz0 hz1
+  have hd_pos : 0 < B.d := by linarith [hid.2.2.2.1.1]
+  have hκ_eq := hid.2.2.2.2.2.1
+  have hd_diff := hid.2.2.2.2.2.2.1
+  have hq_hi := hid.2.2.1.2
+  have hq_lo := hid.2.2.1.1
+  have hq_lt1 : B.q < 1 := by nlinarith
+  have hq_pos : 0 < B.q := by nlinarith
+  have hd'_eq : B.d' = B.d * (1 - B.q ^ 2) := by
+    have hzκ : z * B.κ = B.q ^ 2 * B.d := by rw [hκ_eq, mul_div_cancel₀ _ hz0.ne']
+    linarith
+  have hd'_pos : 0 < B.d' := by
+    rw [hd'_eq]
+    exact mul_pos hd_pos (by nlinarith)
+  refine ⟨hd'_pos, ?_⟩
+  dsimp only [Ω_area]
+  rw [hκ_eq]
+  field_simp [hz0.ne', hd_pos.ne']
+  ring
+
 end SquarePacking.UpperBound

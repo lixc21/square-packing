@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -788,10 +789,15 @@ def mol2D_d2 (r : ℝ) (a b : Fin 2) (x : Fin 2 → ℝ) : ℝ :=
 def mol2D_d3 (r : ℝ) (a b c : Fin 2) (x : Fin 2 → ℝ) : ℝ :=
   (1 / r ^ 5) * mol2D_unit_d3 a b c (fun i => x i / r)
 
-/-- Explicit rational `L^1` derivative constants for `mol2D_unit`. -/
-def K1_mol2D : ℝ := 84
-def K2_mol2D : ℝ := 924
-def K3_mol2D : ℝ := 9240
+/-- Explicit rational pointwise (`L^∞` times `π`) derivative constants for `mol2D_unit`. -/
+def K1_mol2D_inf : ℝ := 84
+def K2_mol2D_inf : ℝ := 924
+def K3_mol2D_inf : ℝ := 9240
+
+/-- Explicit rational `L^1` derivative constants for `mol2D_unit` (via polar integration). -/
+def K1_mol2D : ℝ := 16 / 5
+def K2_mol2D : ℝ := 28
+def K3_mol2D : ℝ := 375
 
 private theorem oneSubNormSq_hasDerivAt (a : Fin 2) (x : Fin 2 → ℝ) :
     HasDerivAt (fun s : ℝ => 1 - ((x + s • stdBasis2 a) 0 ^ 2 + (x + s • stdBasis2 a) 1 ^ 2))
@@ -955,13 +961,188 @@ theorem integral_abs_le_of_ball1_bound {f : (Fin 2 → ℝ) → ℝ} (hf_cont : 
   calc ∫ x in closedBall2 0 1, |f x| ≤ Real.pi * (M / Real.pi) := hmono
     _ = M := mul_div_cancel₀ M Real.pi_pos.ne'
 
+/-- Polar-coordinate `L¹` majorant on the unit disk: if `f` is continuous, vanishes outside
+the unit disk, and `|f(r cos θ, r sin θ)| ≤ R(r) * Θ(θ)` for `r ∈ (0, 1]` and `θ ∈ (-π, π)`,
+then `∫ |f| ≤ (∫_0^1 r * R(r) dr) * (∫_{-π}^{π} Θ(θ) dθ)`. -/
+private theorem integral_ball1_polar_le {f : (Fin 2 → ℝ) → ℝ} (hf_cont : Continuous f)
+    (hsupp : ∀ x : Fin 2 → ℝ, 1 ≤ x 0 ^ 2 + x 1 ^ 2 → f x = 0)
+    {R Θ : ℝ → ℝ} (hR_cont : Continuous R) (hΘ_cont : Continuous Θ)
+    (_hR_nn : ∀ r ∈ Set.Icc (0 : ℝ) 1, 0 ≤ R r) (_hΘ_nn : ∀ θ : ℝ, 0 ≤ Θ θ)
+    (hbd : ∀ r ∈ Set.Ioc (0 : ℝ) 1, ∀ θ ∈ Set.Ioo (-Real.pi) Real.pi,
+      |f (vec2 (r * Real.cos θ) (r * Real.sin θ))| ≤ R r * Θ θ) :
+    ∫ x : Fin 2 → ℝ, |f x| ≤ (∫ r in (0 : ℝ)..1, r * R r) * (∫ θ in (-Real.pi)..Real.pi, Θ θ) := by
+  let g : ℝ × ℝ → ℝ := fun p => |f (vec2 p.1 p.2)|
+  have hcomp : ∫ x : Fin 2 → ℝ, |f x| = ∫ x : Fin 2 → ℝ, g (fin2EquivProd x) :=
+    integral_congr_ae (Eventually.of_forall fun x => by
+      dsimp only [g, fin2EquivProd, MeasurableEquiv.finTwoArrow]
+      congr 2; ext i; fin_cases i <;> rfl)
+  rw [hcomp, fin2EquivProd_measurePreserving.integral_comp' (g := g), ← integral_comp_polarCoord_symm g]
+  have htarget : polarCoord.target = Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi := rfl
+  rw [htarget]
+  let h1 : ℝ → ℝ := (Set.Ioc (0 : ℝ) 1).indicator (fun r => r * R r)
+  have hh1_int : IntegrableOn h1 (Set.Ioi (0 : ℝ)) volume := by
+    have hi : IntegrableOn (fun r : ℝ => r * R r) (Set.Ioc (0 : ℝ) 1) volume :=
+      (continuous_id.mul hR_cont).continuousOn.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
+    exact (hi.integrable_indicator measurableSet_Ioc).integrableOn
+  have hΘ_int : IntegrableOn Θ (Set.Ioo (-Real.pi) Real.pi) volume :=
+    hΘ_cont.continuousOn.integrableOn_Icc.mono_set Set.Ioo_subset_Icc_self
+  have hprod_int : IntegrableOn (fun p : ℝ × ℝ => h1 p.1 * Θ p.2)
+      (Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi) volume := by
+    rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+    exact hh1_int.mul_prod hΘ_int
+  have hpt_le : ∀ p ∈ Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi,
+      p.1 • g (polarCoord.symm p) ≤ h1 p.1 * Θ p.2 := by
+    intro p hp
+    have hp1 : 0 < p.1 := hp.1
+    simp only [smul_eq_mul, polarCoord_symm_apply, g, h1]
+    by_cases hr : p.1 ≤ 1
+    · rw [Set.indicator_of_mem (show p.1 ∈ Set.Ioc (0 : ℝ) 1 from ⟨hp1, hr⟩)]
+      have h1' := hbd p.1 ⟨hp1, hr⟩ p.2 hp.2
+      nlinarith [mul_le_mul_of_nonneg_left h1' hp1.le]
+    · push Not at hr
+      rw [Set.indicator_of_notMem (fun (hm : p.1 ∈ Set.Ioc (0 : ℝ) 1) => not_lt_of_ge hm.2 hr), zero_mul]
+      have hsq : 1 ≤ (p.1 * Real.cos p.2) ^ 2 + (p.1 * Real.sin p.2) ^ 2 := by
+        have hsc := Real.cos_sq_add_sin_sq p.2
+        have heq : (p.1 * Real.cos p.2) ^ 2 + (p.1 * Real.sin p.2) ^ 2 = p.1 ^ 2 * (Real.cos p.2 ^ 2 + Real.sin p.2 ^ 2) := by ring
+        rw [heq, hsc, mul_one]; nlinarith
+      have hfz : f (vec2 (p.1 * Real.cos p.2) (p.1 * Real.sin p.2)) = 0 := by
+        apply hsupp; simpa only [vec2_zero, vec2_one] using hsq
+      rw [hfz, abs_zero, mul_zero]
+  have hg_cont : Continuous (fun p : ℝ × ℝ => p.1 • g (polarCoord.symm p)) := by
+    have hpol : Continuous (polarCoord.symm : ℝ × ℝ → ℝ × ℝ) := by
+      have heq : (polarCoord.symm : ℝ × ℝ → ℝ × ℝ) = fun p => (p.1 * Real.cos p.2, p.1 * Real.sin p.2) :=
+        funext fun p => polarCoord_symm_apply p
+      rw [heq]
+      exact (continuous_fst.mul (Real.continuous_cos.comp continuous_snd)).prodMk
+        (continuous_fst.mul (Real.continuous_sin.comp continuous_snd))
+    have hgf : Continuous g := hf_cont.abs.comp (continuous_pi fun i => by fin_cases i; exact continuous_fst; exact continuous_snd)
+    exact continuous_fst.smul (hgf.comp hpol)
+  have hlhs_int : IntegrableOn (fun p : ℝ × ℝ => p.1 • g (polarCoord.symm p))
+      (Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi) volume := by
+    refine hprod_int.mono' hg_cont.aestronglyMeasurable
+      ((ae_restrict_iff' (measurableSet_Ioi.prod measurableSet_Ioo)).mpr (Eventually.of_forall fun p hp => ?_))
+    have hnn : 0 ≤ p.1 • g (polarCoord.symm p) := mul_nonneg (le_of_lt hp.1) (abs_nonneg _)
+    rw [Real.norm_eq_abs, abs_of_nonneg hnn]
+    exact hpt_le p hp
+  have hmono : ∫ p in Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi, p.1 • g (polarCoord.symm p) ≤
+      ∫ p in Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi, h1 p.1 * Θ p.2 :=
+    setIntegral_mono_on hlhs_int hprod_int (measurableSet_Ioi.prod measurableSet_Ioo) hpt_le
+  have hprod_eq : ∫ p in Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi, h1 p.1 * Θ p.2 =
+      (∫ r in Set.Ioi (0 : ℝ), h1 r) * (∫ θ in Set.Ioo (-Real.pi) Real.pi, Θ θ) := by
+    rw [Measure.volume_eq_prod]
+    exact setIntegral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
+      h1 Θ (Set.Ioi (0 : ℝ)) (Set.Ioo (-Real.pi) Real.pi)
+  have hR_eq : ∫ r in Set.Ioi (0 : ℝ), h1 r = ∫ r in (0 : ℝ)..1, r * R r := by
+    dsimp only [h1]
+    rw [setIntegral_indicator measurableSet_Ioc,
+      Set.inter_eq_right.mpr (fun (r : ℝ) (hr : r ∈ Set.Ioc (0 : ℝ) 1) => hr.1),
+      ← intervalIntegral.integral_of_le zero_le_one]
+  have hΘ_eq : ∫ θ in Set.Ioo (-Real.pi) Real.pi, Θ θ = ∫ θ in (-Real.pi)..Real.pi, Θ θ := by
+    rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+      ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+  rw [hprod_eq, hR_eq, hΘ_eq] at hmono
+  exact hmono
+
+private theorem integral_abs_sin_neg_pi_pi : ∫ θ in (-Real.pi)..Real.pi, |Real.sin θ| = 4 := by
+  have hi : ∀ a b : ℝ, IntervalIntegrable (fun θ => |Real.sin θ|) volume a b := fun a b =>
+    Real.continuous_sin.abs.intervalIntegrable a b
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-Real.pi) 0) (hi 0 Real.pi)]
+  have h1 : ∫ θ in (-Real.pi)..0, |Real.sin θ| = 2 := by
+    have hcongr : ∫ θ in (-Real.pi)..0, |Real.sin θ| = ∫ θ in (-Real.pi)..0, -Real.sin θ :=
+      intervalIntegral.integral_congr fun θ hθ => by
+        rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at hθ
+        have hsn : 0 ≤ Real.sin (-θ) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith [hθ.2]) (by linarith [hθ.1])
+        rw [Real.sin_neg] at hsn
+        exact abs_of_nonpos (by linarith)
+    rw [hcongr]
+    have hF : ∀ θ ∈ Set.uIcc (-Real.pi) 0, HasDerivAt Real.cos (-Real.sin θ) θ := fun θ _ => Real.hasDerivAt_cos θ
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((continuous_neg.comp Real.continuous_sin).intervalIntegrable _ _)]
+    rw [Real.cos_zero, Real.cos_neg, Real.cos_pi]; norm_num
+  have h2 : ∫ θ in (0 : ℝ)..Real.pi, |Real.sin θ| = 2 := by
+    have hcongr : ∫ θ in (0 : ℝ)..Real.pi, |Real.sin θ| = ∫ θ in (0 : ℝ)..Real.pi, Real.sin θ :=
+      intervalIntegral.integral_congr fun θ hθ => by
+        rw [Set.uIcc_of_le Real.pi_pos.le] at hθ
+        exact abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2)
+    rw [hcongr]
+    have hF : ∀ θ ∈ Set.uIcc (0 : ℝ) Real.pi, HasDerivAt (fun t => (-1 : ℝ) * Real.cos t) (Real.sin θ) θ := fun θ _ => by
+      refine ((Real.hasDerivAt_cos θ).const_mul (-1 : ℝ)).congr_deriv ?_; ring
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF (Real.continuous_sin.intervalIntegrable _ _)]
+    rw [Real.cos_zero, Real.cos_pi]; norm_num
+  rw [h1, h2]; norm_num
+
+private theorem integral_abs_cos_neg_pi_pi : ∫ θ in (-Real.pi)..Real.pi, |Real.cos θ| = 4 := by
+  have hi : ∀ a b : ℝ, IntervalIntegrable (fun θ => |Real.cos θ|) volume a b := fun a b =>
+    Real.continuous_cos.abs.intervalIntegrable a b
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-Real.pi) (-(Real.pi / 2))) (hi (-(Real.pi / 2)) Real.pi),
+    ← intervalIntegral.integral_add_adjacent_intervals (hi (-(Real.pi / 2)) (Real.pi / 2)) (hi (Real.pi / 2) Real.pi)]
+  have h1 : ∫ θ in (-Real.pi)..(-(Real.pi / 2)), |Real.cos θ| = 1 := by
+    have hcongr : ∫ θ in (-Real.pi)..(-(Real.pi / 2)), |Real.cos θ| = ∫ θ in (-Real.pi)..(-(Real.pi / 2)), -Real.cos θ :=
+      intervalIntegral.integral_congr fun θ hθ => by
+        rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at hθ
+        have hc : Real.cos θ ≤ 0 := by
+          have := Real.cos_nonpos_of_pi_div_two_le_of_le (x := -θ) (by linarith [hθ.2]) (by linarith [hθ.1, Real.pi_pos])
+          rwa [Real.cos_neg] at this
+        exact abs_of_nonpos hc
+    rw [hcongr]
+    have hF : ∀ θ ∈ Set.uIcc (-Real.pi) (-(Real.pi / 2)), HasDerivAt (fun t => (-1 : ℝ) * Real.sin t) (-Real.cos θ) θ :=
+      fun θ _ => ((Real.hasDerivAt_sin θ).const_mul (-1 : ℝ)).congr_deriv (by ring)
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((continuous_neg.comp Real.continuous_cos).intervalIntegrable _ _)]
+    rw [Real.sin_neg, Real.sin_pi_div_two, Real.sin_neg, Real.sin_pi]; norm_num
+  have h2 : ∫ θ in (-(Real.pi / 2))..(Real.pi / 2), |Real.cos θ| = 2 := by
+    have hcongr : ∫ θ in (-(Real.pi / 2))..(Real.pi / 2), |Real.cos θ| = ∫ θ in (-(Real.pi / 2))..(Real.pi / 2), Real.cos θ :=
+      intervalIntegral.integral_congr fun θ hθ => by
+        rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at hθ
+        exact abs_of_nonneg (Real.cos_nonneg_of_mem_Icc hθ)
+    rw [hcongr]
+    have hF : ∀ θ ∈ Set.uIcc (-(Real.pi / 2)) (Real.pi / 2), HasDerivAt Real.sin (Real.cos θ) θ :=
+      fun θ _ => Real.hasDerivAt_sin θ
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF (Real.continuous_cos.intervalIntegrable _ _)]
+    rw [Real.sin_pi_div_two, Real.sin_neg, Real.sin_pi_div_two]; norm_num
+  have h3 : ∫ θ in (Real.pi / 2)..Real.pi, |Real.cos θ| = 1 := by
+    have hcongr : ∫ θ in (Real.pi / 2)..Real.pi, |Real.cos θ| = ∫ θ in (Real.pi / 2)..Real.pi, -Real.cos θ :=
+      intervalIntegral.integral_congr fun θ hθ => by
+        rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at hθ
+        exact abs_of_nonpos (Real.cos_nonpos_of_pi_div_two_le_of_le hθ.1 (by linarith [hθ.2, Real.pi_pos]))
+    rw [hcongr]
+    have hF : ∀ θ ∈ Set.uIcc (Real.pi / 2) Real.pi, HasDerivAt (fun t => (-1 : ℝ) * Real.sin t) (-Real.cos θ) θ :=
+      fun θ _ => ((Real.hasDerivAt_sin θ).const_mul (-1 : ℝ)).congr_deriv (by ring)
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((continuous_neg.comp Real.continuous_cos).intervalIntegrable _ _)]
+    rw [Real.sin_pi, Real.sin_pi_div_two]; norm_num
+  rw [h1, h2, h3]; norm_num
+
+private theorem integral_cos_sq_neg_pi_pi : ∫ θ in (-Real.pi)..Real.pi, (Real.cos θ) ^ 2 = Real.pi := by
+  have hF : ∀ θ ∈ Set.uIcc (-Real.pi) Real.pi,
+      HasDerivAt (fun t => t / 2 + Real.sin (2 * t) / 4) ((Real.cos θ) ^ 2) θ := fun θ _ => by
+    have h1 : HasDerivAt (fun t : ℝ => t / 2) (1 / 2) θ := (hasDerivAt_id θ).div_const 2
+    have h2 : HasDerivAt (fun t : ℝ => 2 * t) 2 θ := by simpa using (hasDerivAt_id θ).const_mul 2
+    have h3 := ((Real.hasDerivAt_sin (2 * θ)).comp θ h2).div_const 4
+    refine (h1.add h3).congr_deriv ?_
+    have hc2 := Real.cos_two_mul θ; nlinarith [Real.cos_sq_add_sin_sq θ]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((Real.continuous_cos.pow 2).intervalIntegrable _ _)]
+  have hs1 : Real.sin (2 * Real.pi) = 0 := by simp
+  have hs2 : Real.sin (2 * -Real.pi) = 0 := by rw [mul_neg, Real.sin_neg, hs1, neg_zero]
+  rw [hs1, hs2]; ring
+
+private theorem integral_sin_sq_neg_pi_pi : ∫ θ in (-Real.pi)..Real.pi, (Real.sin θ) ^ 2 = Real.pi := by
+  have hF : ∀ θ ∈ Set.uIcc (-Real.pi) Real.pi,
+      HasDerivAt (fun t => t / 2 - Real.sin (2 * t) / 4) ((Real.sin θ) ^ 2) θ := fun θ _ => by
+    have h1 : HasDerivAt (fun t : ℝ => t / 2) (1 / 2) θ := (hasDerivAt_id θ).div_const 2
+    have h2 : HasDerivAt (fun t : ℝ => 2 * t) 2 θ := by simpa using (hasDerivAt_id θ).const_mul 2
+    have h3 := ((Real.hasDerivAt_sin (2 * θ)).comp θ h2).div_const 4
+    refine (h1.sub h3).congr_deriv ?_
+    have hc2 := Real.cos_two_mul θ; nlinarith [Real.cos_sq_add_sin_sq θ]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((Real.continuous_sin.pow 2).intervalIntegrable _ _)]
+  have hs1 : Real.sin (2 * Real.pi) = 0 := by simp
+  have hs2 : Real.sin (2 * -Real.pi) = 0 := by rw [mul_neg, Real.sin_neg, hs1, neg_zero]
+  rw [hs1, hs2]; ring
+
 theorem mol2D_unit_d1_bounds (a : Fin 2) :
     Continuous (mol2D_unit_d1 a) ∧
-    (∀ x, |mol2D_unit_d1 a x| ≤ K1_mol2D / Real.pi) ∧
+    (∀ x, |mol2D_unit_d1 a x| ≤ K1_mol2D_inf / Real.pi) ∧
     Integrable (mol2D_unit_d1 a) volume ∧
     ∫ x : Fin 2 → ℝ, |mol2D_unit_d1 a x| ≤ K1_mol2D := by
-  have hbd : ∀ x : Fin 2 → ℝ, |mol2D_unit_d1 a x| ≤ K1_mol2D / Real.pi := fun x => by
-    unfold mol2D_unit_d1 K1_mol2D
+  have hbd : ∀ x : Fin 2 → ℝ, |mol2D_unit_d1 a x| ≤ K1_mol2D_inf / Real.pi := fun x => by
+    unfold mol2D_unit_d1 K1_mol2D_inf
     by_cases hx : x 0 ^ 2 + x 1 ^ 2 ≤ 1
     · have hxa : |x a| ≤ 1 := by
         have hsq : (x a) ^ 2 ≤ 1 := by fin_cases a; (change x 0 ^ 2 ≤ 1; nlinarith); (change x 1 ^ 2 ≤ 1; nlinarith)
@@ -982,16 +1163,74 @@ theorem mol2D_unit_d1_bounds (a : Fin 2) :
         continuous_const).pow 5)
   have hsupp : ∀ x : Fin 2 → ℝ, 1 ≤ x 0 ^ 2 + x 1 ^ 2 → mol2D_unit_d1 a x = 0 := fun x hx => by
     unfold mol2D_unit_d1; rw [max_eq_right (by linarith), zero_pow (by norm_num), mul_zero]
-  rcases integral_abs_le_of_ball1_bound hcont (by unfold K1_mol2D; norm_num) hsupp hbd with ⟨hi, hl1⟩
+  have hi : Integrable (mol2D_unit_d1 a) volume :=
+    (integral_abs_le_of_ball1_bound hcont (by unfold K1_mol2D_inf; norm_num) hsupp hbd).1
+  have hl1 : ∫ x : Fin 2 → ℝ, |mol2D_unit_d1 a x| ≤ K1_mol2D := by
+    let R : ℝ → ℝ := fun r => (84 / Real.pi) * r * (1 - r ^ 2) ^ 5
+    let Θ : ℝ → ℝ := fun θ => if a = 0 then |Real.cos θ| else |Real.sin θ|
+    have hpol := integral_ball1_polar_le hcont hsupp
+      (R := R) (Θ := Θ)
+      ((continuous_const.mul continuous_id).mul ((continuous_const.sub (continuous_pow 2)).pow 5))
+      (by fin_cases a; exact Real.continuous_cos.abs; exact Real.continuous_sin.abs)
+      (fun r hr => mul_nonneg (mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le) hr.1)
+        (pow_nonneg (by nlinarith [hr.1, hr.2]) 5))
+      (fun θ => by fin_cases a <;> exact abs_nonneg _)
+      (fun r hr θ _ => by
+        unfold mol2D_unit_d1; dsimp only [R, Θ]
+        have hsc : (r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2 = r ^ 2 := by
+          have := Real.cos_sq_add_sin_sq θ; nlinarith
+        have hu : max (1 - ((r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2)) 0 = 1 - r ^ 2 := by
+          rw [hsc, max_eq_left (by nlinarith [hr.1, hr.2])]
+        simp only [vec2_zero, vec2_one, hu]
+        fin_cases a
+        · change |-(84 / Real.pi) * (r * Real.cos θ) * (1 - r ^ 2) ^ 5| ≤ (84 / Real.pi) * r * (1 - r ^ 2) ^ 5 * |Real.cos θ|
+          rw [abs_mul, abs_mul, abs_neg, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 84) Real.pi_pos),
+            abs_mul, abs_of_pos hr.1, abs_of_nonneg (pow_nonneg (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2) 5)]
+          linarith [show (84 / Real.pi) * (r * |Real.cos θ|) * (1 - r ^ 2) ^ 5 =
+            (84 / Real.pi) * r * (1 - r ^ 2) ^ 5 * |Real.cos θ| by ring]
+        · change |-(84 / Real.pi) * (r * Real.sin θ) * (1 - r ^ 2) ^ 5| ≤ (84 / Real.pi) * r * (1 - r ^ 2) ^ 5 * |Real.sin θ|
+          rw [abs_mul, abs_mul, abs_neg, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 84) Real.pi_pos),
+            abs_mul, abs_of_pos hr.1, abs_of_nonneg (pow_nonneg (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2) 5)]
+          linarith [show (84 / Real.pi) * (r * |Real.sin θ|) * (1 - r ^ 2) ^ 5 =
+            (84 / Real.pi) * r * (1 - r ^ 2) ^ 5 * |Real.sin θ| by ring])
+    have hR_val : ∫ r in (0 : ℝ)..1, r * R r = (84 / Real.pi) * (256 / 9009 : ℝ) := by
+      have hcongr : ∫ r in (0 : ℝ)..1, r * R r = (84 / Real.pi) * ∫ r in (0 : ℝ)..1, r ^ 2 * (1 - r ^ 2) ^ 5 := by
+        rw [← intervalIntegral.integral_const_mul]
+        exact intervalIntegral.integral_congr fun r _ => by dsimp only [R]; ring
+      rw [hcongr]; congr 1
+      let F : ℝ → ℝ := fun r =>
+        r ^ 3 / 3 - r ^ 5 + (10 / 7 : ℝ) * r ^ 7 - (10 / 9 : ℝ) * r ^ 9 + (5 / 11 : ℝ) * r ^ 11 - r ^ 13 / 13
+      have hF : ∀ r ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F (r ^ 2 * (1 - r ^ 2) ^ 5) r := fun r _ => by
+        dsimp only [F]
+        have h := (((((hasDerivAt_pow 3 r).div_const 3).sub (hasDerivAt_pow 5 r)).add
+          ((hasDerivAt_pow 7 r).const_mul (10 / 7 : ℝ))).sub
+          ((hasDerivAt_pow 9 r).const_mul (10 / 9 : ℝ))).add
+          ((hasDerivAt_pow 11 r).const_mul (5 / 11 : ℝ)) |>.sub ((hasDerivAt_pow 13 r).div_const 13)
+        refine h.congr_deriv ?_; norm_num; ring
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF
+        (((continuous_pow 2).mul ((continuous_const.sub (continuous_pow 2)).pow 5)).intervalIntegrable 0 1)]
+      dsimp only [F]; norm_num
+    have hΘ_val : ∫ θ in (-Real.pi)..Real.pi, Θ θ = 4 := by
+      dsimp only [Θ]; fin_cases a
+      · change ∫ θ in (-Real.pi)..Real.pi, |Real.cos θ| = 4
+        exact integral_abs_cos_neg_pi_pi
+      · change ∫ θ in (-Real.pi)..Real.pi, |Real.sin θ| = 4
+        exact integral_abs_sin_neg_pi_pi
+    rw [hR_val, hΘ_val] at hpol
+    refine hpol.trans ?_
+    unfold K1_mol2D
+    have hpi3 : (3 : ℝ) < Real.pi := Real.pi_gt_three
+    have hcalc : (84 / Real.pi) * (256 / 9009 : ℝ) * 4 = (28672 / 3003 : ℝ) / Real.pi := by ring
+    rw [hcalc, div_le_iff₀ Real.pi_pos]; linarith
   exact ⟨hcont, hbd, hi, hl1⟩
 
 theorem mol2D_unit_d2_bounds (a b : Fin 2) :
     Continuous (mol2D_unit_d2 a b) ∧
-    (∀ x, |mol2D_unit_d2 a b x| ≤ K2_mol2D / Real.pi) ∧
+    (∀ x, |mol2D_unit_d2 a b x| ≤ K2_mol2D_inf / Real.pi) ∧
     Integrable (mol2D_unit_d2 a b) volume ∧
     ∫ x : Fin 2 → ℝ, |mol2D_unit_d2 a b x| ≤ K2_mol2D := by
-  have hbd : ∀ x : Fin 2 → ℝ, |mol2D_unit_d2 a b x| ≤ K2_mol2D / Real.pi := fun x => by
-    unfold mol2D_unit_d2 K2_mol2D
+  have hbd : ∀ x : Fin 2 → ℝ, |mol2D_unit_d2 a b x| ≤ K2_mol2D_inf / Real.pi := fun x => by
+    unfold mol2D_unit_d2 K2_mol2D_inf
     by_cases hx : x 0 ^ 2 + x 1 ^ 2 ≤ 1
     · have hxi : ∀ i : Fin 2, |x i| ≤ 1 := fun i => by
         have hsq : (x i) ^ 2 ≤ 1 := by fin_cases i; (change x 0 ^ 2 ≤ 1; nlinarith); (change x 1 ^ 2 ≤ 1; nlinarith)
@@ -1028,16 +1267,185 @@ theorem mol2D_unit_d2_bounds (a b : Fin 2) :
       (by by_cases hab : a = b <;> simp [hab]; exact continuous_const.mul (hu.pow 5); exact continuous_const)
   have hsupp : ∀ x : Fin 2 → ℝ, 1 ≤ x 0 ^ 2 + x 1 ^ 2 → mol2D_unit_d2 a b x = 0 := fun x hx => by
     unfold mol2D_unit_d2; simp [max_eq_right (by linarith : 1 - (x 0 ^ 2 + x 1 ^ 2) ≤ 0)]
-  rcases integral_abs_le_of_ball1_bound hcont (by unfold K2_mol2D; norm_num) hsupp hbd with ⟨hi, hl1⟩
+  have hi : Integrable (mol2D_unit_d2 a b) volume :=
+    (integral_abs_le_of_ball1_bound hcont (by unfold K2_mol2D_inf; norm_num) hsupp hbd).1
+  have hl1 : ∫ x : Fin 2 → ℝ, |mol2D_unit_d2 a b x| ≤ K2_mol2D := by
+    let f1 : (Fin 2 → ℝ) → ℝ := fun x => (840 / Real.pi) * x a * x b * (max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0) ^ 4
+    let f2 : (Fin 2 → ℝ) → ℝ := fun x => (84 / Real.pi) * (max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0) ^ 5
+    have hu_c : Continuous (fun x : Fin 2 → ℝ => max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0) :=
+      (continuous_const.sub (((continuous_apply 0).pow 2).add ((continuous_apply 1).pow 2))).max continuous_const
+    have hf1_c : Continuous f1 := (((continuous_const.mul (continuous_apply a)).mul (continuous_apply b)).mul (hu_c.pow 4))
+    have hf2_c : Continuous f2 := continuous_const.mul (hu_c.pow 5)
+    have hf1_s : ∀ x : Fin 2 → ℝ, 1 ≤ x 0 ^ 2 + x 1 ^ 2 → f1 x = 0 := fun x hx => by
+      dsimp only [f1]; rw [max_eq_right (by linarith), zero_pow (by norm_num), mul_zero]
+    have hf2_s : ∀ x : Fin 2 → ℝ, 1 ≤ x 0 ^ 2 + x 1 ^ 2 → f2 x = 0 := fun x hx => by
+      dsimp only [f2]; rw [max_eq_right (by linarith), zero_pow (by norm_num), mul_zero]
+    have hf1_i : Integrable f1 volume :=
+      (integral_abs_le_of_ball1_bound hf1_c (by norm_num : (0 : ℝ) ≤ 840) hf1_s fun x => by
+        dsimp only [f1]
+        by_cases hx : x 0 ^ 2 + x 1 ^ 2 ≤ 1
+        · have hxi : ∀ i : Fin 2, |x i| ≤ 1 := fun i => by
+            have hsq : (x i) ^ 2 ≤ 1 := by fin_cases i; (change x 0 ^ 2 ≤ 1; nlinarith); (change x 1 ^ 2 ≤ 1; nlinarith)
+            rw [← sq_abs] at hsq; nlinarith [abs_nonneg (x i)]
+          have hu0 : 0 ≤ max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0 := le_max_right _ _
+          have hu4 : (max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0) ^ 4 ≤ 1 :=
+            (pow_le_pow_left₀ hu0 (max_le (by nlinarith) zero_le_one) 4).trans (by norm_num)
+          rw [abs_mul, abs_mul, abs_mul, abs_of_pos (div_pos (by norm_num) Real.pi_pos), abs_of_nonneg (pow_nonneg hu0 4)]
+          have hp1 : |x a| * |x b| ≤ 1 := by nlinarith [hxi a, hxi b, abs_nonneg (x a), abs_nonneg (x b)]
+          have hp2 : |x a| * |x b| * (max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0) ^ 4 ≤ 1 := by nlinarith [pow_nonneg hu0 4]
+          nlinarith [div_pos (by norm_num : (0 : ℝ) < 840) Real.pi_pos]
+        · push Not at hx; rw [max_eq_right (by linarith), zero_pow (by norm_num), mul_zero, abs_zero]
+          exact div_nonneg (by norm_num) Real.pi_pos.le).1
+    have hf2_i : Integrable f2 volume :=
+      (integral_abs_le_of_ball1_bound hf2_c (by norm_num : (0 : ℝ) ≤ 84) hf2_s fun x => by
+        dsimp only [f2]
+        by_cases hx : x 0 ^ 2 + x 1 ^ 2 ≤ 1
+        · have hu0 : 0 ≤ max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0 := le_max_right _ _
+          have hu5 : (max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0) ^ 5 ≤ 1 :=
+            (pow_le_pow_left₀ hu0 (max_le (by nlinarith) zero_le_one) 5).trans (by norm_num)
+          rw [abs_mul, abs_of_pos (div_pos (by norm_num) Real.pi_pos), abs_of_nonneg (pow_nonneg hu0 5)]
+          nlinarith [div_pos (by norm_num : (0 : ℝ) < 84) Real.pi_pos]
+        · push Not at hx; rw [max_eq_right (by linarith), zero_pow (by norm_num), mul_zero, abs_zero]
+          exact div_nonneg (by norm_num) Real.pi_pos.le).1
+    have htri : ∫ x : Fin 2 → ℝ, |mol2D_unit_d2 a b x| ≤ (∫ x, |f1 x|) + ∫ x, |f2 x| := by
+      rw [← integral_add hf1_i.abs hf2_i.abs]
+      refine integral_mono hi.abs (hf1_i.abs.add hf2_i.abs) fun x => ?_
+      unfold mol2D_unit_d2; dsimp only [f1, f2]
+      by_cases hab : a = b
+      · simp only [hab, ↓reduceIte]; exact abs_sub _ _
+      · simp only [hab, ↓reduceIte, sub_zero]; linarith [abs_nonneg ((84 / Real.pi) * (max (1 - (x 0 ^ 2 + x 1 ^ 2)) 0) ^ 5)]
+    -- Polar bound on `∫ |f1| ≤ 14`
+    let Θ1 : ℝ → ℝ := fun θ =>
+      if a = 0 ∧ b = 0 then (Real.cos θ) ^ 2
+      else if a = 1 ∧ b = 1 then (Real.sin θ) ^ 2
+      else 1 / 2
+    have hI1 : ∫ x, |f1 x| ≤ 14 := by
+      have hpol := integral_ball1_polar_le hf1_c hf1_s
+        (R := fun r => (840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4) (Θ := Θ1)
+        ((continuous_const.mul (continuous_pow 2)).mul ((continuous_const.sub (continuous_pow 2)).pow 4))
+        (by dsimp only [Θ1]; fin_cases a <;> fin_cases b <;> simp
+            · exact Real.continuous_cos.pow 2
+            · exact continuous_const
+            · exact continuous_const
+            · exact Real.continuous_sin.pow 2)
+        (fun r hr => mul_nonneg (mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le) (sq_nonneg r))
+          (pow_nonneg (by nlinarith [hr.1, hr.2]) 4))
+        (fun θ => by dsimp only [Θ1]; fin_cases a <;> fin_cases b <;> simp <;> positivity)
+        (fun r hr θ _ => by
+          dsimp only [f1, Θ1]
+          have hsc : (r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2 = r ^ 2 := by
+            have := Real.cos_sq_add_sin_sq θ; nlinarith
+          have hu : max (1 - ((r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2)) 0 = 1 - r ^ 2 := by
+            rw [hsc, max_eq_left (by nlinarith [hr.1, hr.2])]
+          simp only [vec2_zero, vec2_one, hu]
+          have hcs_half : |Real.cos θ| * |Real.sin θ| ≤ 1 / 2 := by
+            nlinarith [sq_nonneg (|Real.cos θ| - |Real.sin θ|), sq_abs (Real.cos θ), sq_abs (Real.sin θ), Real.cos_sq_add_sin_sq θ]
+          have hpos_fac : 0 ≤ (840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4 :=
+            mul_nonneg (mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le) (sq_nonneg r))
+              (pow_nonneg (by nlinarith [hr.1, hr.2]) 4)
+          fin_cases a <;> fin_cases b
+          · change |(840 / Real.pi) * (r * Real.cos θ) * (r * Real.cos θ) * (1 - r ^ 2) ^ 4| ≤
+              (840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4 * (Real.cos θ) ^ 2
+            rw [abs_mul, abs_mul, abs_mul, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 840) Real.pi_pos),
+              abs_mul, abs_of_pos hr.1, abs_of_nonneg (pow_nonneg (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2) 4)]
+            have heq : 840 / Real.pi * (r * |Real.cos θ|) * (r * |Real.cos θ|) * (1 - r ^ 2) ^ 4 =
+                840 / Real.pi * r ^ 2 * (1 - r ^ 2) ^ 4 * (|Real.cos θ| ^ 2) := by ring
+            rw [heq, sq_abs]
+          · change |(840 / Real.pi) * (r * Real.cos θ) * (r * Real.sin θ) * (1 - r ^ 2) ^ 4| ≤
+              (840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4 * (1 / 2)
+            rw [abs_mul, abs_mul, abs_mul, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 840) Real.pi_pos),
+              abs_mul, abs_mul, abs_of_pos hr.1, abs_of_nonneg (pow_nonneg (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2) 4)]
+            have heq : 840 / Real.pi * (r * |Real.cos θ|) * (r * |Real.sin θ|) * (1 - r ^ 2) ^ 4 =
+                (840 / Real.pi * r ^ 2 * (1 - r ^ 2) ^ 4) * (|Real.cos θ| * |Real.sin θ|) := by ring
+            rw [heq]; exact mul_le_mul_of_nonneg_left hcs_half hpos_fac
+          · change |(840 / Real.pi) * (r * Real.sin θ) * (r * Real.cos θ) * (1 - r ^ 2) ^ 4| ≤
+              (840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4 * (1 / 2)
+            rw [abs_mul, abs_mul, abs_mul, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 840) Real.pi_pos),
+              abs_mul, abs_mul, abs_of_pos hr.1, abs_of_nonneg (pow_nonneg (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2) 4)]
+            have heq : 840 / Real.pi * (r * |Real.sin θ|) * (r * |Real.cos θ|) * (1 - r ^ 2) ^ 4 =
+                (840 / Real.pi * r ^ 2 * (1 - r ^ 2) ^ 4) * (|Real.cos θ| * |Real.sin θ|) := by ring
+            rw [heq]; exact mul_le_mul_of_nonneg_left hcs_half hpos_fac
+          · change |(840 / Real.pi) * (r * Real.sin θ) * (r * Real.sin θ) * (1 - r ^ 2) ^ 4| ≤
+              (840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4 * (Real.sin θ) ^ 2
+            rw [abs_mul, abs_mul, abs_mul, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 840) Real.pi_pos),
+              abs_mul, abs_of_pos hr.1, abs_of_nonneg (pow_nonneg (by nlinarith [hr.1, hr.2] : 0 ≤ 1 - r ^ 2) 4)]
+            have heq : 840 / Real.pi * (r * |Real.sin θ|) * (r * |Real.sin θ|) * (1 - r ^ 2) ^ 4 =
+                840 / Real.pi * r ^ 2 * (1 - r ^ 2) ^ 4 * (|Real.sin θ| ^ 2) := by ring
+            rw [heq, sq_abs])
+      have hR_val : ∫ r in (0 : ℝ)..1, r * ((840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4) = (840 / Real.pi) * (1 / 60 : ℝ) := by
+        have hcongr : ∫ r in (0 : ℝ)..1, r * ((840 / Real.pi) * r ^ 2 * (1 - r ^ 2) ^ 4) =
+            (840 / Real.pi) * ∫ r in (0 : ℝ)..1, r ^ 3 * (1 - r ^ 2) ^ 4 := by
+          rw [← intervalIntegral.integral_const_mul]
+          exact intervalIntegral.integral_congr fun r _ => by ring
+        rw [hcongr]; congr 1
+        let F : ℝ → ℝ := fun r => r ^ 4 / 4 - (2 / 3 : ℝ) * r ^ 6 + (3 / 4 : ℝ) * r ^ 8 - (2 / 5 : ℝ) * r ^ 10 + r ^ 12 / 12
+        have hF : ∀ r ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F (r ^ 3 * (1 - r ^ 2) ^ 4) r := fun r _ => by
+          dsimp only [F]
+          have h := ((((hasDerivAt_pow 4 r).div_const 4).sub ((hasDerivAt_pow 6 r).const_mul (2 / 3 : ℝ))).add
+            ((hasDerivAt_pow 8 r).const_mul (3 / 4 : ℝ))).sub ((hasDerivAt_pow 10 r).const_mul (2 / 5 : ℝ)) |>.add
+            ((hasDerivAt_pow 12 r).div_const 12)
+          refine h.congr_deriv ?_; norm_num; ring
+        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF
+          (((continuous_pow 3).mul ((continuous_const.sub (continuous_pow 2)).pow 4)).intervalIntegrable 0 1)]
+        dsimp only [F]; norm_num
+      have hΘ_val : ∫ θ in (-Real.pi)..Real.pi, Θ1 θ = Real.pi := by
+        dsimp only [Θ1]; fin_cases a <;> fin_cases b
+        · change ∫ θ in (-Real.pi)..Real.pi, (Real.cos θ) ^ 2 = Real.pi
+          exact integral_cos_sq_neg_pi_pi
+        · change ∫ _θ in (-Real.pi)..Real.pi, (1 / 2 : ℝ) = Real.pi
+          rw [intervalIntegral.integral_const, smul_eq_mul]; ring
+        · change ∫ _θ in (-Real.pi)..Real.pi, (1 / 2 : ℝ) = Real.pi
+          rw [intervalIntegral.integral_const, smul_eq_mul]; ring
+        · change ∫ θ in (-Real.pi)..Real.pi, (Real.sin θ) ^ 2 = Real.pi
+          exact integral_sin_sq_neg_pi_pi
+      rw [hR_val, hΘ_val] at hpol
+      exact hpol.trans_eq (by field_simp [Real.pi_pos.ne']; norm_num)
+    -- Polar bound on `∫ |f2| ≤ 14`
+    have hI2 : ∫ x, |f2 x| ≤ 14 := by
+      have hpol := integral_ball1_polar_le hf2_c hf2_s
+        (R := fun r => (84 / Real.pi) * (1 - r ^ 2) ^ 5) (Θ := fun _ => (1 : ℝ))
+        (continuous_const.mul ((continuous_const.sub (continuous_pow 2)).pow 5))
+        continuous_const
+        (fun r hr => mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le) (pow_nonneg (by nlinarith [hr.1, hr.2]) 5))
+        (fun _ => zero_le_one)
+        (fun r hr θ _ => by
+          dsimp only [f2]
+          have hsc : (r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2 = r ^ 2 := by
+            have := Real.cos_sq_add_sin_sq θ; nlinarith
+          have hu : max (1 - ((r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2)) 0 = 1 - r ^ 2 := by
+            rw [hsc, max_eq_left (by nlinarith [hr.1, hr.2])]
+          simp only [vec2_zero, vec2_one, hu, mul_one]
+          rw [abs_of_nonneg (mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le)
+            (pow_nonneg (by nlinarith [hr.1, hr.2]) 5))])
+      have hR_val : ∫ r in (0 : ℝ)..1, r * ((84 / Real.pi) * (1 - r ^ 2) ^ 5) = (84 / Real.pi) * (1 / 12 : ℝ) := by
+        have hcongr : ∫ r in (0 : ℝ)..1, r * ((84 / Real.pi) * (1 - r ^ 2) ^ 5) =
+            (84 / Real.pi) * ∫ r in (0 : ℝ)..1, r * (1 - r ^ 2) ^ 5 := by
+          rw [← intervalIntegral.integral_const_mul]
+          exact intervalIntegral.integral_congr fun r _ => by ring
+        rw [hcongr]; congr 1
+        let F : ℝ → ℝ := fun r => -(1 / 12 : ℝ) * (1 - r ^ 2) ^ 6
+        have hF : ∀ r ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F (r * (1 - r ^ 2) ^ 5) r := fun r _ => by
+          have h1 : HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * r) r := by
+            have := (hasDerivAt_const r (1 : ℝ)).sub (hasDerivAt_pow 2 r); convert this using 1; ring
+          have h2 := ((hasDerivAt_pow 6 (1 - r ^ 2)).comp r h1).const_mul (-(1 / 12 : ℝ))
+          refine h2.congr_deriv ?_; norm_num; ring
+        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF
+          ((continuous_id.mul ((continuous_const.sub (continuous_pow 2)).pow 5)).intervalIntegrable 0 1)]
+        dsimp only [F]; norm_num
+      have hΘ_val : ∫ _θ in (-Real.pi)..Real.pi, (1 : ℝ) = 2 * Real.pi := by
+        rw [intervalIntegral.integral_const, smul_eq_mul]; ring
+      rw [hR_val, hΘ_val] at hpol
+      exact hpol.trans_eq (by field_simp [Real.pi_pos.ne']; norm_num)
+    unfold K2_mol2D; linarith
   exact ⟨hcont, hbd, hi, hl1⟩
 
 theorem mol2D_unit_d3_bounds (a b c : Fin 2) :
     Continuous (mol2D_unit_d3 a b c) ∧
-    (∀ x, |mol2D_unit_d3 a b c x| ≤ K3_mol2D / Real.pi) ∧
+    (∀ x, |mol2D_unit_d3 a b c x| ≤ K3_mol2D_inf / Real.pi) ∧
     Integrable (mol2D_unit_d3 a b c) volume ∧
     ∫ x : Fin 2 → ℝ, |mol2D_unit_d3 a b c x| ≤ K3_mol2D := by
-  have hbd : ∀ x : Fin 2 → ℝ, |mol2D_unit_d3 a b c x| ≤ K3_mol2D / Real.pi := fun x => by
-    unfold mol2D_unit_d3 K3_mol2D
+  have hbd : ∀ x : Fin 2 → ℝ, |mol2D_unit_d3 a b c x| ≤ K3_mol2D_inf / Real.pi := fun x => by
+    unfold mol2D_unit_d3 K3_mol2D_inf
     by_cases hx : x 0 ^ 2 + x 1 ^ 2 ≤ 1
     · have hxi : ∀ i : Fin 2, |x i| ≤ 1 := fun i => by
         have hsq : (x i) ^ 2 ≤ 1 := by fin_cases i; (change x 0 ^ 2 ≤ 1; nlinarith); (change x 1 ^ 2 ≤ 1; nlinarith)
@@ -1090,7 +1498,109 @@ theorem mol2D_unit_d3_bounds (a b c : Fin 2) :
       (hu.pow 3)).add (hc_if (a = c) b)).add (hc_if (b = c) a)).add (hc_if (a = b) c)
   have hsupp : ∀ x : Fin 2 → ℝ, 1 ≤ x 0 ^ 2 + x 1 ^ 2 → mol2D_unit_d3 a b c x = 0 := fun x hx => by
     unfold mol2D_unit_d3; simp [max_eq_right (by linarith : 1 - (x 0 ^ 2 + x 1 ^ 2) ≤ 0)]
-  rcases integral_abs_le_of_ball1_bound hcont (by unfold K3_mol2D; norm_num) hsupp hbd with ⟨hi, hl1⟩
+  have hi : Integrable (mol2D_unit_d3 a b c) volume :=
+    (integral_abs_le_of_ball1_bound hcont (by unfold K3_mol2D_inf; norm_num) hsupp hbd).1
+  have hl1 : ∫ x : Fin 2 → ℝ, |mol2D_unit_d3 a b c x| ≤ K3_mol2D := by
+    let R : ℝ → ℝ := fun r => (6720 / Real.pi) * r ^ 3 * (1 - r ^ 2) ^ 3 + (2520 / Real.pi) * r * (1 - r ^ 2) ^ 4
+    have hpol := integral_ball1_polar_le hcont hsupp (R := R) (Θ := fun _ => (1 : ℝ))
+      (((continuous_const.mul (continuous_pow 3)).mul ((continuous_const.sub (continuous_pow 2)).pow 3)).add
+        ((continuous_const.mul continuous_id).mul ((continuous_const.sub (continuous_pow 2)).pow 4)))
+      continuous_const
+      (fun r hr => add_nonneg
+        (mul_nonneg (mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le) (pow_nonneg hr.1 3))
+          (pow_nonneg (by nlinarith [hr.1, hr.2]) 3))
+        (mul_nonneg (mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le) hr.1)
+          (pow_nonneg (by nlinarith [hr.1, hr.2]) 4)))
+      (fun _ => zero_le_one)
+      (fun r hr θ _ => by
+        unfold mol2D_unit_d3; dsimp only [R]; rw [mul_one]
+        have hsc : (r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2 = r ^ 2 := by
+          have := Real.cos_sq_add_sin_sq θ; nlinarith
+        have hu : max (1 - ((r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2)) 0 = 1 - r ^ 2 := by
+          rw [hsc, max_eq_left (by nlinarith [hr.1, hr.2])]
+        have hcoord : ∀ i : Fin 2, |vec2 (r * Real.cos θ) (r * Real.sin θ) i| ≤ r := fun i => by
+          fin_cases i
+          · change |r * Real.cos θ| ≤ r
+            rw [abs_mul, abs_of_pos hr.1]
+            exact (mul_le_mul_of_nonneg_left (Real.abs_cos_le_one θ) hr.1.le).trans_eq (mul_one r)
+          · change |r * Real.sin θ| ≤ r
+            rw [abs_mul, abs_of_pos hr.1]
+            exact (mul_le_mul_of_nonneg_left (Real.abs_sin_le_one θ) hr.1.le).trans_eq (mul_one r)
+        have h1mr : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
+        have hpi := Real.pi_pos
+        simp only [vec2_zero, vec2_one, hu]
+        let x := vec2 (r * Real.cos θ) (r * Real.sin θ)
+        have ht0 : |-(6720 / Real.pi) * x a * x b * x c * (1 - r ^ 2) ^ 3| ≤ (6720 / Real.pi) * r ^ 3 * (1 - r ^ 2) ^ 3 := by
+          rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_neg, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 6720) hpi),
+            abs_of_nonneg (pow_nonneg h1mr 3)]
+          have hp1 : |x a| * |x b| ≤ r ^ 2 := by
+            have := mul_le_mul (hcoord a) (hcoord b) (abs_nonneg _) hr.1.le; linarith [show r * r = r ^ 2 by ring]
+          have hp2 : |x a| * |x b| * |x c| ≤ r ^ 3 := by
+            have := mul_le_mul hp1 (hcoord c) (abs_nonneg _) (sq_nonneg r); linarith [show r ^ 2 * r = r ^ 3 by ring]
+          have hp3 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hp2 (div_nonneg (by norm_num : (0 : ℝ) ≤ 6720) hpi.le)) (pow_nonneg h1mr 3)
+          linarith [show 6720 / Real.pi * |x a| * |x b| * |x c| * (1 - r ^ 2) ^ 3 =
+            (6720 / Real.pi * (|x a| * |x b| * |x c|)) * (1 - r ^ 2) ^ 3 by ring,
+            show 6720 / Real.pi * r ^ 3 * (1 - r ^ 2) ^ 3 = (6720 / Real.pi * r ^ 3) * (1 - r ^ 2) ^ 3 by ring]
+        have hts : ∀ (P : Prop) [Decidable P] (i : Fin 2),
+            |if P then (840 / Real.pi) * x i * (1 - r ^ 2) ^ 4 else 0| ≤ (840 / Real.pi) * r * (1 - r ^ 2) ^ 4 := fun P _ i => by
+          split_ifs
+          · rw [abs_mul, abs_mul, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 840) hpi), abs_of_nonneg (pow_nonneg h1mr 4)]
+            have hm := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hcoord i) (div_nonneg (by norm_num : (0 : ℝ) ≤ 840) hpi.le)) (pow_nonneg h1mr 4)
+            linarith
+          · rw [abs_zero]; exact mul_nonneg (mul_nonneg (div_nonneg (by norm_num : (0 : ℝ) ≤ 840) hpi.le) hr.1.le) (pow_nonneg h1mr 4)
+        have h1 := abs_add_le (-(6720 / Real.pi) * x a * x b * x c * (1 - r ^ 2) ^ 3 +
+            (if a = c then (840 / Real.pi) * x b * (1 - r ^ 2) ^ 4 else 0) +
+            (if b = c then (840 / Real.pi) * x a * (1 - r ^ 2) ^ 4 else 0))
+            (if a = b then (840 / Real.pi) * x c * (1 - r ^ 2) ^ 4 else 0)
+        have h2 := abs_add_le (-(6720 / Real.pi) * x a * x b * x c * (1 - r ^ 2) ^ 3 +
+            (if a = c then (840 / Real.pi) * x b * (1 - r ^ 2) ^ 4 else 0))
+            (if b = c then (840 / Real.pi) * x a * (1 - r ^ 2) ^ 4 else 0)
+        have h3 := abs_add_le (-(6720 / Real.pi) * x a * x b * x c * (1 - r ^ 2) ^ 3)
+            (if a = c then (840 / Real.pi) * x b * (1 - r ^ 2) ^ 4 else 0)
+        have hsum : 3 * ((840 / Real.pi) * r * (1 - r ^ 2) ^ 4) = (2520 / Real.pi) * r * (1 - r ^ 2) ^ 4 := by ring
+        linarith [hts (a = c) b, hts (b = c) a, hts (a = b) c])
+    have hR_val : ∫ r in (0 : ℝ)..1, r * R r =
+        (6720 / Real.pi) * (16 / 1155 : ℝ) + (2520 / Real.pi) * (128 / 3465 : ℝ) := by
+      have hi1 : IntervalIntegrable (fun r : ℝ => (6720 / Real.pi) * (r ^ 4 * (1 - r ^ 2) ^ 3)) volume 0 1 :=
+        (continuous_const.mul ((continuous_pow 4).mul ((continuous_const.sub (continuous_pow 2)).pow 3))).intervalIntegrable 0 1
+      have hi2 : IntervalIntegrable (fun r : ℝ => (2520 / Real.pi) * (r ^ 2 * (1 - r ^ 2) ^ 4)) volume 0 1 :=
+        (continuous_const.mul ((continuous_pow 2).mul ((continuous_const.sub (continuous_pow 2)).pow 4))).intervalIntegrable 0 1
+      have hcongr : ∫ r in (0 : ℝ)..1, r * R r =
+          (∫ r in (0 : ℝ)..1, (6720 / Real.pi) * (r ^ 4 * (1 - r ^ 2) ^ 3)) +
+          ∫ r in (0 : ℝ)..1, (2520 / Real.pi) * (r ^ 2 * (1 - r ^ 2) ^ 4) := by
+        rw [← intervalIntegral.integral_add hi1 hi2]
+        exact intervalIntegral.integral_congr fun r _ => by dsimp only [R]; ring
+      rw [hcongr, intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+      have hJ1 : ∫ r in (0 : ℝ)..1, r ^ 4 * (1 - r ^ 2) ^ 3 = 16 / 1155 := by
+        let F : ℝ → ℝ := fun r => r ^ 5 / 5 - (3 / 7 : ℝ) * r ^ 7 + r ^ 9 / 3 - r ^ 11 / 11
+        have hF : ∀ r ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F (r ^ 4 * (1 - r ^ 2) ^ 3) r := fun r _ => by
+          dsimp only [F]
+          have h := (((hasDerivAt_pow 5 r).div_const 5).sub ((hasDerivAt_pow 7 r).const_mul (3 / 7 : ℝ))).add
+            ((hasDerivAt_pow 9 r).div_const 3) |>.sub ((hasDerivAt_pow 11 r).div_const 11)
+          refine h.congr_deriv ?_; norm_num; ring
+        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF
+          (((continuous_pow 4).mul ((continuous_const.sub (continuous_pow 2)).pow 3)).intervalIntegrable 0 1)]
+        dsimp only [F]; norm_num
+      have hJ2 : ∫ r in (0 : ℝ)..1, r ^ 2 * (1 - r ^ 2) ^ 4 = 128 / 3465 := by
+        let F : ℝ → ℝ := fun r => r ^ 3 / 3 - (4 / 5 : ℝ) * r ^ 5 + (6 / 7 : ℝ) * r ^ 7 - (4 / 9 : ℝ) * r ^ 9 + r ^ 11 / 11
+        have hF : ∀ r ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F (r ^ 2 * (1 - r ^ 2) ^ 4) r := fun r _ => by
+          dsimp only [F]
+          have h := ((((hasDerivAt_pow 3 r).div_const 3).sub ((hasDerivAt_pow 5 r).const_mul (4 / 5 : ℝ))).add
+            ((hasDerivAt_pow 7 r).const_mul (6 / 7 : ℝ))).sub ((hasDerivAt_pow 9 r).const_mul (4 / 9 : ℝ)) |>.add
+            ((hasDerivAt_pow 11 r).div_const 11)
+          refine h.congr_deriv ?_; norm_num; ring
+        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF
+          (((continuous_pow 2).mul ((continuous_const.sub (continuous_pow 2)).pow 4)).intervalIntegrable 0 1)]
+        dsimp only [F]; norm_num
+      rw [hJ1, hJ2]
+    have hΘ_val : ∫ _θ in (-Real.pi)..Real.pi, (1 : ℝ) = 2 * Real.pi := by
+      rw [intervalIntegral.integral_const, smul_eq_mul]; ring
+    rw [hR_val, hΘ_val] at hpol
+    refine hpol.trans ?_
+    unfold K3_mol2D
+    have hcalc : ((6720 / Real.pi) * (16 / 1155 : ℝ) + (2520 / Real.pi) * (128 / 3465 : ℝ)) * (2 * Real.pi) =
+        (4096 / 11 : ℝ) := by field_simp [Real.pi_pos.ne']; norm_num
+    rw [hcalc]; norm_num
   exact ⟨hcont, hbd, hi, hl1⟩
 
 theorem integral_abs_scale2D {h : (Fin 2 → ℝ) → ℝ} (hh_cont : Continuous h)
@@ -1200,7 +1710,7 @@ theorem mol2D_d2_hasDerivAt_axis {r : ℝ} (_hr : 0 < r) (a b c : Fin 2) (x : Fi
 theorem mol2D_d1_props {r : ℝ} (hr : 0 < r) (a : Fin 2) :
     Continuous (mol2D_d1 r a) ∧
     (∀ x, r ^ 2 ≤ x 0 ^ 2 + x 1 ^ 2 → mol2D_d1 r a x = 0) ∧
-    (∀ x, |mol2D_d1 r a x| ≤ K1_mol2D / (Real.pi * r ^ 3)) ∧
+    (∀ x, |mol2D_d1 r a x| ≤ K1_mol2D_inf / (Real.pi * r ^ 3)) ∧
     Integrable (mol2D_d1 r a) volume ∧
     ∫ x : Fin 2 → ℝ, |mol2D_d1 r a x| ≤ K1_mol2D / r := by
   have hb := mol2D_unit_d1_bounds a
@@ -1214,9 +1724,9 @@ theorem mol2D_d1_props {r : ℝ} (hr : 0 < r) (a : Fin 2) :
       rw [hsupp1 _ h1, mul_zero],
     fun x => by
       unfold mol2D_d1; rw [abs_mul, abs_of_pos (by positivity : 0 < 1 / r ^ 3)]
-      calc (1 / r ^ 3) * |mol2D_unit_d1 a (fun i => x i / r)| ≤ (1 / r ^ 3) * (K1_mol2D / Real.pi) :=
+      calc (1 / r ^ 3) * |mol2D_unit_d1 a (fun i => x i / r)| ≤ (1 / r ^ 3) * (K1_mol2D_inf / Real.pi) :=
             mul_le_mul_of_nonneg_left (hb.2.1 _) (by positivity)
-        _ = K1_mol2D / (Real.pi * r ^ 3) := by ring,
+        _ = K1_mol2D_inf / (Real.pi * r ^ 3) := by ring,
     hsc.1.const_mul _, ?_⟩
   have hpt : ∀ x : Fin 2 → ℝ, |mol2D_d1 r a x| = (1 / r ^ 3) * |mol2D_unit_d1 a (fun i => x i / r)| := fun x => by
     unfold mol2D_d1; rw [abs_mul, abs_of_pos (by positivity)]
@@ -1225,10 +1735,202 @@ theorem mol2D_d1_props {r : ℝ} (hr : 0 < r) (a : Fin 2) :
       ≤ (1 / r ^ 3) * (r ^ 2 * K1_mol2D) := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hb.2.2.2 (by positivity)) (by positivity)
     _ = K1_mol2D / r := by field_simp [hr.ne']
 
+
+/-- Shift-integral radial moment bound for `mol2D_d1`: for every `r > 0`, axis `a : Fin 2`,
+and unit vector `n` (`normSq2 n = 1`),
+`∫ h, max 0 (dot2 h n) * |mol2D_d1 r a h| ≤ 1 / 2`. -/
+theorem integral_pos_dot_mul_abs_mol2D_d1_le {r : ℝ} (hr : 0 < r) (a : Fin 2)
+    (n : Fin 2 → ℝ) (hn : normSq2 n = 1) :
+    Integrable (fun h : Fin 2 → ℝ => max 0 (dot2 h n) * |mol2D_d1 r a h|) volume ∧
+    ∫ h : Fin 2 → ℝ, max 0 (dot2 h n) * |mol2D_d1 r a h| ≤ 1 / 2 := by
+  have hb := mol2D_unit_d1_bounds a
+  let f : (Fin 2 → ℝ) → ℝ := fun u => max 0 (dot2 u n) * |mol2D_unit_d1 a u|
+  have hf_nn : ∀ u, 0 ≤ f u := fun u => mul_nonneg (le_max_left _ _) (abs_nonneg _)
+  have hf_cont : Continuous f := by
+    have hd : Continuous (fun u : Fin 2 → ℝ => dot2 u n) :=
+      ((continuous_apply 0).mul continuous_const).add ((continuous_apply 1).mul continuous_const)
+    exact (continuous_const.max hd).mul hb.1.abs
+  have hf_supp : ∀ u : Fin 2 → ℝ, 1 ≤ u 0 ^ 2 + u 1 ^ 2 → f u = 0 := fun u hu => by
+    dsimp only [f]; unfold mol2D_unit_d1
+    rw [max_eq_right (by linarith : 1 - (u 0 ^ 2 + u 1 ^ 2) ≤ 0), zero_pow (by norm_num), mul_zero, abs_zero, mul_zero]
+  have hsc := integral_abs_scale2D hf_cont hf_supp hr
+  have hpt : ∀ h : Fin 2 → ℝ, max 0 (dot2 h n) * |mol2D_d1 r a h| =
+      (1 / r ^ 2) * f (fun i => h i / r) := fun h => by
+    dsimp only [f]; unfold mol2D_d1
+    have hdot : dot2 h n = r * dot2 (fun i => h i / r) n := by
+      unfold dot2; field_simp [hr.ne']
+    have hmax : max 0 (r * dot2 (fun i => h i / r) n) = r * max 0 (dot2 (fun i => h i / r) n) := by
+      rw [mul_max_of_nonneg _ _ hr.le, mul_zero]
+    rw [hdot, hmax, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 1 / r ^ 3)]
+    field_simp [hr.ne']
+  have hint : Integrable (fun h : Fin 2 → ℝ => max 0 (dot2 h n) * |mol2D_d1 r a h|) volume := by
+    have heq : (fun h : Fin 2 → ℝ => max 0 (dot2 h n) * |mol2D_d1 r a h|) =
+        fun h => (1 / r ^ 2) * f (fun i => h i / r) := funext hpt
+    rw [heq]; exact hsc.1.const_mul (1 / r ^ 2)
+  refine ⟨hint, ?_⟩
+  have hscale_eq : ∫ h : Fin 2 → ℝ, max 0 (dot2 h n) * |mol2D_d1 r a h| = ∫ u : Fin 2 → ℝ, |f u| := by
+    have h1 : (fun h : Fin 2 → ℝ => max 0 (dot2 h n) * |mol2D_d1 r a h|) =
+        fun h => (1 / r ^ 2) * |f (fun i => h i / r)| := funext fun h => by
+      rw [hpt h, abs_of_nonneg (hf_nn _)]
+    rw [h1, integral_const_mul, hsc.2]; field_simp [hr.ne']
+  rw [hscale_eq]
+  let R : ℝ → ℝ := fun ρ => (84 / Real.pi) * ρ ^ 2 * (1 - ρ ^ 2) ^ 5
+  let gA : ℝ → ℝ := fun θ => if a = 0 then Real.cos θ else Real.sin θ
+  let Θ : ℝ → ℝ := fun θ => max 0 (n 0 * Real.cos θ + n 1 * Real.sin θ) * |gA θ|
+  have hgA_cont : Continuous gA := by dsimp only [gA]; fin_cases a; exact Real.continuous_cos; exact Real.continuous_sin
+  have hΘ_cont : Continuous Θ :=
+    (continuous_const.max ((continuous_const.mul Real.continuous_cos).add
+      (continuous_const.mul Real.continuous_sin))).mul hgA_cont.abs
+  have hpol := integral_ball1_polar_le hf_cont hf_supp
+    (R := R) (Θ := Θ)
+    ((continuous_const.mul (continuous_pow 2)).mul ((continuous_const.sub (continuous_pow 2)).pow 5))
+    hΘ_cont
+    (fun ρ hρ => mul_nonneg (mul_nonneg (div_nonneg (by norm_num) Real.pi_pos.le) (sq_nonneg ρ))
+      (pow_nonneg (by nlinarith [hρ.1, hρ.2]) 5))
+    (fun θ => mul_nonneg (le_max_left _ _) (abs_nonneg _))
+    (fun ρ hρ θ _ => by
+      dsimp only [f, R, Θ, gA]; unfold mol2D_unit_d1 dot2
+      rw [abs_of_nonneg (mul_nonneg (le_max_left _ _) (abs_nonneg _))]
+      have hsc2 : (ρ * Real.cos θ) ^ 2 + (ρ * Real.sin θ) ^ 2 = ρ ^ 2 := by
+        have := Real.cos_sq_add_sin_sq θ; nlinarith
+      have hu : max (1 - ((ρ * Real.cos θ) ^ 2 + (ρ * Real.sin θ) ^ 2)) 0 = 1 - ρ ^ 2 := by
+        rw [hsc2, max_eq_left (by nlinarith [hρ.1, hρ.2])]
+      simp only [vec2_zero, vec2_one, hu]
+      have hdot_eq : ρ * Real.cos θ * n 0 + ρ * Real.sin θ * n 1 =
+          ρ * (n 0 * Real.cos θ + n 1 * Real.sin θ) := by ring
+      have hmax : max 0 (ρ * (n 0 * Real.cos θ + n 1 * Real.sin θ)) =
+          ρ * max 0 (n 0 * Real.cos θ + n 1 * Real.sin θ) := by
+        rw [mul_max_of_nonneg _ _ hρ.1.le, mul_zero]
+      rw [hdot_eq, hmax]
+      fin_cases a
+      · change ρ * max 0 (n 0 * Real.cos θ + n 1 * Real.sin θ) *
+            |-(84 / Real.pi) * (ρ * Real.cos θ) * (1 - ρ ^ 2) ^ 5| ≤
+            (84 / Real.pi) * ρ ^ 2 * (1 - ρ ^ 2) ^ 5 * (max 0 (n 0 * Real.cos θ + n 1 * Real.sin θ) * |Real.cos θ|)
+        rw [abs_mul, abs_mul, abs_neg, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 84) Real.pi_pos),
+          abs_mul, abs_of_pos hρ.1, abs_of_nonneg (pow_nonneg (by nlinarith [hρ.1, hρ.2] : 0 ≤ 1 - ρ ^ 2) 5)]
+        exact le_of_eq (by ring)
+      · change ρ * max 0 (n 0 * Real.cos θ + n 1 * Real.sin θ) *
+            |-(84 / Real.pi) * (ρ * Real.sin θ) * (1 - ρ ^ 2) ^ 5| ≤
+            (84 / Real.pi) * ρ ^ 2 * (1 - ρ ^ 2) ^ 5 * (max 0 (n 0 * Real.cos θ + n 1 * Real.sin θ) * |Real.sin θ|)
+        rw [abs_mul, abs_mul, abs_neg, abs_of_pos (div_pos (by norm_num : (0 : ℝ) < 84) Real.pi_pos),
+          abs_mul, abs_of_pos hρ.1, abs_of_nonneg (pow_nonneg (by nlinarith [hρ.1, hρ.2] : 0 ≤ 1 - ρ ^ 2) 5)]
+        exact le_of_eq (by ring))
+  have hR_val : ∫ ρ in (0 : ℝ)..1, ρ * R ρ = 1 / Real.pi := by
+    have hcongr : ∫ ρ in (0 : ℝ)..1, ρ * R ρ = (84 / Real.pi) * ∫ ρ in (0 : ℝ)..1, ρ ^ 3 * (1 - ρ ^ 2) ^ 5 := by
+      rw [← intervalIntegral.integral_const_mul]
+      exact intervalIntegral.integral_congr fun ρ _ => by dsimp only [R]; ring
+    rw [hcongr]
+    let F : ℝ → ℝ := fun ρ => -(1 / 12 : ℝ) * (1 - ρ ^ 2) ^ 6 + (1 / 14 : ℝ) * (1 - ρ ^ 2) ^ 7
+    have hF : ∀ ρ ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F (ρ ^ 3 * (1 - ρ ^ 2) ^ 5) ρ := fun ρ _ => by
+      dsimp only [F]
+      have hsub : HasDerivAt (fun t : ℝ => 1 - t ^ 2) (-2 * ρ) ρ := by
+        have h := (hasDerivAt_pow 2 ρ).const_sub (1 : ℝ)
+        exact h.congr_deriv (by ring)
+      have h1 := ((hasDerivAt_pow 6 (1 - ρ ^ 2)).comp ρ hsub).const_mul (-(1 / 12 : ℝ))
+      have h2 := ((hasDerivAt_pow 7 (1 - ρ ^ 2)).comp ρ hsub).const_mul (1 / 14 : ℝ)
+      exact (h1.fun_add h2).congr_deriv (by norm_num; ring)
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF
+      (((continuous_pow 3).mul ((continuous_const.sub (continuous_pow 2)).pow 5)).intervalIntegrable 0 1)]
+    dsimp only [F]; ring
+  have hΘ_le : ∫ θ in (-Real.pi)..Real.pi, Θ θ ≤ Real.pi / 2 := by
+    have hsplit : ∫ θ in (-Real.pi)..Real.pi, Θ θ =
+        (∫ θ in (-Real.pi)..0, Θ θ) + ∫ θ in (0 : ℝ)..Real.pi, Θ θ :=
+      (intervalIntegral.integral_add_adjacent_intervals
+        (hΘ_cont.intervalIntegrable (-Real.pi) 0) (hΘ_cont.intervalIntegrable 0 Real.pi)).symm
+    have hshift : ∫ θ in (-Real.pi)..0, Θ θ = ∫ u in (0 : ℝ)..Real.pi, Θ (u - Real.pi) := by
+      have h := intervalIntegral.integral_comp_sub_right Θ Real.pi (a := 0) (b := Real.pi)
+      simp only [zero_sub, sub_self] at h; exact h.symm
+    have hΘ_sh_int : IntervalIntegrable (fun u => Θ (u - Real.pi)) volume 0 Real.pi :=
+      (hΘ_cont.comp (continuous_id.sub continuous_const)).intervalIntegrable 0 Real.pi
+    rw [hsplit, hshift, ← intervalIntegral.integral_add hΘ_sh_int (hΘ_cont.intervalIntegrable 0 Real.pi)]
+    let Q : ℝ → ℝ := fun u => (1 / 2 : ℝ) * ((n 0 * Real.cos u + n 1 * Real.sin u) ^ 2 + (gA u) ^ 2)
+    have hQ_cont : Continuous Q :=
+      continuous_const.mul ((((continuous_const.mul Real.continuous_cos).add
+        (continuous_const.mul Real.continuous_sin)).pow 2).add (hgA_cont.pow 2))
+    have hpt_le : ∀ u ∈ Set.Icc (0 : ℝ) Real.pi, Θ (u - Real.pi) + Θ u ≤ Q u := fun u _ => by
+      dsimp only [Θ, Q, gA]
+      have hcos : Real.cos (u - Real.pi) = -Real.cos u := Real.cos_sub_pi u
+      have hsin : Real.sin (u - Real.pi) = -Real.sin u := Real.sin_sub_pi u
+      rw [hcos, hsin]
+      have hg_abs : |if a = 0 then -Real.cos u else -Real.sin u| =
+          |if a = 0 then Real.cos u else Real.sin u| := by
+        fin_cases a <;> simp [abs_neg]
+      rw [hg_abs]
+      set x := n 0 * Real.cos u + n 1 * Real.sin u
+      set y := if a = 0 then Real.cos u else Real.sin u
+      have hneg : n 0 * -Real.cos u + n 1 * -Real.sin u = -x := by dsimp only [x]; ring
+      rw [hneg]
+      have hsum_max : max 0 (-x) + max 0 x = |x| := by
+        rcases le_total 0 x with hx | hx
+        · rw [max_eq_left (by linarith), max_eq_right hx, abs_of_nonneg hx, zero_add]
+        · rw [max_eq_right (by linarith), max_eq_left hx, abs_of_nonpos hx, add_zero]
+      have hfac : max 0 (-x) * |y| + max 0 x * |y| = |x| * |y| := by
+        rw [← add_mul, hsum_max]
+      rw [hfac]
+      nlinarith [sq_nonneg (|x| - |y|), sq_abs x, sq_abs y]
+    have hmono := intervalIntegral.integral_mono_on Real.pi_pos.le
+      (hΘ_sh_int.add (hΘ_cont.intervalIntegrable 0 Real.pi))
+      (hQ_cont.intervalIntegrable 0 Real.pi) hpt_le
+    have hcos2 : ∫ u in (0 : ℝ)..Real.pi, (Real.cos u) ^ 2 = Real.pi / 2 := by
+      have hF : ∀ u ∈ Set.uIcc (0 : ℝ) Real.pi,
+          HasDerivAt (fun t => t / 2 + Real.sin (2 * t) / 4) ((Real.cos u) ^ 2) u := fun u _ => by
+        have h1 : HasDerivAt (fun t : ℝ => t / 2) (1 / 2) u := (hasDerivAt_id u).div_const 2
+        have h2 : HasDerivAt (fun t : ℝ => 2 * t) 2 u := ((hasDerivAt_id u).const_mul 2).congr_deriv (by ring)
+        have h3 := ((Real.hasDerivAt_sin (2 * u)).comp u h2).div_const 4
+        refine (h1.fun_add h3).congr_deriv ?_
+        have hc2 := Real.cos_two_mul u; nlinarith [Real.cos_sq_add_sin_sq u]
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((Real.continuous_cos.pow 2).intervalIntegrable _ _)]
+      simp
+    have hsin2 : ∫ u in (0 : ℝ)..Real.pi, (Real.sin u) ^ 2 = Real.pi / 2 := by
+      have hF : ∀ u ∈ Set.uIcc (0 : ℝ) Real.pi,
+          HasDerivAt (fun t => t / 2 - Real.sin (2 * t) / 4) ((Real.sin u) ^ 2) u := fun u _ => by
+        have h1 : HasDerivAt (fun t : ℝ => t / 2) (1 / 2) u := (hasDerivAt_id u).div_const 2
+        have h2 : HasDerivAt (fun t : ℝ => 2 * t) 2 u := ((hasDerivAt_id u).const_mul 2).congr_deriv (by ring)
+        have h3 := ((Real.hasDerivAt_sin (2 * u)).comp u h2).div_const 4
+        refine (h1.fun_sub h3).congr_deriv ?_
+        have hc2 := Real.cos_two_mul u; nlinarith [Real.cos_sq_add_sin_sq u]
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((Real.continuous_sin.pow 2).intervalIntegrable _ _)]
+      simp
+    have hcossin : ∫ u in (0 : ℝ)..Real.pi, Real.cos u * Real.sin u = 0 := by
+      have hF : ∀ u ∈ Set.uIcc (0 : ℝ) Real.pi,
+          HasDerivAt (fun t => -(Real.cos t) ^ 2 / 2) (Real.cos u * Real.sin u) u := fun u _ => by
+        have h1 := ((hasDerivAt_pow 2 (Real.cos u)).comp u (Real.hasDerivAt_cos u)).fun_neg.div_const 2
+        exact h1.congr_deriv (by ring)
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((Real.continuous_cos.mul Real.continuous_sin).intervalIntegrable _ _)]
+      simp
+    have hQ_val : ∫ u in (0 : ℝ)..Real.pi, Q u = Real.pi / 2 := by
+      have hexp : ∀ u, Q u = (1 / 2 : ℝ) * ((n 0 ^ 2) * (Real.cos u) ^ 2 +
+          (2 * n 0 * n 1) * (Real.cos u * Real.sin u) + (n 1 ^ 2) * (Real.sin u) ^ 2 + (gA u) ^ 2) := fun u => by
+        dsimp only [Q]; ring
+      simp_rw [hexp, intervalIntegral.integral_const_mul]
+      have hi1 : IntervalIntegrable (fun u => n 0 ^ 2 * (Real.cos u) ^ 2) volume 0 Real.pi :=
+        ((Real.continuous_cos.pow 2).const_mul (n 0 ^ 2)).intervalIntegrable 0 Real.pi
+      have hi2 : IntervalIntegrable (fun u => 2 * n 0 * n 1 * (Real.cos u * Real.sin u)) volume 0 Real.pi :=
+        ((Real.continuous_cos.mul Real.continuous_sin).const_mul (2 * n 0 * n 1)).intervalIntegrable 0 Real.pi
+      have hi3 : IntervalIntegrable (fun u => n 1 ^ 2 * (Real.sin u) ^ 2) volume 0 Real.pi :=
+        ((Real.continuous_sin.pow 2).const_mul (n 1 ^ 2)).intervalIntegrable 0 Real.pi
+      have hi4 : IntervalIntegrable (fun u => (gA u) ^ 2) volume 0 Real.pi :=
+        (hgA_cont.pow 2).intervalIntegrable 0 Real.pi
+      rw [intervalIntegral.integral_add ((hi1.add hi2).add hi3) hi4,
+        intervalIntegral.integral_add (hi1.add hi2) hi3,
+        intervalIntegral.integral_add hi1 hi2,
+        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_const_mul, hcos2, hsin2, hcossin]
+      have hg2 : ∫ u in (0 : ℝ)..Real.pi, (gA u) ^ 2 = Real.pi / 2 := by
+        dsimp only [gA]; fin_cases a; exact hcos2; exact hsin2
+      rw [hg2]; unfold normSq2 at hn; linear_combination (Real.pi / 4) * hn
+    exact hmono.trans_eq hQ_val
+  rw [hR_val] at hpol
+  calc ∫ u : Fin 2 → ℝ, |f u|
+      ≤ (1 / Real.pi) * (∫ θ in (-Real.pi)..Real.pi, Θ θ) := hpol
+    _ ≤ (1 / Real.pi) * (Real.pi / 2) := mul_le_mul_of_nonneg_left hΘ_le (by positivity)
+    _ = 1 / 2 := by field_simp [Real.pi_pos.ne']
+
+
 theorem mol2D_d2_props {r : ℝ} (hr : 0 < r) (a b : Fin 2) :
     Continuous (mol2D_d2 r a b) ∧
     (∀ x, r ^ 2 ≤ x 0 ^ 2 + x 1 ^ 2 → mol2D_d2 r a b x = 0) ∧
-    (∀ x, |mol2D_d2 r a b x| ≤ K2_mol2D / (Real.pi * r ^ 4)) ∧
+    (∀ x, |mol2D_d2 r a b x| ≤ K2_mol2D_inf / (Real.pi * r ^ 4)) ∧
     Integrable (mol2D_d2 r a b) volume ∧
     ∫ x : Fin 2 → ℝ, |mol2D_d2 r a b x| ≤ K2_mol2D / r ^ 2 := by
   have hb := mol2D_unit_d2_bounds a b
@@ -1242,9 +1944,9 @@ theorem mol2D_d2_props {r : ℝ} (hr : 0 < r) (a b : Fin 2) :
       rw [hsupp1 _ h1, mul_zero],
     fun x => by
       unfold mol2D_d2; rw [abs_mul, abs_of_pos (by positivity : 0 < 1 / r ^ 4)]
-      calc (1 / r ^ 4) * |mol2D_unit_d2 a b (fun i => x i / r)| ≤ (1 / r ^ 4) * (K2_mol2D / Real.pi) :=
+      calc (1 / r ^ 4) * |mol2D_unit_d2 a b (fun i => x i / r)| ≤ (1 / r ^ 4) * (K2_mol2D_inf / Real.pi) :=
             mul_le_mul_of_nonneg_left (hb.2.1 _) (by positivity)
-        _ = K2_mol2D / (Real.pi * r ^ 4) := by ring,
+        _ = K2_mol2D_inf / (Real.pi * r ^ 4) := by ring,
     hsc.1.const_mul _, ?_⟩
   have hpt : ∀ x : Fin 2 → ℝ, |mol2D_d2 r a b x| = (1 / r ^ 4) * |mol2D_unit_d2 a b (fun i => x i / r)| := fun x => by
     unfold mol2D_d2; rw [abs_mul, abs_of_pos (by positivity)]
@@ -1256,7 +1958,7 @@ theorem mol2D_d2_props {r : ℝ} (hr : 0 < r) (a b : Fin 2) :
 theorem mol2D_d3_props {r : ℝ} (hr : 0 < r) (a b c : Fin 2) :
     Continuous (mol2D_d3 r a b c) ∧
     (∀ x, r ^ 2 ≤ x 0 ^ 2 + x 1 ^ 2 → mol2D_d3 r a b c x = 0) ∧
-    (∀ x, |mol2D_d3 r a b c x| ≤ K3_mol2D / (Real.pi * r ^ 5)) ∧
+    (∀ x, |mol2D_d3 r a b c x| ≤ K3_mol2D_inf / (Real.pi * r ^ 5)) ∧
     Integrable (mol2D_d3 r a b c) volume ∧
     ∫ x : Fin 2 → ℝ, |mol2D_d3 r a b c x| ≤ K3_mol2D / r ^ 3 := by
   have hb := mol2D_unit_d3_bounds a b c
@@ -1270,9 +1972,9 @@ theorem mol2D_d3_props {r : ℝ} (hr : 0 < r) (a b c : Fin 2) :
       rw [hsupp1 _ h1, mul_zero],
     fun x => by
       unfold mol2D_d3; rw [abs_mul, abs_of_pos (by positivity : 0 < 1 / r ^ 5)]
-      calc (1 / r ^ 5) * |mol2D_unit_d3 a b c (fun i => x i / r)| ≤ (1 / r ^ 5) * (K3_mol2D / Real.pi) :=
+      calc (1 / r ^ 5) * |mol2D_unit_d3 a b c (fun i => x i / r)| ≤ (1 / r ^ 5) * (K3_mol2D_inf / Real.pi) :=
             mul_le_mul_of_nonneg_left (hb.2.1 _) (by positivity)
-        _ = K3_mol2D / (Real.pi * r ^ 5) := by ring,
+        _ = K3_mol2D_inf / (Real.pi * r ^ 5) := by ring,
     hsc.1.const_mul _, ?_⟩
   have hpt : ∀ x : Fin 2 → ℝ, |mol2D_d3 r a b c x| = (1 / r ^ 5) * |mol2D_unit_d3 a b c (fun i => x i / r)| := fun x => by
     unfold mol2D_d3; rw [abs_mul, abs_of_pos (by positivity)]

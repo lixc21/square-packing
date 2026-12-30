@@ -119,11 +119,11 @@ def tileField {L : ℝ} (P : Packing L) (w : ℝ → ℝ) (x : Fin 2 → ℝ) : 
 
 /-- Smoothed tile field `mol2D (1/20) * tileField P w`. -/
 def smoothTileField {L : ℝ} (P : Packing L) (w : ℝ → ℝ) : (Fin 2 → ℝ) → ℝ :=
-  conv2D (mol2D (1 / 20)) (tileField P w)
+  conv2D (mol2D (1 / 125)) (tileField P w)
 
 /-- First partial derivative of `smoothTileField P w` along axis `a : Fin 2`. -/
 def smoothTileField_d1 {L : ℝ} (P : Packing L) (w : ℝ → ℝ) (a : Fin 2) (x : Fin 2 → ℝ) : ℝ :=
-  ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D_d1 (1 / 20) a (x - y)
+  ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D_d1 (1 / 125) a (x - y)
 
 /-- Explicit inner core `c_q + R(q.angle)[-2/5, 2/5]^2 ⊂ q.openRegion` at distance `≥ 1/10 > 1/20`
 from `∂q`. -/
@@ -134,7 +134,7 @@ theorem UnitSquare.innerBox_props (q : UnitSquare) :
     MeasurableSet q.innerBox ∧
     q.innerBox ⊆ q.openRegion ∧
     volume q.innerBox = ENNReal.ofReal (16 / 25 : ℝ) ∧
-    (∀ x ∈ q.innerBox, ∀ y : Fin 2 → ℝ, normSq2 (x - y) < (1 / 20 : ℝ) ^ 2 → y ∈ q.openRegion) := by
+    (∀ x ∈ q.innerBox, ∀ y : Fin 2 → ℝ, normSq2 (x - y) < (1 / 125 : ℝ) ^ 2 → y ∈ q.openRegion) := by
   let e := rigidEquiv q.center q.angle
   have he_mp := rigidEquiv_measurePreserving q.center q.angle
   have hbox_meas : MeasurableSet (Set.pi Set.univ fun _ : Fin 2 => Set.Icc (-(2 / 5 : ℝ)) (2 / 5)) :=
@@ -151,7 +151,7 @@ theorem UnitSquare.innerBox_props (q : UnitSquare) :
       ← ENNReal.ofReal_mul (by norm_num)]
     congr 1; norm_num
   · intro x hx y hy
-    have hdist : normSq2 (e.symm y - e.symm x) < (1 / 20 : ℝ) ^ 2 := by
+    have hdist : normSq2 (e.symm y - e.symm x) < (1 / 125 : ℝ) ^ 2 := by
       have h := rigidEquiv_preserves_normSq q.center q.angle (e.symm y) (e.symm x)
       rw [e.apply_symm_apply, e.apply_symm_apply] at h
       have hsym : normSq2 (y - x) = normSq2 (x - y) := by unfold normSq2; simp only [Pi.sub_apply]; ring
@@ -160,18 +160,72 @@ theorem UnitSquare.innerBox_props (q : UnitSquare) :
       unfold normSq2 at hdist; simp only [Pi.sub_apply] at hdist
       fin_cases a
       · have ha : -(2 / 5 : ℝ) ≤ e.symm x 0 ∧ e.symm x 0 ≤ 2 / 5 := hx 0 (Set.mem_univ 0)
-        have hsq : (e.symm y 0 - e.symm x 0) ^ 2 < (1 / 20 : ℝ) ^ 2 := by
+        have hsq : (e.symm y 0 - e.symm x 0) ^ 2 < (1 / 125 : ℝ) ^ 2 := by
           nlinarith only [hdist, sq_nonneg (e.symm y 1 - e.symm x 1)]
         rw [← sq_abs] at hsq
-        have habs : |e.symm y 0 - e.symm x 0| < 1 / 20 := by nlinarith only [hsq, abs_nonneg (e.symm y 0 - e.symm x 0)]
+        have habs : |e.symm y 0 - e.symm x 0| < 1 / 125 := by nlinarith only [hsq, abs_nonneg (e.symm y 0 - e.symm x 0)]
         rcases abs_lt.mp habs with ⟨d1, d2⟩
         change -(1 / 2 : ℝ) < e.symm y 0 ∧ e.symm y 0 < 1 / 2
         exact ⟨by linarith only [ha.1, d1], by linarith only [ha.2, d2]⟩
       · have ha : -(2 / 5 : ℝ) ≤ e.symm x 1 ∧ e.symm x 1 ≤ 2 / 5 := hx 1 (Set.mem_univ 1)
-        have hsq : (e.symm y 1 - e.symm x 1) ^ 2 < (1 / 20 : ℝ) ^ 2 := by
+        have hsq : (e.symm y 1 - e.symm x 1) ^ 2 < (1 / 125 : ℝ) ^ 2 := by
           nlinarith only [hdist, sq_nonneg (e.symm y 0 - e.symm x 0)]
         rw [← sq_abs] at hsq
-        have habs : |e.symm y 1 - e.symm x 1| < 1 / 20 := by nlinarith only [hsq, abs_nonneg (e.symm y 1 - e.symm x 1)]
+        have habs : |e.symm y 1 - e.symm x 1| < 1 / 125 := by nlinarith only [hsq, abs_nonneg (e.symm y 1 - e.symm x 1)]
+        rcases abs_lt.mp habs with ⟨d1, d2⟩
+        change -(1 / 2 : ℝ) < e.symm y 1 ∧ e.symm y 1 < 1 / 2
+        exact ⟨by linarith only [ha.1, d1], by linarith only [ha.2, d2]⟩
+    have hpre := q.preimage_openRegion
+    rw [← hpre, Set.mem_preimage, e.apply_symm_apply] at hmem; exact hmem
+
+
+/-- Tighter inner core `c_q + R(q.angle)[-123/250, 123/250]^2 ⊂ q.openRegion` at distance `1/125`
+from `∂q`, of area `(123/125)^2 = 15129/15625 > 0.968`. -/
+def UnitSquare.innerBox125 (q : UnitSquare) : Set (Fin 2 → ℝ) :=
+  (rigidEquiv q.center q.angle).symm ⁻¹' Set.pi Set.univ fun _ : Fin 2 => Set.Icc (-(123 / 250 : ℝ)) (123 / 250)
+
+theorem UnitSquare.innerBox125_props (q : UnitSquare) :
+    MeasurableSet q.innerBox125 ∧
+    q.innerBox125 ⊆ q.openRegion ∧
+    volume q.innerBox125 = ENNReal.ofReal (15129 / 15625 : ℝ) ∧
+    (∀ x ∈ q.innerBox125, ∀ y : Fin 2 → ℝ, normSq2 (x - y) < (1 / 125 : ℝ) ^ 2 → y ∈ q.openRegion) := by
+  let e := rigidEquiv q.center q.angle
+  have he_mp := rigidEquiv_measurePreserving q.center q.angle
+  have hbox_meas : MeasurableSet (Set.pi Set.univ fun _ : Fin 2 => Set.Icc (-(123 / 250 : ℝ)) (123 / 250)) :=
+    MeasurableSet.univ_pi fun _ => measurableSet_Icc
+  refine ⟨hbox_meas.preimage e.symm.measurable, ?_, ?_, ?_⟩
+  · intro x hx
+    have hpre := q.preimage_openRegion
+    have hx' : e.symm x ∈ stdOpenSquare := fun a _ => by
+      have ha := hx a (Set.mem_univ a); exact ⟨by linarith [ha.1], by linarith [ha.2]⟩
+    rw [← hpre, Set.mem_preimage, e.apply_symm_apply] at hx'; exact hx'
+  · unfold UnitSquare.innerBox125
+    rw [he_mp.symm.measure_preimage hbox_meas.nullMeasurableSet,
+      MeasureTheory.volume_pi_pi, Fin.prod_univ_two, Real.volume_Icc,
+      ← ENNReal.ofReal_mul (by norm_num)]
+    congr 1; norm_num
+  · intro x hx y hy
+    have hdist : normSq2 (e.symm y - e.symm x) < (1 / 125 : ℝ) ^ 2 := by
+      have h := rigidEquiv_preserves_normSq q.center q.angle (e.symm y) (e.symm x)
+      rw [e.apply_symm_apply, e.apply_symm_apply] at h
+      have hsym : normSq2 (y - x) = normSq2 (x - y) := by unfold normSq2; simp only [Pi.sub_apply]; ring
+      linarith only [h, hsym, hy]
+    have hmem : e.symm y ∈ stdOpenSquare := fun a _ => by
+      unfold normSq2 at hdist; simp only [Pi.sub_apply] at hdist
+      fin_cases a
+      · have ha : -(123 / 250 : ℝ) ≤ e.symm x 0 ∧ e.symm x 0 ≤ 123 / 250 := hx 0 (Set.mem_univ 0)
+        have hsq : (e.symm y 0 - e.symm x 0) ^ 2 < (1 / 125 : ℝ) ^ 2 := by
+          nlinarith only [hdist, sq_nonneg (e.symm y 1 - e.symm x 1)]
+        rw [← sq_abs] at hsq
+        have habs : |e.symm y 0 - e.symm x 0| < 1 / 125 := by nlinarith only [hsq, abs_nonneg (e.symm y 0 - e.symm x 0)]
+        rcases abs_lt.mp habs with ⟨d1, d2⟩
+        change -(1 / 2 : ℝ) < e.symm y 0 ∧ e.symm y 0 < 1 / 2
+        exact ⟨by linarith only [ha.1, d1], by linarith only [ha.2, d2]⟩
+      · have ha : -(123 / 250 : ℝ) ≤ e.symm x 1 ∧ e.symm x 1 ≤ 123 / 250 := hx 1 (Set.mem_univ 1)
+        have hsq : (e.symm y 1 - e.symm x 1) ^ 2 < (1 / 125 : ℝ) ^ 2 := by
+          nlinarith only [hdist, sq_nonneg (e.symm y 0 - e.symm x 0)]
+        rw [← sq_abs] at hsq
+        have habs : |e.symm y 1 - e.symm x 1| < 1 / 125 := by nlinarith only [hsq, abs_nonneg (e.symm y 1 - e.symm x 1)]
         rcases abs_lt.mp habs with ⟨d1, d2⟩
         change -(1 / 2 : ℝ) < e.symm y 1 ∧ e.symm y 1 < 1 / 2
         exact ⟨by linarith only [ha.1, d1], by linarith only [ha.2, d2]⟩
@@ -181,42 +235,42 @@ theorem UnitSquare.innerBox_props (q : UnitSquare) :
 /-- Helper: `smoothTileField P w` written as a finite sum over `P.squares`. -/
 theorem smoothTileField_eq_sum {L : ℝ} (P : Packing L) (w : ℝ → ℝ) (x : Fin 2 → ℝ) :
     smoothTileField P w x =
-      ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x - y) := by
+      ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x - y) := by
   unfold smoothTileField conv2D tileField
   simp_rw [Finset.mul_sum]
   have hint : ∀ q ∈ P.squares, Integrable
-      (fun y => mol2D (1 / 20) (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) volume := fun q _ => by
-    have hrew : (fun y => mol2D (1 / 20) (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
-        q.openRegion.indicator (fun y => w q.angle * mol2D (1 / 20) (x - y)) := by
+      (fun y => mol2D (1 / 125) (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) volume := fun q _ => by
+    have hrew : (fun y => mol2D (1 / 125) (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
+        q.openRegion.indicator (fun y => w q.angle * mol2D (1 / 125) (x - y)) := by
       funext y; by_cases hy : y ∈ q.openRegion <;> simp [hy, mul_comm]
     rw [hrew, integrable_indicator_iff q.openRegion_measurableSet]
-    exact ((continuous_const.mul ((mol2D_continuous (1 / 20)).comp (continuous_const.sub continuous_id))).continuousOn.integrableOn_compact
+    exact ((continuous_const.mul ((mol2D_continuous (1 / 125)).comp (continuous_const.sub continuous_id))).continuousOn.integrableOn_compact
       q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
   rw [integral_finset_sum_real P.squares hint]
   refine Finset.sum_congr rfl fun q _ => ?_
-  have hrew : (fun y => mol2D (1 / 20) (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
-      q.openRegion.indicator (fun y => w q.angle * mol2D (1 / 20) (x - y)) := by
+  have hrew : (fun y => mol2D (1 / 125) (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
+      q.openRegion.indicator (fun y => w q.angle * mol2D (1 / 125) (x - y)) := by
     funext y; by_cases hy : y ∈ q.openRegion <;> simp [hy, mul_comm]
   rw [hrew, integral_indicator q.openRegion_measurableSet, integral_const_mul]
 
 /-- Helper: `smoothTileField_d1 P w a` equals `conv2D (mol2D_d1 (1/20) a) (tileField P w)`. -/
 theorem smoothTileField_d1_eq_conv {L : ℝ} (P : Packing L) (w : ℝ → ℝ) (a : Fin 2) (x : Fin 2 → ℝ) :
-    smoothTileField_d1 P w a x = conv2D (mol2D_d1 (1 / 20) a) (tileField P w) x := by
+    smoothTileField_d1 P w a x = conv2D (mol2D_d1 (1 / 125) a) (tileField P w) x := by
   unfold smoothTileField_d1 conv2D tileField
   simp_rw [Finset.mul_sum]
-  have hp := mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 20) a
+  have hp := mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 125) a
   have hint : ∀ q ∈ P.squares, Integrable
-      (fun y => mol2D_d1 (1 / 20) a (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) volume := fun q _ => by
-    have hrew : (fun y => mol2D_d1 (1 / 20) a (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
-        q.openRegion.indicator (fun y => w q.angle * mol2D_d1 (1 / 20) a (x - y)) := by
+      (fun y => mol2D_d1 (1 / 125) a (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) volume := fun q _ => by
+    have hrew : (fun y => mol2D_d1 (1 / 125) a (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
+        q.openRegion.indicator (fun y => w q.angle * mol2D_d1 (1 / 125) a (x - y)) := by
       funext y; by_cases hy : y ∈ q.openRegion <;> simp [hy, mul_comm]
     rw [hrew, integrable_indicator_iff q.openRegion_measurableSet]
     exact ((continuous_const.mul (hp.1.comp (continuous_const.sub continuous_id))).continuousOn.integrableOn_compact
       q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
   rw [integral_finset_sum_real P.squares hint]
   refine Finset.sum_congr rfl fun q _ => ?_
-  have hrew : (fun y => mol2D_d1 (1 / 20) a (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
-      q.openRegion.indicator (fun y => w q.angle * mol2D_d1 (1 / 20) a (x - y)) := by
+  have hrew : (fun y => mol2D_d1 (1 / 125) a (x - y) * q.openRegion.indicator (fun _ => w q.angle) y) =
+      q.openRegion.indicator (fun y => w q.angle * mol2D_d1 (1 / 125) a (x - y)) := by
     funext y; by_cases hy : y ∈ q.openRegion <;> simp [hy, mul_comm]
   rw [hrew, integral_indicator q.openRegion_measurableSet, integral_const_mul]
 
@@ -241,55 +295,55 @@ theorem smoothTileField_regularity {L : ℝ} (P : Packing L) (w : ℝ → ℝ) :
     (∀ x, x ∉ symBox (L + 1) → smoothTileField P w x = 0) ∧
     (∀ a x, x ∉ symBox (L + 1) → smoothTileField_d1 P w a x = 0) := by
   have hfar : ∀ x, x ∉ symBox (L + 1) → ∀ q ∈ P.squares, ∀ y ∈ q.openRegion,
-      (1 / 20 : ℝ) ^ 2 ≤ (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := by
+      (1 / 125 : ℝ) ^ 2 ≤ (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := by
     intro x hx q hq y hy
     rcases P.inBox q hq y hy with ⟨h0l, h0u, h1l, h1u⟩
     unfold symBox at hx; simp only [Set.mem_ofPred_eq, not_and_or, not_le] at hx
     rcases hx with h0 | h1
     · rcases lt_abs.mp h0 with h | h <;> nlinarith only [h, h0l, h0u, sq_nonneg (x 1 - y 1)]
     · rcases lt_abs.mp h1 with h | h <;> nlinarith only [h, h1l, h1u, sq_nonneg (x 0 - y 0)]
-  have hp1 := fun a => mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 20) a
+  have hp1 := fun a => mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 125) a
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [show smoothTileField P w = fun x => ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x - y) from
+  · rw [show smoothTileField P w = fun x => ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x - y) from
       funext (smoothTileField_eq_sum P w)]
     refine continuous_finset_sum_real _ fun q _ => continuous_const.mul ?_
-    refine continuous_of_dominated (bound := fun _ => 7 / (Real.pi * (1 / 20 : ℝ) ^ 2))
-      (fun z => ((mol2D_continuous (1 / 20)).comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
+    refine continuous_of_dominated (bound := fun _ => 7 / (Real.pi * (1 / 125 : ℝ) ^ 2))
+      (fun z => ((mol2D_continuous (1 / 125)).comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
       (fun z => Eventually.of_forall fun y => by
         rw [Real.norm_eq_abs, abs_of_nonneg (mol2D_nonneg (by norm_num) _)]; exact mol2D_le (by norm_num) _)
       (integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top))
-      (Eventually.of_forall fun y => (mol2D_continuous (1 / 20)).comp (continuous_id.sub continuous_const))
+      (Eventually.of_forall fun y => (mol2D_continuous (1 / 125)).comp (continuous_id.sub continuous_const))
   · intro a
     unfold smoothTileField_d1
     refine continuous_finset_sum_real _ fun q _ => continuous_const.mul ?_
-    refine continuous_of_dominated (bound := fun _ => K1_mol2D / (Real.pi * (1 / 20 : ℝ) ^ 3))
+    refine continuous_of_dominated (bound := fun _ => K1_mol2D_inf / (Real.pi * (1 / 125 : ℝ) ^ 3))
       (fun z => ((hp1 a).1.comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
       (fun z => Eventually.of_forall fun y => by rw [Real.norm_eq_abs]; exact (hp1 a).2.2.1 _)
       (integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top))
       (Eventually.of_forall fun y => (hp1 a).1.comp (continuous_id.sub continuous_const))
   · intro a x
     have hfun : (fun s : ℝ => smoothTileField P w (x + s • stdBasis2 a)) =
-        fun s : ℝ => ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x + s • stdBasis2 a - y) :=
+        fun s : ℝ => ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x + s • stdBasis2 a - y) :=
       funext fun s => smoothTileField_eq_sum P w _
     rw [hfun]; unfold smoothTileField_d1
     refine HasDerivAt.fun_sum fun q _ => HasDerivAt.const_mul (w q.angle) ?_
     have hdom := hasDerivAt_integral_of_dominated_loc_of_deriv_le
       (μ := volume.restrict q.openRegion)
-      (F := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D (1 / 20) (x + s • stdBasis2 a - y))
-      (F' := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D_d1 (1 / 20) a (x + s • stdBasis2 a - y))
-      (bound := fun _ => K1_mol2D / (Real.pi * (1 / 20 : ℝ) ^ 3))
+      (F := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D (1 / 125) (x + s • stdBasis2 a - y))
+      (F' := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D_d1 (1 / 125) a (x + s • stdBasis2 a - y))
+      (bound := fun _ => K1_mol2D_inf / (Real.pi * (1 / 125 : ℝ) ^ 3))
       (Metric.ball_mem_nhds (0 : ℝ) one_pos)
-      (Eventually.of_forall fun s => ((mol2D_continuous (1 / 20)).comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
-      (((mol2D_continuous (1 / 20)).comp (continuous_const.sub continuous_id)).continuousOn.integrableOn_compact q.closedRegion_isCompact
+      (Eventually.of_forall fun s => ((mol2D_continuous (1 / 125)).comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
+      (((mol2D_continuous (1 / 125)).comp (continuous_const.sub continuous_id)).continuousOn.integrableOn_compact q.closedRegion_isCompact
         |>.mono_set q.openRegion_subset_closedRegion)
       (((hp1 a).1.comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
       (Eventually.of_forall fun y s _ => by rw [Real.norm_eq_abs]; exact (hp1 a).2.2.1 _)
       (integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top))
       (Eventually.of_forall fun y s _ => by
         refine hasDerivAt_shift_zero ?_
-        have hd := mol2D_hasDerivAt_axis (by norm_num : (0 : ℝ) < 1 / 20) a (x + s • stdBasis2 a - y)
-        have hfn : (fun h : ℝ => mol2D (1 / 20) (x + (s + h) • stdBasis2 a - y)) =
-            fun h : ℝ => mol2D (1 / 20) (x + s • stdBasis2 a - y + h • stdBasis2 a) := by
+        have hd := mol2D_hasDerivAt_axis (by norm_num : (0 : ℝ) < 1 / 125) a (x + s • stdBasis2 a - y)
+        have hfn : (fun h : ℝ => mol2D (1 / 125) (x + (s + h) • stdBasis2 a - y)) =
+            fun h : ℝ => mol2D (1 / 125) (x + s • stdBasis2 a - y + h • stdBasis2 a) := by
           funext h; congr 1; ext i; simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, stdBasis2]; split_ifs <;> ring
         rwa [hfn])
     simpa using hdom.2
@@ -300,6 +354,1454 @@ theorem smoothTileField_regularity {L : ℝ} (P : Packing L) (w : ℝ → ℝ) :
     refine Finset.sum_eq_zero fun q hq => ?_
     rw [setIntegral_eq_zero_of_forall_eq_zero fun y hy => (hp1 a).2.1 _ (hfar x hx q hq y hy), mul_zero]
 
+section
+open Classical
+
+/-- Finite-packing overlap bound for balls centered at square centers. -/
+private theorem sum_void_ball_center_le {L R : ℝ} (hL : 0 < L) (hR : 0 < R)
+    (P : Packing L) (E : Finset UnitSquare)
+    (hE_disjB : ∀ q ∈ E, Disjoint q.openRegion (box0L L))
+    (hE_disj : (E : Set UnitSquare).PairwiseDisjoint UnitSquare.openRegion)
+    (N : ℕ) (hN : Real.pi * (R + 708 / 1000) ^ 2 < (N : ℝ) + 1) :
+    ∑ S ∈ P.squares ∪ E, (volume (P.void ∩ openBall2 S.center R)).toReal ≤ (N : ℝ) * wastedArea P := by
+  classical
+  let All : Finset UnitSquare := P.squares ∪ E
+  have hAll_disj : (All : Set UnitSquare).PairwiseDisjoint UnitSquare.openRegion := by
+    intro a ha b hb hab
+    simp only [All, Finset.coe_union, Set.mem_union, Finset.mem_coe] at ha hb
+    rcases ha with ha | ha <;> rcases hb with hb | hb
+    · exact P.pairwiseDisjoint ha hb hab
+    · exact (hE_disjB b hb).symm.mono_left (fun z hz => P.inBox a ha z hz)
+    · exact (hE_disjB a ha).mono_right (fun z hz => P.inBox b hb z hz)
+    · exact hE_disj ha hb hab
+  have hV_fin : volume P.void ≠ ⊤ := by
+    rw [(P.volume_void_eq_wastedArea hL.le).2]; exact ENNReal.ofReal_ne_top
+  have hterm : ∀ S ∈ All, (volume (P.void ∩ openBall2 S.center R)).toReal =
+      ∫ z in P.void, (openBall2 S.center R).indicator (fun _ => (1 : ℝ)) z := fun S _ => by
+    rw [integral_indicator (openBall2_measurableSet _ _), setIntegral_const, smul_eq_mul, mul_one,
+      Measure.real, Measure.restrict_apply (openBall2_measurableSet _ _), Set.inter_comm]
+  have hint_S : ∀ S ∈ All, IntegrableOn ((openBall2 S.center R).indicator (fun _ => (1 : ℝ))) P.void volume := fun S _ =>
+    (integrableOn_const (hs := hV_fin)).indicator (openBall2_measurableSet _ _)
+  rw [Finset.sum_congr rfl hterm, ← integral_finset_sum_real All hint_S]
+  have hpt : ∀ z ∈ P.void, ∑ S ∈ All, (openBall2 S.center R).indicator (fun _ => (1 : ℝ)) z ≤ (N : ℝ) := fun z _ => by
+    let Fz := All.filter fun S => z ∈ openBall2 S.center R
+    have hsum_eq : ∑ S ∈ All, (openBall2 S.center R).indicator (fun _ => (1 : ℝ)) z = (Fz.card : ℝ) := by
+      simp [Fz, Set.indicator, Finset.sum_boole]
+    rw [hsum_eq]
+    have hsub : ∀ S ∈ Fz, S.openRegion ⊆ openBall2 z (R + 708 / 1000) := fun S hS y hy => by
+      have hzS : z ∈ openBall2 S.center R := (Finset.mem_filter.mp hS).2
+      have htri := sqrt_normSq2_add_le (y - S.center) (S.center - z)
+      rw [sub_add_sub_cancel] at htri
+      have h1 : Real.sqrt (normSq2 (y - S.center)) < 708 / 1000 := by
+        calc Real.sqrt (normSq2 (y - S.center)) < Real.sqrt ((708 / 1000 : ℝ) ^ 2) :=
+              Real.sqrt_lt_sqrt (by unfold normSq2; positivity) (lt_trans (S.openRegion_subset_ball hy) (by norm_num))
+          _ = 708 / 1000 := Real.sqrt_sq (by norm_num)
+      have h2 : Real.sqrt (normSq2 (S.center - z)) < R := by
+        have hsym : normSq2 (S.center - z) = normSq2 (z - S.center) := by unfold normSq2; simp only [Pi.sub_apply]; ring
+        rw [hsym]
+        calc Real.sqrt (normSq2 (z - S.center)) < Real.sqrt (R ^ 2) :=
+              Real.sqrt_lt_sqrt (by unfold normSq2; positivity) hzS
+          _ = R := Real.sqrt_sq hR.le
+      have hlt : Real.sqrt (normSq2 (y - z)) < R + 708 / 1000 := by linarith only [htri, h1, h2]
+      change normSq2 (y - z) < (R + 708 / 1000) ^ 2
+      rw [← Real.sq_sqrt (show 0 ≤ normSq2 (y - z) by unfold normSq2; positivity)]
+      exact sq_lt_sq' (by linarith only [Real.sqrt_nonneg (normSq2 (y - z)), hR, hlt]) hlt
+    have hvolU : volume (⋃ S ∈ Fz, S.openRegion) = (Fz.card : ℝ≥0∞) := by
+      rw [measure_biUnion_finset (hAll_disj.subset fun S hS => (Finset.mem_filter.mp hS).1)
+        (fun S _ => S.openRegion_measurableSet)]
+      simp only [UnitSquare.volume_openRegion, Finset.sum_const, nsmul_eq_mul, mul_one]; rfl
+    have hcard_le : (Fz.card : ℝ) ≤ Real.pi * (R + 708 / 1000) ^ 2 := by
+      have h1 : (Fz.card : ℝ≥0∞) ≤ ENNReal.ofReal (Real.pi * (R + 708 / 1000) ^ 2) := by
+        rw [← hvolU]
+        exact (measure_mono (Set.iUnion₂_subset hsub)).trans (volume_openBall2_le z (by positivity))
+      rwa [← ENNReal.ofReal_natCast, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h1
+    have hnat : Fz.card < N + 1 := by exact_mod_cast (hcard_le.trans_lt hN)
+    exact_mod_cast Nat.lt_succ_iff.mp hnat
+  calc ∫ z in P.void, ∑ S ∈ All, (openBall2 S.center R).indicator (fun _ => (1 : ℝ)) z
+      ≤ ∫ _z in P.void, (N : ℝ) :=
+        setIntegral_mono_on (integrable_finset_sum_real All hint_S) (integrableOn_const (hs := hV_fin))
+          P.void_measurableSet hpt
+    _ = (N : ℝ) * wastedArea P := by
+        rw [setIntegral_const, smul_eq_mul, Measure.real, (P.volume_void_eq_wastedArea hL.le).2,
+          ENNReal.toReal_ofReal (wastedArea_nonneg P), mul_comm]
+
+/-- Canonical corner signs `c : Fin 4 ↦ (±1/2, ±1/2)`. -/
+private def cornerSign (c : Fin 4) : ℝ × ℝ :=
+  match c with
+  | ⟨0, _⟩ => (1 / 2, 1 / 2)
+  | ⟨1, _⟩ => (1 / 2, -(1 / 2))
+  | ⟨2, _⟩ => (-(1 / 2), 1 / 2)
+  | ⟨3, _⟩ => (-(1 / 2), -(1 / 2))
+
+private def cornerPt (S : UnitSquare) (c : Fin 4) : Fin 2 → ℝ :=
+  rigidEquiv S.center S.angle (vec2 (cornerSign c).1 (cornerSign c).2)
+
+/-- Quadrant-disjoint corner overlap bound: `∑ S ∈ All, ∑ c : Fin 4, vol(P.void ∩ B(v(S,c), 3/2)) ≤ 61 * D`. -/
+private theorem sum_void_ball_corners_le {L : ℝ} (hL : 0 < L)
+    (P : Packing L) (E : Finset UnitSquare)
+    (hE_disjB : ∀ q ∈ E, Disjoint q.openRegion (box0L L))
+    (hE_disj : (E : Set UnitSquare).PairwiseDisjoint UnitSquare.openRegion) :
+    ∑ S ∈ P.squares ∪ E, ∑ c : Fin 4, (volume (P.void ∩ openBall2 (cornerPt S c) (3 / 2))).toReal ≤
+      61 * wastedArea P := by
+  classical
+  let All : Finset UnitSquare := P.squares ∪ E
+  have hAll_disj : (All : Set UnitSquare).PairwiseDisjoint UnitSquare.openRegion := by
+    intro a ha b hb hab
+    simp only [All, Finset.coe_union, Set.mem_union, Finset.mem_coe] at ha hb
+    rcases ha with ha | ha <;> rcases hb with hb | hb
+    · exact P.pairwiseDisjoint ha hb hab
+    · exact (hE_disjB b hb).symm.mono_left (fun z hz => P.inBox a ha z hz)
+    · exact (hE_disjB a ha).mono_right (fun z hz => P.inBox b hb z hz)
+    · exact hE_disj ha hb hab
+  have hV_fin : volume P.void ≠ ⊤ := by
+    rw [(P.volume_void_eq_wastedArea hL.le).2]; exact ENNReal.ofReal_ne_top
+  let Pairs : Finset (UnitSquare × Fin 4) := All ×ˢ Finset.univ
+  have hsum_eq : ∑ S ∈ All, ∑ c : Fin 4, (volume (P.void ∩ openBall2 (cornerPt S c) (3 / 2))).toReal =
+      ∑ p ∈ Pairs, ∫ z in P.void, (openBall2 (cornerPt p.1 p.2) (3 / 2)).indicator (fun _ => (1 : ℝ)) z := by
+    rw [Finset.sum_product]
+    refine Finset.sum_congr rfl fun S _ => Finset.sum_congr rfl fun c _ => ?_
+    rw [integral_indicator (openBall2_measurableSet _ _), setIntegral_const, smul_eq_mul, mul_one,
+      Measure.real, Measure.restrict_apply (openBall2_measurableSet _ _), Set.inter_comm]
+  have hint_p : ∀ p ∈ Pairs, IntegrableOn ((openBall2 (cornerPt p.1 p.2) (3 / 2)).indicator (fun _ => (1 : ℝ))) P.void volume :=
+    fun p _ => (integrableOn_const (hs := hV_fin)).indicator (openBall2_measurableSet _ _)
+  rw [hsum_eq, ← integral_finset_sum_real Pairs hint_p]
+  -- Define quadrant sub-squares of area `1/4` touching each corner `cornerPt S c`.
+  let quadStd : Fin 4 → Set (Fin 2 → ℝ) := fun c =>
+    Set.pi Set.univ fun i : Fin 2 =>
+      let s := if i = 0 then (cornerSign c).1 else (cornerSign c).2
+      if 0 < s then Set.Ioo (0 : ℝ) (1 / 2) else Set.Ioo (-(1 / 2 : ℝ)) 0
+  let quadSet : UnitSquare × Fin 4 → Set (Fin 2 → ℝ) := fun p =>
+    rigidEquiv p.1.center p.1.angle '' quadStd p.2
+  have hq_meas : ∀ p, MeasurableSet (quadSet p) := fun p =>
+    (rigidEquiv p.1.center p.1.angle).measurableEmbedding.measurableSet_image.mpr
+      (MeasurableSet.univ_pi fun i => by dsimp only; split_ifs <;> exact measurableSet_Ioo)
+  have hq_vol : ∀ p, volume (quadSet p) = ENNReal.ofReal (1 / 4 : ℝ) := fun p => by
+    let e := rigidEquiv p.1.center p.1.angle
+    have hpre : e ⁻¹' (e '' quadStd p.2) = quadStd p.2 := e.injective.preimage_image _
+    have hmp := rigidEquiv_measurePreserving p.1.center p.1.angle
+    have hm_img : MeasurableSet (e '' quadStd p.2) := hq_meas p
+    have heq : volume (quadSet p) = volume (quadStd p.2) := by
+      conv_rhs => rw [← hpre]
+      exact (hmp.measure_preimage hm_img.nullMeasurableSet).symm
+    rw [heq]; dsimp only [quadStd]
+    rw [MeasureTheory.volume_pi_pi, Fin.prod_univ_two]
+    rcases p with ⟨S, c⟩
+    fin_cases c <;>
+      (dsimp only [cornerSign]
+       simp only [Fin.isValue, Fin.reduceEq, ↓reduceIte,
+         show (0 : ℝ) < 1 / 2 by norm_num, show ¬((0 : ℝ) < -(1 / 2)) by norm_num,
+         Real.volume_Ioo, sub_zero, zero_sub, neg_neg]
+       rw [← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 1 / 2)]; congr 1; norm_num)
+  have hq_in_S : ∀ p, quadSet p ⊆ p.1.openRegion := fun p y hy => by
+    rcases hy with ⟨u, hu, rfl⟩
+    rw [← Set.mem_preimage (f := rigidEquiv p.1.center p.1.angle), p.1.preimage_openRegion]
+    intro i _; have hi := hu i (Set.mem_univ i); dsimp only at hi
+    split_ifs at hi <;> exact ⟨by linarith [hi.1], by linarith [hi.2]⟩
+  have hq_disj : (Pairs : Set (UnitSquare × Fin 4)).PairwiseDisjoint quadSet := by
+    intro p1 hp1 p2 hp2 hne
+    by_cases hS : p1.1 = p2.1
+    · have hc : p1.2 ≠ p2.2 := fun heq => hne (Prod.ext hS heq)
+      change Disjoint (quadSet p1) (quadSet p2)
+      rw [Set.disjoint_left]; rintro _ ⟨u1, hu1, rfl⟩ ⟨u2, hu2, heq⟩
+      rw [hS] at heq; have hu := (rigidEquiv p2.1.center p2.1.angle).injective heq; subst hu
+      have h01 := hu1 0 (Set.mem_univ 0); have h11 := hu1 1 (Set.mem_univ 1)
+      have h02 := hu2 0 (Set.mem_univ 0); have h12 := hu2 1 (Set.mem_univ 1)
+      rcases p1 with ⟨S1, c1⟩; rcases p2 with ⟨S2, c2⟩
+      fin_cases c1 <;> fin_cases c2 <;>
+        (dsimp only [quadStd, cornerSign] at hc h01 h11 h02 h12
+         first | exact absurd rfl hc | (norm_num at h01 h11 h02 h12; linarith))
+    · exact (hAll_disj (Finset.mem_product.mp hp1).1 (Finset.mem_product.mp hp2).1 hS).mono
+        (hq_in_S p1) (hq_in_S p2)
+  have hpt : ∀ z ∈ P.void, ∑ p ∈ Pairs, (openBall2 (cornerPt p.1 p.2) (3 / 2)).indicator (fun _ => (1 : ℝ)) z ≤ 61 := fun z _ => by
+    let Fz := Pairs.filter fun p => z ∈ openBall2 (cornerPt p.1 p.2) (3 / 2)
+    have hse : ∑ p ∈ Pairs, (openBall2 (cornerPt p.1 p.2) (3 / 2)).indicator (fun _ => (1 : ℝ)) z = (Fz.card : ℝ) := by
+      simp [Fz, Set.indicator, Finset.sum_boole]
+    rw [hse]
+    have hsub : ∀ p ∈ Fz, quadSet p ⊆ openBall2 z (3 / 2 + 708 / 1000) := fun p hp y hy => by
+      rcases hy with ⟨u, hu, rfl⟩
+      have hzv : z ∈ openBall2 (cornerPt p.1 p.2) (3 / 2) := (Finset.mem_filter.mp hp).2
+      have htri := sqrt_normSq2_add_le (rigidEquiv p.1.center p.1.angle u - cornerPt p.1 p.2) (cornerPt p.1 p.2 - z)
+      rw [sub_add_sub_cancel] at htri
+      have h1 : Real.sqrt (normSq2 (rigidEquiv p.1.center p.1.angle u - cornerPt p.1 p.2)) < 708 / 1000 := by
+        have hsq : normSq2 (rigidEquiv p.1.center p.1.angle u - cornerPt p.1 p.2) < 1 / 2 := by
+          unfold cornerPt; rw [rigidEquiv_preserves_normSq]; unfold normSq2
+          simp only [Pi.sub_apply, vec2_zero, vec2_one]
+          have h0 := hu 0 (Set.mem_univ 0); have h1' := hu 1 (Set.mem_univ 1)
+          rcases p with ⟨S, c⟩
+          fin_cases c <;> (dsimp only [quadStd, cornerSign] at h0 h1' ⊢; norm_num at h0 h1' ⊢; nlinarith only [h0.1, h0.2, h1'.1, h1'.2])
+        calc Real.sqrt (normSq2 (rigidEquiv p.1.center p.1.angle u - cornerPt p.1 p.2))
+            < Real.sqrt ((708 / 1000 : ℝ) ^ 2) :=
+              Real.sqrt_lt_sqrt (by unfold normSq2; positivity) (lt_trans hsq (by norm_num))
+          _ = 708 / 1000 := Real.sqrt_sq (by norm_num)
+      have h2 : Real.sqrt (normSq2 (cornerPt p.1 p.2 - z)) < 3 / 2 := by
+        have hsym : normSq2 (cornerPt p.1 p.2 - z) = normSq2 (z - cornerPt p.1 p.2) := by
+          unfold normSq2; simp only [Pi.sub_apply]; ring
+        rw [hsym]
+        calc Real.sqrt (normSq2 (z - cornerPt p.1 p.2)) < Real.sqrt ((3 / 2 : ℝ) ^ 2) :=
+              Real.sqrt_lt_sqrt (by unfold normSq2; positivity) hzv
+          _ = 3 / 2 := Real.sqrt_sq (by norm_num)
+      have hlt : Real.sqrt (normSq2 (rigidEquiv p.1.center p.1.angle u - z)) < 3 / 2 + 708 / 1000 := by
+        linarith only [htri, h1, h2]
+      change normSq2 (rigidEquiv p.1.center p.1.angle u - z) < (3 / 2 + 708 / 1000 : ℝ) ^ 2
+      rw [← Real.sq_sqrt (show 0 ≤ normSq2 (rigidEquiv p.1.center p.1.angle u - z) by unfold normSq2; positivity)]
+      exact sq_lt_sq' (by linarith only [Real.sqrt_nonneg (normSq2 (rigidEquiv p.1.center p.1.angle u - z)), hlt]) hlt
+    have hvolU : volume (⋃ p ∈ Fz, quadSet p) = ENNReal.ofReal ((Fz.card : ℝ) * (1 / 4 : ℝ)) := by
+      rw [measure_biUnion_finset (hq_disj.subset fun p hp => (Finset.mem_filter.mp hp).1) (fun p _ => hq_meas p),
+        Finset.sum_congr rfl fun p _ => hq_vol p, Finset.sum_const, nsmul_eq_mul,
+        ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    have hle : (Fz.card : ℝ) * (1 / 4 : ℝ) ≤ Real.pi * (3 / 2 + 708 / 1000) ^ 2 := by
+      have h1 : ENNReal.ofReal ((Fz.card : ℝ) * (1 / 4 : ℝ)) ≤ ENNReal.ofReal (Real.pi * (3 / 2 + 708 / 1000) ^ 2) := by
+        rw [← hvolU]
+        exact (measure_mono (Set.iUnion₂_subset hsub)).trans (volume_openBall2_le z (by norm_num))
+      rwa [ENNReal.ofReal_le_ofReal_iff (by positivity)] at h1
+    have hpi : Real.pi < 3.1416 := Real.pi_lt_d4
+    have hlt62 : (Fz.card : ℝ) < 62 := by nlinarith only [hle, hpi]
+    have hnat : Fz.card < 62 := by exact_mod_cast hlt62
+    exact_mod_cast Nat.lt_succ_iff.mp hnat
+  calc ∫ z in P.void, ∑ p ∈ Pairs, (openBall2 (cornerPt p.1 p.2) (3 / 2)).indicator (fun _ => (1 : ℝ)) z
+      ≤ ∫ _z in P.void, (61 : ℝ) :=
+        setIntegral_mono_on (integrable_finset_sum_real Pairs hint_p) (integrableOn_const (hs := hV_fin))
+          P.void_measurableSet hpt
+    _ = 61 * wastedArea P := by
+        rw [setIntegral_const, smul_eq_mul, Measure.real, (P.volume_void_eq_wastedArea hL.le).2,
+          ENNReal.toReal_ofReal (wastedArea_nonneg P), mul_comm]
+
+end
+
+/-- **Refined 2D Tilt-Gradient Bound (`tilt_gradient_bound_mw`)**: separates the `L^∞` void-jump
+term `2 * K1_mol2D * 125 * Mw` from the Shift-Integral pair orientation-jump term `C_pair * Lw`. -/
+theorem tilt_gradient_bound_mw {L : ℝ} (hL : 0 < L) (P : Packing L) (w : ℝ → ℝ) {Mw Lw : ℝ}
+    (hMw : 0 ≤ Mw) (hMw_bd : ∀ θ, |w θ| ≤ Mw)
+    (hw : IsC4TiltWeight w Lw) (a : Fin 2) :
+    (∀ x, HasDerivAt (fun s : ℝ => smoothTileField P w (x + s • stdBasis2 a)) (smoothTileField_d1 P w a x) (0 : ℝ)) ∧
+    Integrable (smoothTileField_d1 P w a) volume ∧
+    ∫ x : Fin 2 → ℝ, |smoothTileField_d1 P w a x| ≤ (2 * K1_mol2D * 125 * Mw + C_pair * Lw) * wastedArea P := by
+  classical
+  have hreg := smoothTileField_regularity P w
+  have hp1 := mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 125) a
+  have hK := isCompact_univ_pi fun _ : Fin 2 => isCompact_Icc (a := -(L + 1)) (b := L + 1)
+  have hd_int : Integrable (smoothTileField_d1 P w a) volume :=
+    (hreg.2.1 a).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact hK fun x hx => by
+      by_contra hnot; apply hx; apply hreg.2.2.2.2 a x
+      intro hm; apply hnot; intro i _; exact abs_le.mp (by fin_cases i; exact hm.1; exact hm.2))
+  refine ⟨hreg.2.2.1 a, hd_int, ?_⟩
+  rcases exteriorCompletion hL (by linarith : 0 ≤ L + 10) with ⟨E, hE_ang, hE_disjB, hE_disj, hE_cov⟩
+  let All : Finset UnitSquare := P.squares ∪ E
+  have hAll_disj : (All : Set UnitSquare).PairwiseDisjoint UnitSquare.openRegion := by
+    intro q1 h1 q2 h2 hne
+    simp only [All, Finset.coe_union, Set.mem_union, Finset.mem_coe] at h1 h2
+    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+    · exact P.pairwiseDisjoint h1 h2 hne
+    · exact (hE_disjB q2 h2).symm.mono_left (fun z hz => P.inBox q1 h1 z hz)
+    · exact (hE_disjB q1 h1).mono_right (fun z hz => P.inBox q2 h2 z hz)
+    · exact hE_disj h1 h2 hne
+  let N : Set (Fin 2 → ℝ) := ⋃ q ∈ All, q.closedRegion \ q.openRegion
+  have hN_null : volume N = 0 := by
+    refine le_antisymm ?_ bot_le
+    calc volume N ≤ ∑ q ∈ All, volume (q.closedRegion \ q.openRegion) := measure_biUnion_finset_le _ _
+      _ = ∑ _q ∈ All, (0 : ℝ≥0∞) := Finset.sum_congr rfl fun q _ => q.volume_boundary_zero
+      _ = 0 := by simp
+  have htf_meas : Measurable (tileField P w) := by
+    unfold tileField
+    exact Finset.measurable_sum P.squares fun q _ => measurable_const.indicator q.openRegion_measurableSet
+  have htf_bd : ∀ u, |tileField P w u| ≤ Mw := fun u => by
+    by_cases hex : ∃ q ∈ P.squares, u ∈ q.openRegion
+    · rcases hex with ⟨q, hqP, huq⟩
+      have hval : tileField P w u = w q.angle := by
+        unfold tileField
+        rw [Finset.sum_eq_single q
+          (fun q' hq' hne => Set.indicator_of_notMem (fun h => Set.disjoint_left.mp (P.pairwiseDisjoint hq' hqP hne) h huq) _)
+          (fun h => absurd hqP h), Set.indicator_of_mem huq]
+      rw [hval]; exact hMw_bd q.angle
+    · push Not at hex
+      unfold tileField
+      rw [Finset.sum_eq_zero fun q hq => Set.indicator_of_notMem (hex q hq) _, abs_zero]; exact hMw
+  have htf_val_All : ∀ q ∈ All, ∀ u ∈ q.openRegion, tileField P w u = w q.angle := fun q hq u hu => by
+    rcases Finset.mem_union.mp hq with hqP | hqE
+    · unfold tileField
+      rw [Finset.sum_eq_single q
+        (fun q' hq' hne => Set.indicator_of_notMem (fun h => Set.disjoint_left.mp (P.pairwiseDisjoint hq' hqP hne) h hu) _)
+        (fun h => absurd hqP h), Set.indicator_of_mem hu]
+    · have h0 : tileField P w u = 0 := by
+        unfold tileField
+        exact Finset.sum_eq_zero fun q' hq' =>
+          Set.indicator_of_notMem (fun h => Set.disjoint_left.mp (hE_disjB q hqE) hu (P.inBox q' hq' u h)) _
+      have hw0 : w q.angle = 0 := by rw [hE_ang q hqE, hw.hZero]
+      rw [h0, hw0]
+  -- Step 1: Rewrite `|smoothTileField_d1 P w a x| ≤ ∫ h, |mol2D_d1 (1/125) a h| * |tileField P w (x - h) - tileField P w x|`.
+  have hpt_conv : ∀ x : Fin 2 → ℝ,
+      |smoothTileField_d1 P w a x| ≤
+        ∫ h : Fin 2 → ℝ, |mol2D_d1 (1 / 125) a h| * |tileField P w (x - h) - tileField P w x| := fun x => by
+    rw [smoothTileField_d1_eq_conv]; unfold conv2D
+    have hchg : ∫ y : Fin 2 → ℝ, mol2D_d1 (1 / 125) a (x - y) * tileField P w y =
+        ∫ h : Fin 2 → ℝ, mol2D_d1 (1 / 125) a h * tileField P w (x - h) := by
+      have h1 := integral_sub_left_eq_self (fun h => mol2D_d1 (1 / 125) a h * tileField P w (x - h)) volume x
+      simpa [sub_sub_cancel] using h1
+    have hzero : ∫ h : Fin 2 → ℝ, mol2D_d1 (1 / 125) a h * tileField P w x = 0 := by
+      rw [integral_mul_const, integral_mol2D_d1_zero (by norm_num) a, zero_mul]
+    have hint1 : Integrable (fun h => mol2D_d1 (1 / 125) a h * tileField P w (x - h)) volume :=
+      (hp1.2.2.2.1.abs.const_mul Mw).mono
+        ((hp1.1.measurable.mul (htf_meas.comp (measurable_const.sub measurable_id))).aestronglyMeasurable)
+        (Eventually.of_forall fun h => by
+          rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hMw (abs_nonneg _)), mul_comm Mw]
+          exact mul_le_mul_of_nonneg_left (htf_bd _) (abs_nonneg _))
+    have hint2 : Integrable (fun h => mol2D_d1 (1 / 125) a h * tileField P w x) volume :=
+      hp1.2.2.2.1.mul_const _
+    have hdiff_eq : ∫ y : Fin 2 → ℝ, mol2D_d1 (1 / 125) a (x - y) * tileField P w y =
+        ∫ h : Fin 2 → ℝ, mol2D_d1 (1 / 125) a h * (tileField P w (x - h) - tileField P w x) := by
+      rw [hchg, ← sub_zero (∫ h, mol2D_d1 (1 / 125) a h * tileField P w (x - h)), ← hzero, ← integral_sub hint1 hint2]
+      exact integral_congr_ae (Eventually.of_forall fun h => by ring)
+    rw [hdiff_eq]
+    calc |∫ h, mol2D_d1 (1 / 125) a h * (tileField P w (x - h) - tileField P w x)|
+        ≤ ∫ h, |mol2D_d1 (1 / 125) a h * (tileField P w (x - h) - tileField P w x)| := abs_integral_le_integral_abs
+      _ = ∫ h, |mol2D_d1 (1 / 125) a h| * |tileField P w (x - h) - tileField P w x| := by
+          simp_rw [abs_mul]
+  -- Step 2: Restrict `x` to `symBox (L + 1)` and swap `∫ x` with `∫ h` via Fubini.
+  let Sbox : Set (Fin 2 → ℝ) := symBox (L + 1)
+  have hSbox_meas : MeasurableSet Sbox :=
+    (isClosed_le (continuous_apply 0).abs continuous_const).measurableSet.inter
+      (isClosed_le (continuous_apply 1).abs continuous_const).measurableSet
+  have hSbox_fin : volume Sbox ≠ ⊤ := by
+    have hsub : Sbox ⊆ Set.pi Set.univ fun _ : Fin 2 => Set.Icc (-(L + 1)) (L + 1) := fun x hx i _ =>
+      abs_le.mp (by fin_cases i; exact hx.1; exact hx.2)
+    refine ne_top_of_le_ne_top ?_ (measure_mono hsub)
+    rw [MeasureTheory.volume_pi_pi, Fin.prod_univ_two, Real.volume_Icc]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+  have hF_prod : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+      Sbox.indicator (fun x => |mol2D_d1 (1 / 125) a p.2| * |tileField P w (x - p.2) - tileField P w x|) p.1)
+      (volume.prod volume) := by
+    have hmeas : Measurable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+        Sbox.indicator (fun x => |mol2D_d1 (1 / 125) a p.2| * |tileField P w (x - p.2) - tileField P w x|) p.1) := by
+      have hset : MeasurableSet (Sbox ×ˢ (Set.univ : Set (Fin 2 → ℝ))) := hSbox_meas.prod MeasurableSet.univ
+      have heq : (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+          Sbox.indicator (fun x => |mol2D_d1 (1 / 125) a p.2| * |tileField P w (x - p.2) - tileField P w x|) p.1) =
+          (Sbox ×ˢ Set.univ).indicator (fun p => |mol2D_d1 (1 / 125) a p.2| * |tileField P w (p.1 - p.2) - tileField P w p.1|) := by
+        funext p; by_cases hp : p.1 ∈ Sbox <;> simp [hp]
+      rw [heq]
+      exact ((hp1.1.abs.measurable.comp measurable_snd).mul
+        (continuous_abs.measurable.comp ((htf_meas.comp (measurable_fst.sub measurable_snd)).sub (htf_meas.comp measurable_fst)))).indicator hset
+    have hdom : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+        (Sbox.indicator (fun _ => (2 * Mw : ℝ)) p.1) * |mol2D_d1 (1 / 125) a p.2|) (volume.prod volume) :=
+      ((integrableOn_const (hs := hSbox_fin)).integrable_indicator hSbox_meas).mul_prod hp1.2.2.2.1.abs
+    refine hdom.mono hmeas.aestronglyMeasurable (Eventually.of_forall fun p => ?_)
+    by_cases hp : p.1 ∈ Sbox
+    · simp only [Set.indicator_of_mem hp, Real.norm_eq_abs, abs_mul, abs_abs]
+      rw [abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_of_nonneg hMw]
+      have h2m : |tileField P w (p.1 - p.2) - tileField P w p.1| ≤ 2 * Mw := by
+        calc |tileField P w (p.1 - p.2) - tileField P w p.1|
+            ≤ |tileField P w (p.1 - p.2)| + |tileField P w p.1| := abs_sub _ _
+          _ ≤ Mw + Mw := add_le_add (htf_bd _) (htf_bd _)
+          _ = 2 * Mw := by ring
+      nlinarith only [h2m, abs_nonneg (mol2D_d1 (1 / 125) a p.2)]
+    · simp [hp]
+  have hfub : ∫ x : Fin 2 → ℝ, |smoothTileField_d1 P w a x| ≤
+      ∫ h : Fin 2 → ℝ, |mol2D_d1 (1 / 125) a h| * ∫ x in Sbox, |tileField P w (x - h) - tileField P w x| := by
+    have h1 : ∫ x : Fin 2 → ℝ, |smoothTileField_d1 P w a x| = ∫ x in Sbox, |smoothTileField_d1 P w a x| := by
+      rw [← integral_indicator hSbox_meas]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      by_cases hx : x ∈ Sbox
+      · rw [Set.indicator_of_mem hx]
+      · simp only [Set.indicator_of_notMem hx, hreg.2.2.2.2 a x hx, abs_zero]
+    rw [h1, ← integral_indicator hSbox_meas]
+    have hle : ∫ x : Fin 2 → ℝ, Sbox.indicator (fun x => |smoothTileField_d1 P w a x|) x ≤
+        ∫ x : Fin 2 → ℝ, ∫ h : Fin 2 → ℝ,
+          Sbox.indicator (fun x => |mol2D_d1 (1 / 125) a h| * |tileField P w (x - h) - tileField P w x|) x := by
+      refine integral_mono (hd_int.abs.indicator hSbox_meas) hF_prod.integral_prod_left fun x => ?_
+      by_cases hx : x ∈ Sbox
+      · simp only [Set.indicator_of_mem hx]; exact hpt_conv x
+      · simp only [Set.indicator_of_notMem hx, integral_zero]; exact le_rfl
+    refine hle.trans_eq ?_
+    rw [integral_integral_swap hF_prod]
+    refine integral_congr_ae (Eventually.of_forall fun h => ?_)
+    dsimp only
+    rw [← integral_const_mul, ← integral_indicator hSbox_meas]
+  -- Step 3: For each fixed `h` with `normSq2 h < (1/125)^2`, bound `∫ x in Sbox, |tileField P w (x - h) - tileField P w x|`
+  -- via void-jump + 4 boundary strips per square `S ∈ AllNear`!
+  let AllNear : Finset UnitSquare := All.filter fun S => (S.openRegion ∩ Sbox).Nonempty
+  let φEdge : UnitSquare → Fin 4 → ℝ := fun S e => S.angle + ((e : ℕ) : ℝ) * (Real.pi / 2)
+  let inNorm : UnitSquare → Fin 4 → Fin 2 → ℝ := fun S e => vec2 (-Real.cos (φEdge S e)) (-Real.sin (φEdge S e))
+  have hinNorm_unit : ∀ S e, normSq2 (inNorm S e) = 1 := fun S e => by
+    unfold inNorm normSq2; simp only [vec2_zero, vec2_one]
+    have := Real.cos_sq_add_sin_sq (φEdge S e); nlinarith
+  let eCornerPos : UnitSquare → Fin 4 → Fin 2 → ℝ := fun S e => rigidEquiv S.center (φEdge S e) (vec2 (1 / 2) (1 / 2))
+  let eCornerNeg : UnitSquare → Fin 4 → Fin 2 → ℝ := fun S e => rigidEquiv S.center (φEdge S e) (vec2 (1 / 2) (-(1 / 2)))
+  let cBand1 : ℝ := (100 / 9 : ℝ) * (490 / 81)
+  let cBand2 : ℝ := (1000 / 68 : ℝ) * 10
+  let weightE : UnitSquare → Fin 4 → ℝ := fun S e =>
+    cBand1 * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal +
+    cBand2 * (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal +
+    (1 / 10 : ℝ) * C_loc * ((volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal +
+                            (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal)
+  -- Helper: exact 1D integrals on `(-1/2, 1/2)` for the two edge bands!
+  have hInt_invSq : ∀ a b : ℝ, 0 < a → a ≤ b → b < 1 / 2 →
+      ∫ u in Set.Ioo a b, ((1 / 2 : ℝ) - u) ^ (-(2 : ℤ)) = (1 / 2 - b)⁻¹ - (1 / 2 - a)⁻¹ := by
+    intro a0 b0 ha0 hab hb0
+    rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le hab]
+    have hF : ∀ u ∈ Set.uIcc a0 b0, HasDerivAt (fun t : ℝ => (1 / 2 - t)⁻¹) (((1 / 2 : ℝ) - u) ^ (-(2 : ℤ))) u := fun u hu => by
+      rw [Set.uIcc_of_le hab] at hu
+      have hne : (1 / 2 : ℝ) - u ≠ 0 := by linarith only [hu.2, hb0]
+      have hsub : HasDerivAt (fun t : ℝ => (1 / 2 : ℝ) - t) (-1) u := by
+        simpa using ((hasDerivAt_id u).const_sub (1 / 2 : ℝ))
+      have hinv := hsub.inv hne
+      refine hinv.congr_deriv ?_
+      rw [zpow_neg, zpow_two]; field_simp [hne]
+    have hcont : ContinuousOn (fun u : ℝ => ((1 / 2 : ℝ) - u) ^ (-(2 : ℤ))) (Set.uIcc a0 b0) := fun u hu => by
+      rw [Set.uIcc_of_le hab] at hu
+      have hne : (1 / 2 : ℝ) - u ≠ 0 := by linarith only [hu.2, hb0]
+      exact ((continuousAt_const.sub continuousAt_id).zpow₀ (-2) (Or.inl hne)).continuousWithinAt
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF (hcont.intervalIntegrable)]
+  have hshift_bd : ∀ h : Fin 2 → ℝ, normSq2 h < (1 / 125 : ℝ) ^ 2 →
+      ∫ x in Sbox, |tileField P w (x - h) - tileField P w x| ≤
+        2 * Mw * wastedArea P + Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e := by
+    intro h hh
+    have hV_fin : volume P.void ≠ ⊤ := by
+      rw [(P.volume_void_eq_wastedArea hL.le).2]; exact ENNReal.ofReal_ne_top
+    have hshift_N_null : volume ((fun x => x - h) ⁻¹' N) = 0 := by
+      have h1 : (fun x : Fin 2 → ℝ => x - h) = fun x => x + (-h) := funext fun x => sub_eq_add_neg x h
+      rw [h1, measure_preimage_add_right volume (-h), hN_null]
+    have hDiff_int : IntegrableOn (fun x => |tileField P w (x - h) - tileField P w x|) Sbox volume := by
+      refine Integrable.mono (integrableOn_const (C := 2 * Mw) (hs := hSbox_fin))
+        (continuous_abs.measurable.comp ((htf_meas.comp (measurable_id.sub measurable_const)).sub htf_meas)).aestronglyMeasurable
+        (Eventually.of_forall fun x => ?_)
+      rw [Real.norm_eq_abs, abs_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ 2 * Mw)]
+      calc |tileField P w (x - h) - tileField P w x| ≤ |tileField P w (x - h)| + |tileField P w x| := abs_sub _ _
+        _ ≤ Mw + Mw := add_le_add (htf_bd _) (htf_bd _)
+        _ = 2 * Mw := by ring
+    -- Bound pointwise for a.e. `x ∈ Sbox` by `Mw * (1_{P.void}(x) + 1_{P.void}(x - h)) + ∑ S ∈ AllNear, 1_{S.openRegion}(x) * pairBound S x`!
+    let pairB : UnitSquare → (Fin 2 → ℝ) → ℝ := fun S x =>
+      ∑ e : Fin 4,
+        let u := (rigidEquiv S.center (φEdge S e)).symm x
+        if 1 / 2 - max 0 (dot2 h (inNorm S e)) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2 then
+          if |u 1| ≤ 3 / 10 then
+            (100 / 9 : ℝ) * (min (9 / 20 : ℝ) (1 / 2 - |u 1|)) ^ (-(2 : ℤ)) *
+              (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal
+          else if |u 1| ≤ 2 / 5 then
+            (1000 / 68 : ℝ) * (1 / 2 - |u 1|) ^ (-(2 : ℤ)) *
+              (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal
+          else if 0 < u 1 then
+            C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal
+          else
+            C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal
+        else 0
+    have hpairB_nn : ∀ S x, 0 ≤ pairB S x := fun S x => Finset.sum_nonneg fun e _ => by
+      dsimp only; split_ifs <;>
+        first | exact le_rfl | positivity | (have := C_loc_pos; positivity)
+    -- Integrate `pairB S` over `S.openRegion` (`≤ ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e`)!
+    have hpairB_int : ∀ S ∈ AllNear, IntegrableOn (pairB S) S.openRegion volume ∧
+        ∫ x in S.openRegion, pairB S x ≤ ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e := fun S _ => by
+      let termE : Fin 4 → (Fin 2 → ℝ) → ℝ := fun e x =>
+        let u := (rigidEquiv S.center (φEdge S e)).symm x
+        if 1 / 2 - max 0 (dot2 h (inNorm S e)) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2 then
+          if |u 1| ≤ 3 / 10 then
+            (100 / 9 : ℝ) * (min (9 / 20 : ℝ) (1 / 2 - |u 1|)) ^ (-(2 : ℤ)) *
+              (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal
+          else if |u 1| ≤ 2 / 5 then
+            (1000 / 68 : ℝ) * (1 / 2 - |u 1|) ^ (-(2 : ℤ)) *
+              (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal
+          else if 0 < u 1 then
+            C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal
+          else
+            C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal
+        else 0
+      have htermE_int : ∀ e : Fin 4, IntegrableOn (termE e) S.openRegion volume ∧
+          ∫ x in S.openRegion, termE e x ≤ max 0 (dot2 h (inNorm S e)) * weightE S e := fun e => by
+        let er := rigidEquiv S.center (φEdge S e)
+        have her_mp := rigidEquiv_measurePreserving S.center (φEdge S e)
+        have hS_pre : er ⁻¹' S.openRegion = stdOpenSquare := by
+          ext u; rw [Set.mem_preimage, ← (S.mem_pullbackRigid_iff S.center (φEdge S e) u).1]
+          have hc0 : (S.pullbackRigid S.center (φEdge S e)).center = 0 := by
+            unfold UnitSquare.pullbackRigid; ext i; fin_cases i <;> simp [rigidEquiv_symm_apply]
+          have hst : sinTilt (S.pullbackRigid S.center (φEdge S e)).angle = 0 := by
+            change sinTilt (S.angle - (S.angle + ((e : ℕ) : ℝ) * (Real.pi / 2))) = 0
+            rw [show S.angle - (S.angle + ((e : ℕ) : ℝ) * (Real.pi / 2)) = 0 + ((-((e : ℕ) : ℤ) : ℤ) : ℝ) * (Real.pi / 2) by push_cast; ring,
+              sinTilt_add_int_mul_pi_div_two]; unfold sinTilt; simp
+          have hct : cosTilt (S.pullbackRigid S.center (φEdge S e)).angle = 1 := by
+            have hsq := cosTilt_sq_add_sinTilt_sq (S.pullbackRigid S.center (φEdge S e)).angle
+            rw [hst] at hsq
+            have hc0' : 0 < cosTilt (S.pullbackRigid S.center (φEdge S e)).angle :=
+              lt_of_lt_of_le (div_pos one_pos (Real.sqrt_pos.mpr (by norm_num))) (sinTilt_bounds _).2.2.1
+            nlinarith only [hsq, hc0']
+          have hss : signedSin (S.pullbackRigid S.center (φEdge S e)).angle = 0 :=
+            abs_eq_zero.mp ((abs_signedSin_eq _).trans hst)
+          rw [((S.pullbackRigid S.center (φEdge S e)).mem_regions_iff_canonLocal u).1]
+          unfold UnitSquare.canonLocal stdOpenSquare; rw [hc0, hct, hss]
+          simp only [Pi.zero_apply, sub_zero, one_mul, zero_mul, neg_zero, add_zero, zero_add,
+            vec2_zero, vec2_one, Set.mem_pi, Set.mem_univ, forall_true_left, Set.mem_Ioo, abs_lt]
+          exact ⟨fun ⟨a0, b0⟩ i => by fin_cases i; exact a0; exact b0, fun h0 => ⟨h0 0, h0 1⟩⟩
+        let wStrip : ℝ := max 0 (dot2 h (inNorm S e))
+        have hwStrip_nn : 0 ≤ wStrip := le_max_left _ _
+        have hwStrip_lt : wStrip < 1 / 125 := by
+          have hcs : (dot2 h (inNorm S e)) ^ 2 ≤ normSq2 h * normSq2 (inNorm S e) := by
+            unfold dot2 normSq2; nlinarith only [sq_nonneg (h 0 * inNorm S e 1 - h 1 * inNorm S e 0)]
+          rw [hinNorm_unit, mul_one] at hcs
+          have hlt : dot2 h (inNorm S e) < 1 / 125 := by nlinarith only [hcs, hh]
+          exact max_lt (by norm_num) hlt
+        let g1D : ℝ → ℝ := fun v =>
+          if |v| ≤ 3 / 10 then
+            (100 / 9 : ℝ) * (min (9 / 20 : ℝ) (1 / 2 - |v|)) ^ (-(2 : ℤ)) *
+              (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal
+          else if |v| ≤ 2 / 5 then
+            (1000 / 68 : ℝ) * (1 / 2 - |v|) ^ (-(2 : ℤ)) *
+              (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal
+          else if 0 < v then
+            C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal
+          else
+            C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal
+        have hg1D_meas : Measurable g1D := by
+          dsimp only [g1D]
+          refine Measurable.ite (measurableSet_le continuous_abs.measurable measurable_const)
+            (((measurable_const.min (measurable_const.sub continuous_abs.measurable)).pow_const (-2 : ℤ)).const_mul _ |>.mul_const _) ?_
+          refine Measurable.ite (measurableSet_le continuous_abs.measurable measurable_const)
+            ((((measurable_const.sub continuous_abs.measurable).pow_const (-2 : ℤ)).const_mul _).mul_const _) ?_
+          exact Measurable.ite (measurableSet_lt measurable_const measurable_id) measurable_const measurable_const
+        let Cmax : ℝ := (100 / 9 : ℝ) * 25 * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal +
+          (1000 / 68 : ℝ) * 100 * (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal +
+          C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal +
+          C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal
+        have hg1D_bd : ∀ v : ℝ, |v| < 1 / 2 → 0 ≤ g1D v ∧ g1D v ≤ Cmax := fun v _ => by
+          dsimp only [g1D, Cmax]
+          have hV1 : 0 ≤ (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal := ENNReal.toReal_nonneg
+          have hV2 : 0 ≤ (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal := ENNReal.toReal_nonneg
+          have hV3 : 0 ≤ (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal := ENNReal.toReal_nonneg
+          have hV4 : 0 ≤ (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal := ENNReal.toReal_nonneg
+          have hCl : 0 ≤ C_loc := C_loc_pos.le
+          split_ifs with h1 h2 h3
+          · have hm : 1 / 5 ≤ min (9 / 20 : ℝ) (1 / 2 - |v|) := le_min (by norm_num) (by linarith only [h1])
+            have hpow : (min (9 / 20 : ℝ) (1 / 2 - |v|)) ^ (-(2 : ℤ)) ≤ 25 := by
+              rw [zpow_neg, zpow_two, inv_le_iff_one_le_mul₀ (by nlinarith only [hm])]; nlinarith only [hm]
+            exact ⟨by positivity, by nlinarith only [hpow, hV1, hV2, hV3, hV4, hCl]⟩
+          · have hm : 1 / 10 ≤ 1 / 2 - |v| := by linarith only [h2]
+            have hpow : (1 / 2 - |v|) ^ (-(2 : ℤ)) ≤ 100 := by
+              rw [zpow_neg, zpow_two, inv_le_iff_one_le_mul₀ (by nlinarith only [hm])]; nlinarith only [hm]
+            exact ⟨by positivity, by nlinarith only [hpow, hV1, hV2, hV3, hV4, hCl]⟩
+          · exact ⟨mul_nonneg hCl hV3, by nlinarith only [hV1, hV2, hV3, hV4, hCl]⟩
+          · exact ⟨mul_nonneg hCl hV4, by nlinarith only [hV1, hV2, hV3, hV4, hCl]⟩
+        have hI0_fin : volume (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)) ≠ ⊤ := by
+          rw [Real.volume_Ioo]; exact ENNReal.ofReal_ne_top
+        have hg1D_int : IntegrableOn g1D (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)) volume := by
+          refine Integrable.mono (integrableOn_const (C := Cmax) (hs := hI0_fin))
+            hg1D_meas.aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioo).mpr (Eventually.of_forall fun v hv => ?_))
+          have hbd := hg1D_bd v (abs_lt.mpr hv)
+          rw [Real.norm_eq_abs, abs_of_nonneg hbd.1, Real.norm_eq_abs, abs_of_nonneg (hbd.1.trans hbd.2)]; exact hbd.2
+        -- Evaluate `∫ v in Ioo (-1/2) (1/2), g1D v ≤ weightE S e` by splitting into the 4 intervals!
+        have hg1D_val : ∫ v in Set.Ioo (-(1 / 2 : ℝ)) (1 / 2), g1D v ≤ weightE S e := by
+          let I1 : Set ℝ := Set.Ioo (-(1 / 20 : ℝ)) (1 / 20)
+          let I2p : Set ℝ := Set.Ioo (1 / 20 : ℝ) (3 / 10)
+          let I2n : Set ℝ := Set.Ioo (-(3 / 10 : ℝ)) (-(1 / 20))
+          let I3p : Set ℝ := Set.Ioo (3 / 10 : ℝ) (2 / 5)
+          let I3n : Set ℝ := Set.Ioo (-(2 / 5 : ℝ)) (-(3 / 10))
+          let I4p : Set ℝ := Set.Ioo (2 / 5 : ℝ) (1 / 2)
+          let I4n : Set ℝ := Set.Ioo (-(1 / 2 : ℝ)) (-(2 / 5))
+          -- Bound pointwise by indicator sum on the 7 open intervals (which agree a.e. with `Ioo (-1/2) (1/2)`)!
+          have hcover : (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) : Set ℝ) =ᵐ[volume]
+              I4n ∪ I3n ∪ I2n ∪ I1 ∪ I2p ∪ I3p ∪ I4p := by
+            have hpts : (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) \ (I4n ∪ I3n ∪ I2n ∪ I1 ∪ I2p ∪ I3p ∪ I4p)) ⊆
+                ({-(2 / 5 : ℝ), -(3 / 10), -(1 / 20), 1 / 20, 3 / 10, 2 / 5} : Set ℝ) := by
+              intro v ⟨hv, hnot⟩
+              simp only [Set.mem_union, I4n, I3n, I2n, I1, I2p, I3p, I4p, Set.mem_Ioo, not_or, not_and_or, not_lt] at hnot
+              simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+              by_contra hall; push Not at hall
+              rcases hall with ⟨h1, h2, h3, h4, h5, h6⟩
+              rcases lt_or_gt_of_ne h1 with h | h
+              · rcases hnot.1.1.1.1.1.1 with ha | ha <;> linarith only [hv.1, h, ha]
+              · rcases lt_or_gt_of_ne h2 with h2' | h2'
+                · rcases hnot.1.1.1.1.1.2 with ha | ha <;> linarith only [h, h2', ha]
+                · rcases lt_or_gt_of_ne h3 with h3' | h3'
+                  · rcases hnot.1.1.1.1.2 with ha | ha <;> linarith only [h2', h3', ha]
+                  · rcases lt_or_gt_of_ne h4 with h4' | h4'
+                    · rcases hnot.1.1.1.2 with ha | ha <;> linarith only [h3', h4', ha]
+                    · rcases lt_or_gt_of_ne h5 with h5' | h5'
+                      · rcases hnot.1.1.2 with ha | ha <;> linarith only [h4', h5', ha]
+                      · rcases lt_or_gt_of_ne h6 with h6' | h6'
+                        · rcases hnot.1.2 with ha | ha <;> linarith only [h5', h6', ha]
+                        · rcases hnot.2 with ha | ha <;> linarith only [h6', hv.2, ha]
+            have hsub2 : I4n ∪ I3n ∪ I2n ∪ I1 ∪ I2p ∪ I3p ∪ I4p ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := by
+              intro v hv; simp only [Set.mem_union, I4n, I3n, I2n, I1, I2p, I3p, I4p, Set.mem_Ioo] at hv
+              rcases hv with (((((h | h) | h) | h) | h) | h) | h <;> exact ⟨by linarith, by linarith⟩
+            have hfin0 : volume ({-(2 / 5 : ℝ), -(3 / 10), -(1 / 20), 1 / 20, 3 / 10, 2 / 5} : Set ℝ) = 0 :=
+              Set.Finite.measure_zero (Set.toFinite _) _
+            have hsdiff0 : volume (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) \ (I4n ∪ I3n ∪ I2n ∪ I1 ∪ I2p ∪ I3p ∪ I4p)) = 0 :=
+              measure_mono_null hpts hfin0
+            exact ae_eq_set.mpr ⟨hsdiff0, by rw [Set.sdiff_eq_empty.mpr hsub2]; simp⟩
+          have hsplit7 : ∫ v in Set.Ioo (-(1 / 2 : ℝ)) (1 / 2), g1D v =
+              (∫ v in I4n, g1D v) + (∫ v in I3n, g1D v) + (∫ v in I2n, g1D v) + (∫ v in I1, g1D v) +
+              (∫ v in I2p, g1D v) + (∫ v in I3p, g1D v) + (∫ v in I4p, g1D v) := by
+            rw [setIntegral_congr_set hcover]
+            have hi : ∀ A : Set ℝ, A ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) → IntegrableOn g1D A volume := fun A hA => hg1D_int.mono_set hA
+            have hsub : ∀ A B : Set ℝ, A ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) → B ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) → A ∪ B ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) :=
+              fun _ _ hA hB => Set.union_subset hA hB
+            have hI4n : I4n ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := fun _ h => ⟨h.1, by linarith [h.2]⟩
+            have hI3n : I3n ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := fun _ h => ⟨by linarith [h.1], by linarith [h.2]⟩
+            have hI2n : I2n ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := fun _ h => ⟨by linarith [h.1], by linarith [h.2]⟩
+            have hI1 : I1 ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := fun _ h => ⟨by linarith [h.1], by linarith [h.2]⟩
+            have hI2p : I2p ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := fun _ h => ⟨by linarith [h.1], by linarith [h.2]⟩
+            have hI3p : I3p ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := fun _ h => ⟨by linarith [h.1], by linarith [h.2]⟩
+            have hI4p : I4p ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := fun _ h => ⟨by linarith [h.1], h.2⟩
+            have hU2 : I4n ∪ I3n ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := hsub _ _ hI4n hI3n
+            have hU3 : I4n ∪ I3n ∪ I2n ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := hsub _ _ hU2 hI2n
+            have hU4 : I4n ∪ I3n ∪ I2n ∪ I1 ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := hsub _ _ hU3 hI1
+            have hU5 : I4n ∪ I3n ∪ I2n ∪ I1 ∪ I2p ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := hsub _ _ hU4 hI2p
+            have hU6 : I4n ∪ I3n ∪ I2n ∪ I1 ∪ I2p ∪ I3p ⊆ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := hsub _ _ hU5 hI3p
+            rw [setIntegral_union (Set.disjoint_left.mpr fun v h1 h2 => by simp only [Set.mem_union, I4n, I3n, I2n, I1, I2p, I3p, Set.mem_Ioo] at h1 h2; rcases h1 with (((((h|h)|h)|h)|h)|h) <;> linarith) measurableSet_Ioo (hi _ hU6) (hi _ hI4p),
+              setIntegral_union (Set.disjoint_left.mpr fun v h1 h2 => by simp only [Set.mem_union, I4n, I3n, I2n, I1, I2p, Set.mem_Ioo] at h1 h2; rcases h1 with ((((h|h)|h)|h)|h) <;> linarith) measurableSet_Ioo (hi _ hU5) (hi _ hI3p),
+              setIntegral_union (Set.disjoint_left.mpr fun v h1 h2 => by simp only [Set.mem_union, I4n, I3n, I2n, I1, Set.mem_Ioo] at h1 h2; rcases h1 with (((h|h)|h)|h) <;> linarith) measurableSet_Ioo (hi _ hU4) (hi _ hI2p),
+              setIntegral_union (Set.disjoint_left.mpr fun v h1 h2 => by simp only [Set.mem_union, I4n, I3n, I2n, Set.mem_Ioo] at h1 h2; rcases h1 with ((h|h)|h) <;> linarith) measurableSet_Ioo (hi _ hU3) (hi _ hI1),
+              setIntegral_union (Set.disjoint_left.mpr fun v h1 h2 => by simp only [Set.mem_union, I4n, I3n, Set.mem_Ioo] at h1 h2; rcases h1 with (h|h) <;> linarith) measurableSet_Ioo (hi _ hU2) (hi _ hI2n),
+              setIntegral_union (Set.disjoint_left.mpr fun v h1 h2 => by simp only [I4n, Set.mem_Ioo] at h1 h2; linarith) measurableSet_Ioo (hi _ hI4n) (hi _ hI3n)]
+          rw [hsplit7]
+          have h1_val : ∫ v in I1, g1D v = (100 / 9 : ℝ) * (40 / 81) * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal := by
+            have heq : Set.EqOn g1D (fun _ => (100 / 9 : ℝ) * (9 / 20 : ℝ) ^ (-(2 : ℤ)) *
+                (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal) I1 := fun v hv => by
+              dsimp only [g1D, I1] at hv ⊢
+              have ha : |v| < 1 / 20 := abs_lt.mpr hv
+              simp only [show |v| ≤ 3 / 10 by linarith only [ha], ↓reduceIte,
+                min_eq_left (show (9 / 20 : ℝ) ≤ 1 / 2 - |v| by linarith only [ha])]
+            rw [setIntegral_congr_fun measurableSet_Ioo heq, setIntegral_const, smul_eq_mul, Measure.real,
+              Real.volume_Ioo, ENNReal.toReal_ofReal (by norm_num)]
+            norm_num; ring
+          have h2p_val : ∫ v in I2p, g1D v = (100 / 9 : ℝ) * (25 / 9) * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal := by
+            have heq : Set.EqOn g1D (fun v => ((100 / 9 : ℝ) * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal) *
+                ((1 / 2 : ℝ) - v) ^ (-(2 : ℤ))) I2p := fun v hv => by
+              dsimp only [g1D, I2p] at hv ⊢
+              rw [abs_of_pos (by linarith only [hv.1])]
+              simp only [hv.2.le, ↓reduceIte, min_eq_right (show (1 / 2 : ℝ) - v ≤ 9 / 20 by linarith only [hv.1])]; ring
+            rw [setIntegral_congr_fun measurableSet_Ioo heq, integral_const_mul, hInt_invSq (1 / 20) (3 / 10) (by norm_num) (by norm_num) (by norm_num)]
+            norm_num; ring
+          have h2n_val : ∫ v in I2n, g1D v = (100 / 9 : ℝ) * (25 / 9) * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal := by
+            have heq : Set.EqOn g1D (fun v => g1D (-v)) I2n := fun v hv => by
+              dsimp only [g1D, I2n] at hv ⊢; rw [abs_neg]
+              have hle : |v| ≤ 3 / 10 := abs_le.mpr ⟨by linarith only [hv.1], by linarith only [hv.2]⟩
+              simp only [hle, ↓reduceIte]
+            rw [setIntegral_congr_fun measurableSet_Ioo heq]
+            have hchg : ∫ v in I2n, g1D (-v) = ∫ u in I2p, g1D u := by
+              rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc, Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+                ← intervalIntegral.integral_of_le (by norm_num : -(3 / 10 : ℝ) ≤ -(1 / 20)),
+                ← intervalIntegral.integral_of_le (by norm_num : (1 / 20 : ℝ) ≤ 3 / 10),
+                intervalIntegral.integral_comp_neg]; norm_num
+            rw [hchg, h2p_val]
+          have h3p_val : ∫ v in I3p, g1D v = (1000 / 68 : ℝ) * 5 * (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal := by
+            have heq : Set.EqOn g1D (fun v => ((1000 / 68 : ℝ) * (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal) *
+                ((1 / 2 : ℝ) - v) ^ (-(2 : ℤ))) I3p := fun v hv => by
+              dsimp only [g1D, I3p] at hv ⊢
+              rw [abs_of_pos (by linarith only [hv.1])]
+              simp only [not_le.mpr hv.1, hv.2.le, ↓reduceIte]; ring
+            rw [setIntegral_congr_fun measurableSet_Ioo heq, integral_const_mul, hInt_invSq (3 / 10) (2 / 5) (by norm_num) (by norm_num) (by norm_num)]
+            norm_num; ring
+          have h3n_val : ∫ v in I3n, g1D v = (1000 / 68 : ℝ) * 5 * (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal := by
+            have heq : Set.EqOn g1D (fun v => g1D (-v)) I3n := fun v hv => by
+              dsimp only [g1D, I3n] at hv ⊢; rw [abs_neg]
+              have hgt : ¬(|v| ≤ 3 / 10) := by rw [abs_of_neg (by linarith only [hv.2])]; linarith only [hv.2]
+              have hle : |v| ≤ 2 / 5 := abs_le.mpr ⟨by linarith only [hv.1], by linarith only [hv.2]⟩
+              simp only [hgt, hle, ↓reduceIte]
+            rw [setIntegral_congr_fun measurableSet_Ioo heq]
+            have hchg : ∫ v in I3n, g1D (-v) = ∫ u in I3p, g1D u := by
+              rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc, Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+                ← intervalIntegral.integral_of_le (by norm_num : -(2 / 5 : ℝ) ≤ -(3 / 10)),
+                ← intervalIntegral.integral_of_le (by norm_num : (3 / 10 : ℝ) ≤ 2 / 5),
+                intervalIntegral.integral_comp_neg]; norm_num
+            rw [hchg, h3p_val]
+          have h4p_val : ∫ v in I4p, g1D v = (1 / 10 : ℝ) * C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal := by
+            have heq : Set.EqOn g1D (fun _ => C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal) I4p := fun v hv => by
+              dsimp only [g1D, I4p] at hv ⊢
+              rw [abs_of_pos (by linarith only [hv.1])]
+              simp only [show ¬(v ≤ 3 / 10) by linarith only [hv.1], show ¬(v ≤ 2 / 5) by linarith only [hv.1],
+                show (0 : ℝ) < v by linarith only [hv.1], ↓reduceIte]
+            rw [setIntegral_congr_fun measurableSet_Ioo heq, setIntegral_const, smul_eq_mul, Measure.real,
+              Real.volume_Ioo, ENNReal.toReal_ofReal (by norm_num)]; ring
+          have h4n_val : ∫ v in I4n, g1D v = (1 / 10 : ℝ) * C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal := by
+            have heq : Set.EqOn g1D (fun _ => C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal) I4n := fun v hv => by
+              dsimp only [g1D, I4n] at hv ⊢
+              rw [abs_of_neg (by linarith only [hv.2])]
+              simp only [show ¬(-v ≤ 3 / 10) by linarith only [hv.2], show ¬(-v ≤ 2 / 5) by linarith only [hv.2],
+                show ¬((0 : ℝ) < v) by linarith only [hv.2], ↓reduceIte]
+            rw [setIntegral_congr_fun measurableSet_Ioo heq, setIntegral_const, smul_eq_mul, Measure.real,
+              Real.volume_Ioo, ENNReal.toReal_ofReal (by norm_num)]; ring
+          rw [h1_val, h2p_val, h2n_val, h3p_val, h3n_val, h4p_val, h4n_val]
+          dsimp only [weightE, cBand1, cBand2]; exact le_of_eq (by ring)
+        -- Pull `termE e` back via `er` to `stdOpenSquare` = `Ioo (-1/2) (1/2) × Ioo (-1/2) (1/2)`!
+        let Iu : Set ℝ := Set.Ico (1 / 2 - wStrip) (1 / 2)
+        let Iv : Set ℝ := Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)
+        have hcomp_er : (fun u : Fin 2 → ℝ => termE e (er u)) =
+            (fun p : ℝ × ℝ => (Iu.indicator (fun _ => (1 : ℝ)) p.1) * (Iv.indicator g1D p.2)) ∘ fin2EquivProd := by
+          funext u
+          dsimp only [Function.comp_apply, termE, er, fin2EquivProd]
+          rw [MeasurableEquiv.symm_apply_apply, MeasurableEquiv.finTwoArrow_apply]
+          dsimp only
+          by_cases h1 : u 0 ∈ Iu
+          · by_cases h2 : u 1 ∈ Iv
+            · rw [Set.indicator_of_mem h1, Set.indicator_of_mem h2, one_mul]
+              have hcond : 1 / 2 - max 0 (dot2 h (inNorm S e)) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2 :=
+                ⟨h1.1, h1.2, h2.1, h2.2⟩
+              simp only [hcond]; rfl
+            · rw [Set.indicator_of_notMem h2, mul_zero]
+              have hnot : ¬ (1 / 2 - max 0 (dot2 h (inNorm S e)) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2) :=
+                fun hc => h2 ⟨hc.2.2.1, hc.2.2.2⟩
+              simp only [hnot, ↓reduceIte]
+          · rw [Set.indicator_of_notMem h1, zero_mul]
+            have hnot : ¬ (1 / 2 - max 0 (dot2 h (inNorm S e)) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2) :=
+              fun hc => h1 ⟨hc.1, hc.2.1⟩
+            simp only [hnot, ↓reduceIte]
+        have hprod_int : IntegrableOn (fun p : ℝ × ℝ => (Iu.indicator (fun _ => (1 : ℝ)) p.1) * (Iv.indicator g1D p.2))
+            (Iv ×ˢ Iv) (volume.prod volume) := by
+          have hIu : IntegrableOn (Iu.indicator (fun _ => (1 : ℝ))) Iv volume :=
+            (integrableOn_const (hs := hI0_fin)).indicator measurableSet_Ico
+          have hIv : IntegrableOn (Iv.indicator g1D) Iv volume :=
+            hg1D_int.indicator measurableSet_Ioo
+          rw [IntegrableOn, ← Measure.prod_restrict]; exact hIu.mul_prod hIv
+        have hpre2 : fin2EquivProd ⁻¹' (Iv ×ˢ Iv) = stdOpenSquare := by
+          ext u; change (-(1 / 2 : ℝ) < u 0 ∧ u 0 < 1 / 2) ∧ (-(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2) ↔ u ∈ stdOpenSquare
+          simp only [stdOpenSquare, Set.mem_pi, Set.mem_univ, forall_true_left, Set.mem_Ioo]
+          exact ⟨fun ⟨h0, h1⟩ i => by fin_cases i; exact h0; exact h1, fun h => ⟨h 0, h 1⟩⟩
+        have hterm_int_std : IntegrableOn (fun u => termE e (er u)) stdOpenSquare volume := by
+          rw [hcomp_er, ← hpre2]
+          exact (fin2EquivProd_measurePreserving.integrableOn_comp_preimage fin2EquivProd.measurableEmbedding).mpr
+            (by rwa [Measure.volume_eq_prod])
+        have hterm_int : IntegrableOn (termE e) S.openRegion volume :=
+          (her_mp.integrableOn_comp_preimage er.measurableEmbedding (s := S.openRegion)).mp (by rwa [hS_pre])
+        refine ⟨hterm_int, ?_⟩
+        have hvol_eq : ∫ x in S.openRegion, termE e x =
+            (∫ u in Iv, Iu.indicator (fun _ => (1 : ℝ)) u) * (∫ v in Iv, Iv.indicator g1D v) := by
+          rw [← her_mp.setIntegral_preimage_emb er.measurableEmbedding (termE e) S.openRegion, hS_pre, hcomp_er, ← hpre2]
+          change ∫ x in fin2EquivProd ⁻¹' (Iv ×ˢ Iv),
+            (fun p : ℝ × ℝ => Iu.indicator (fun _ => (1 : ℝ)) p.1 * Iv.indicator g1D p.2) (fin2EquivProd x) = _
+          rw [fin2EquivProd_measurePreserving.setIntegral_preimage_emb fin2EquivProd.measurableEmbedding
+              (fun p : ℝ × ℝ => Iu.indicator (fun _ => (1 : ℝ)) p.1 * Iv.indicator g1D p.2) (Iv ×ˢ Iv),
+            Measure.volume_eq_prod, setIntegral_prod_mul]
+        have hIu_sub : Iu ⊆ Iv := fun u hu => ⟨by linarith only [hu.1, hwStrip_lt], hu.2⟩
+        have hIu_val : ∫ u in Iv, Iu.indicator (fun _ => (1 : ℝ)) u = wStrip := by
+          rw [setIntegral_indicator measurableSet_Ico, Set.inter_eq_right.mpr hIu_sub, setIntegral_const, smul_eq_mul,
+            mul_one, Measure.real, Real.volume_Ico, show (1 / 2 : ℝ) - (1 / 2 - wStrip) = wStrip by ring,
+            ENNReal.toReal_ofReal hwStrip_nn]
+        have hIv_val : ∫ v in Iv, Iv.indicator g1D v = ∫ v in Iv, g1D v := by
+          rw [setIntegral_indicator measurableSet_Ioo, Set.inter_self]
+        rw [hvol_eq, hIu_val, hIv_val]
+        exact mul_le_mul_of_nonneg_left hg1D_val hwStrip_nn
+      refine ⟨integrable_finset_sum_real Finset.univ fun e _ => (htermE_int e).1, ?_⟩
+      change ∫ x in S.openRegion, ∑ e : Fin 4, termE e x ≤ _
+      rw [integral_finset_sum_real Finset.univ fun e _ => (htermE_int e).1]
+      exact Finset.sum_le_sum fun e _ => (htermE_int e).2
+    -- Pointwise a.e. domination on `Sbox`:
+    let RHS : (Fin 2 → ℝ) → ℝ := fun x =>
+      Mw * (P.void.indicator (fun _ => (1 : ℝ)) x + P.void.indicator (fun _ => (1 : ℝ)) (x - h)) +
+      Lw * ∑ S ∈ AllNear, S.openRegion.indicator (pairB S) x
+    have hRHS_int : IntegrableOn RHS Sbox volume := by
+      have hi1 : IntegrableOn (P.void.indicator (fun _ => (1 : ℝ))) Sbox volume :=
+        (integrableOn_const (hs := hSbox_fin)).indicator P.void_measurableSet
+      have hi2 : IntegrableOn (fun x => P.void.indicator (fun _ => (1 : ℝ)) (x - h)) Sbox volume := by
+        have hm : MeasurableSet ((fun x => x - h) ⁻¹' P.void) :=
+          P.void_measurableSet.preimage (measurable_id.sub measurable_const)
+        have heq : (fun x => P.void.indicator (fun _ => (1 : ℝ)) (x - h)) =
+            ((fun x => x - h) ⁻¹' P.void).indicator (fun _ => (1 : ℝ)) := by funext x; by_cases hx : x - h ∈ P.void <;> simp [hx]
+        rw [heq]; exact (integrableOn_const (hs := hSbox_fin)).indicator hm
+      have hi3 : IntegrableOn (fun x => ∑ S ∈ AllNear, S.openRegion.indicator (pairB S) x) Sbox volume :=
+        integrable_finset_sum_real AllNear fun S hS =>
+          ((hpairB_int S hS).1.integrable_indicator S.openRegion_measurableSet).integrableOn
+      exact ((hi1.add hi2).const_mul Mw).add (hi3.const_mul Lw)
+    have hae_dom : ∀ᵐ x ∂(volume.restrict Sbox), |tileField P w (x - h) - tileField P w x| ≤ RHS x := by
+      have hbad0 : volume (N ∪ ((fun x => x - h) ⁻¹' N)) = 0 :=
+        measure_union_null hN_null hshift_N_null
+      have hae : ∀ᵐ x ∂(volume.restrict Sbox), x ∈ Sbox ∧ x ∉ N ∧ x - h ∉ N := by
+        rw [ae_restrict_iff' hSbox_meas]
+        filter_upwards [compl_mem_ae_iff.mpr hbad0] with x hx hxs
+        exact ⟨hxs, fun h1 => hx (Or.inl h1), fun h2 => hx (Or.inr h2)⟩
+      filter_upwards [hae] with x ⟨hxS, hxN, hxhN⟩
+      have hpair_nn_sum : 0 ≤ Lw * ∑ S ∈ AllNear, S.openRegion.indicator (pairB S) x :=
+        mul_nonneg hw.hL_nn (Finset.sum_nonneg fun S _ => Set.indicator_nonneg (fun _ _ => hpairB_nn S _) _)
+      have hvoid_nn : 0 ≤ Mw * (P.void.indicator (fun _ => (1 : ℝ)) x + P.void.indicator (fun _ => (1 : ℝ)) (x - h)) :=
+        mul_nonneg hMw (add_nonneg (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
+          (Set.indicator_nonneg (fun _ _ => zero_le_one) _))
+      by_cases hxV : x ∈ P.void
+      · have hval : tileField P w x = 0 := Finset.sum_eq_zero fun q hq =>
+          Set.indicator_of_notMem (fun hm => hxV.2 (Set.mem_biUnion hq hm)) _
+        rw [hval, sub_zero]
+        have h1 : |tileField P w (x - h)| ≤ Mw := htf_bd _
+        have h2 : Mw ≤ Mw * (P.void.indicator (fun _ => (1 : ℝ)) x + P.void.indicator (fun _ => (1 : ℝ)) (x - h)) := by
+          rw [Set.indicator_of_mem hxV]
+          have hnn : 0 ≤ P.void.indicator (fun _ => (1 : ℝ)) (x - h) := Set.indicator_nonneg (fun _ _ => zero_le_one) _
+          nlinarith only [hMw, hnn]
+        dsimp only [RHS]; linarith only [h1, h2, hpair_nn_sum]
+      by_cases hxhV : x - h ∈ P.void
+      · have hval : tileField P w (x - h) = 0 := Finset.sum_eq_zero fun q hq =>
+          Set.indicator_of_notMem (fun hm => hxhV.2 (Set.mem_biUnion hq hm)) _
+        rw [hval, zero_sub, abs_neg]
+        have h1 : |tileField P w x| ≤ Mw := htf_bd _
+        have h2 : Mw ≤ Mw * (P.void.indicator (fun _ => (1 : ℝ)) x + P.void.indicator (fun _ => (1 : ℝ)) (x - h)) := by
+          rw [Set.indicator_of_mem hxhV]
+          have hnn : 0 ≤ P.void.indicator (fun _ => (1 : ℝ)) x := Set.indicator_nonneg (fun _ _ => zero_le_one) _
+          nlinarith only [hMw, hnn]
+        dsimp only [RHS]; linarith only [h1, h2, hpair_nn_sum]
+      -- Neither `x` nor `x - h` is in `P.void ∪ N`: each lies in some `S, T ∈ All`!
+      have hmem_All : ∀ z : Fin 2 → ℝ, z ∈ symBox (L + 10) → z ∉ P.void → z ∉ N → ∃ Q ∈ All, z ∈ Q.openRegion := fun z hzB hzV hzN => by
+        by_cases hbox : z ∈ box0L L
+        · have hex : z ∈ ⋃ q ∈ P.squares, q.openRegion := by by_contra h; exact hzV ⟨hbox, h⟩
+          rcases Set.mem_iUnion₂.mp hex with ⟨Q, hQP, hzQ⟩
+          exact ⟨Q, Finset.mem_union_left E hQP, hzQ⟩
+        · rcases hE_cov z hzB hbox with ⟨Q, hQE, hzQcl⟩
+          have hzQopen : z ∈ Q.openRegion := by
+            by_contra hnot; exact hzN (Set.mem_biUnion (Finset.mem_union_right P.squares hQE) ⟨hzQcl, hnot⟩)
+          exact ⟨Q, Finset.mem_union_right P.squares hQE, hzQopen⟩
+      have hx_sym10 : x ∈ symBox (L + 10) := ⟨by linarith only [hxS.1], by linarith only [hxS.2]⟩
+      have hxh_sym10 : x - h ∈ symBox (L + 10) := by
+        have h0 : |h 0| < 1 / 125 := by
+          have : h 0 ^ 2 < (1 / 125 : ℝ) ^ 2 := by unfold normSq2 at hh; nlinarith only [hh, sq_nonneg (h 1)]
+          rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (h 0)]
+        have h1 : |h 1| < 1 / 125 := by
+          have : h 1 ^ 2 < (1 / 125 : ℝ) ^ 2 := by unfold normSq2 at hh; nlinarith only [hh, sq_nonneg (h 0)]
+          rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (h 1)]
+        exact ⟨by calc |x 0 - h 0| ≤ |x 0| + |h 0| := abs_sub _ _
+                    _ ≤ L + 10 := by linarith only [hxS.1, h0],
+               by calc |x 1 - h 1| ≤ |x 1| + |h 1| := abs_sub _ _
+                    _ ≤ L + 10 := by linarith only [hxS.2, h1]⟩
+      rcases hmem_All x hx_sym10 hxV hxN with ⟨S, hSAll, hxSq⟩
+      rcases hmem_All (x - h) hxh_sym10 hxhV hxhN with ⟨T, hTAll, hxhTq⟩
+      have hSNear : S ∈ AllNear := Finset.mem_filter.mpr ⟨hSAll, ⟨x, hxSq, hxS⟩⟩
+      rw [htf_val_All T hTAll (x - h) hxhTq, htf_val_All S hSAll x hxSq]
+      by_cases hST : S = T
+      · subst hST; rw [sub_self, abs_zero]; dsimp only [RHS]; linarith only [hvoid_nn, hpair_nn_sum]
+      have hDisjST : Disjoint S.openRegion T.openRegion := hAll_disj hSAll hTAll hST
+      have hxh_notS : x - h ∉ S.openRegion := fun hm => Set.disjoint_left.mp hDisjST hm hxhTq
+      -- Since `x ∈ S.openRegion` and `x - h ∉ S.openRegion`, some edge `e : Fin 4` has `u_e(x - h) 0 ≥ 1/2`!
+      have hedge_ex : ∃ e : Fin 4,
+          let u := (rigidEquiv S.center (φEdge S e)).symm x
+          1 / 2 - max 0 (dot2 h (inNorm S e)) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2 := by
+        let w0 := (rigidEquiv S.center S.angle).symm x
+        let w1 := (rigidEquiv S.center S.angle).symm (x - h)
+        have hw0 : w0 ∈ stdOpenSquare := by rw [← S.preimage_openRegion, Set.mem_preimage]; dsimp only [w0]; rwa [(rigidEquiv _ _).apply_symm_apply]
+        have hw1 : w1 ∉ stdOpenSquare := by intro hm; apply hxh_notS; rw [← S.preimage_openRegion] at hm; dsimp only [w1] at hm; rwa [Set.mem_preimage, (rigidEquiv _ _).apply_symm_apply] at hm
+        have hout : 1 / 2 ≤ w1 0 ∨ w1 0 ≤ -(1 / 2) ∨ 1 / 2 ≤ w1 1 ∨ w1 1 ≤ -(1 / 2) := by
+          by_contra hnone; push Not at hnone
+          apply hw1; intro i _; fin_cases i
+          · exact ⟨hnone.2.1, hnone.1⟩
+          · exact ⟨hnone.2.2.2, hnone.2.2.1⟩
+        have hrel : ∀ e : Fin 4,
+            ((rigidEquiv S.center (φEdge S e)).symm (x - h)) 0 =
+              ((rigidEquiv S.center (φEdge S e)).symm x) 0 + dot2 h (inNorm S e) := fun e => by
+          simp only [rigidEquiv_symm_apply, inNorm, dot2, Pi.sub_apply, vec2_zero, vec2_one]; ring
+        have hrot_in : ∀ e : Fin 4, (rigidEquiv S.center (φEdge S e)).symm x ∈ stdOpenSquare := fun e => by
+          have h0 := hw0 0 (Set.mem_univ 0); have h1 := hw0 1 (Set.mem_univ 1)
+          simp only [w0, rigidEquiv_symm_apply, vec2_zero, vec2_one, Set.mem_Ioo] at h0 h1
+          intro i _
+          fin_cases e <;> fin_cases i <;>
+            simp [φEdge, rigidEquiv_symm_apply, vec2,
+              Real.cos_add_pi_div_two, Real.sin_add_pi_div_two,
+              show S.angle + 2 * (Real.pi / 2) = S.angle + Real.pi by ring, Real.cos_add_pi, Real.sin_add_pi,
+              show S.angle + 3 * (Real.pi / 2) = (S.angle + Real.pi) + Real.pi / 2 by ring] <;>
+            exact ⟨by linarith only [h0.1, h0.2, h1.1, h1.2], by linarith only [h0.1, h0.2, h1.1, h1.2]⟩
+        have hpick : ∃ e : Fin 4, (1 / 2 : ℝ) ≤ ((rigidEquiv S.center (φEdge S e)).symm (x - h)) 0 := by
+          rcases hout with h0 | h0 | h0 | h0
+          · exact ⟨0, by simpa [φEdge, w1] using h0⟩
+          · refine ⟨2, ?_⟩
+            simp only [w1, rigidEquiv_symm_apply, vec2_zero] at h0
+            simp only [φEdge, Fin.val_two, Nat.cast_ofNat, rigidEquiv_symm_apply, vec2_zero,
+              show S.angle + 2 * (Real.pi / 2) = S.angle + Real.pi by ring, Real.cos_add_pi, Real.sin_add_pi]
+            linarith only [h0]
+          · refine ⟨1, ?_⟩
+            simp only [w1, rigidEquiv_symm_apply, vec2_one] at h0
+            simp only [φEdge, Fin.val_one, Nat.cast_one, one_mul, rigidEquiv_symm_apply, vec2_zero,
+              Real.cos_add_pi_div_two, Real.sin_add_pi_div_two]
+            linarith only [h0]
+          · refine ⟨3, ?_⟩
+            simp only [w1, rigidEquiv_symm_apply, vec2_one] at h0
+            simp only [φEdge, show ((3 : Fin 4) : ℕ) = 3 from rfl, Nat.cast_ofNat, rigidEquiv_symm_apply, vec2_zero,
+              show S.angle + 3 * (Real.pi / 2) = (S.angle + Real.pi) + Real.pi / 2 by ring,
+              Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, Real.cos_add_pi, Real.sin_add_pi]
+            linarith only [h0]
+        rcases hpick with ⟨e, he⟩
+        have hin := hrot_in e
+        have h0 := hin 0 (Set.mem_univ 0); have h1 := hin 1 (Set.mem_univ 1)
+        refine ⟨e, ?_, h0.2, h1.1, h1.2⟩
+        rw [hrel e] at he
+        have hpos : 0 < dot2 h (inNorm S e) := by linarith only [he, h0.2]
+        rw [max_eq_right hpos.le]; linarith only [he, h0.2]
+      rcases hedge_ex with ⟨e, he_in⟩
+      -- Prove `angleDistC4 S.angle T.angle ≤ pairB S x` using the `e`-th summand!
+      have hang_le : angleDistC4 S.angle T.angle ≤ pairB S x := by
+        let termE_e :=
+          let u := (rigidEquiv S.center (φEdge S e)).symm x
+          if 1 / 2 - max 0 (dot2 h (inNorm S e)) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2 then
+            if |u 1| ≤ 3 / 10 then
+              (100 / 9 : ℝ) * (min (9 / 20 : ℝ) (1 / 2 - |u 1|)) ^ (-(2 : ℤ)) *
+                (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal
+            else if |u 1| ≤ 2 / 5 then
+              (1000 / 68 : ℝ) * (1 / 2 - |u 1|) ^ (-(2 : ℤ)) *
+                (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal
+            else if 0 < u 1 then
+              C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e) (3 / 2))).toReal
+            else
+              C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e) (3 / 2))).toReal
+          else 0
+        have hsingle : termE_e ≤ pairB S x :=
+          Finset.single_le_sum (f := fun e' : Fin 4 =>
+            let u := (rigidEquiv S.center (φEdge S e')).symm x
+            if 1 / 2 - max 0 (dot2 h (inNorm S e')) ≤ u 0 ∧ u 0 < 1 / 2 ∧ -(1 / 2 : ℝ) < u 1 ∧ u 1 < 1 / 2 then
+              if |u 1| ≤ 3 / 10 then
+                (100 / 9 : ℝ) * (min (9 / 20 : ℝ) (1 / 2 - |u 1|)) ^ (-(2 : ℤ)) *
+                  (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal
+              else if |u 1| ≤ 2 / 5 then
+                (1000 / 68 : ℝ) * (1 / 2 - |u 1|) ^ (-(2 : ℤ)) *
+                  (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal
+              else if 0 < u 1 then
+                C_loc * (volume (P.void ∩ openBall2 (eCornerPos S e') (3 / 2))).toReal
+              else
+                C_loc * (volume (P.void ∩ openBall2 (eCornerNeg S e') (3 / 2))).toReal
+            else 0)
+            (fun e' _ => by dsimp only; split_ifs <;> first | exact le_rfl | positivity | (have := C_loc_pos; positivity))
+            (Finset.mem_univ e)
+        refine le_trans ?_ hsingle
+        let er := rigidEquiv S.center (φEdge S e)
+        let u := er.symm x
+        let p_e : Fin 2 → ℝ := er (vec2 (1 / 2) (u 1))
+        have hu_xh_dist : normSq2 ((x - h) - p_e) < (1 / 125 : ℝ) ^ 2 := by
+          have h1 : normSq2 ((x - h) - p_e) = normSq2 (er.symm (x - h) - vec2 (1 / 2) (u 1)) := by
+            rw [← rigidEquiv_preserves_normSq S.center (φEdge S e) (er.symm (x - h)) (vec2 (1 / 2) (u 1))]
+            show normSq2 ((x - h) - er (vec2 (1 / 2) (u 1))) = normSq2 (er (er.symm (x - h)) - er (vec2 (1 / 2) (u 1)))
+            rw [er.apply_symm_apply]
+          have h2 : normSq2 (er.symm (x - h) - u) = normSq2 h := by
+            rw [← rigidEquiv_preserves_normSq S.center (φEdge S e)]
+            have h3 : er (er.symm (x - h)) - er u = -h := by
+              rw [er.apply_symm_apply]; dsimp only [u]; rw [er.apply_symm_apply]; abel
+            rw [h3]; unfold normSq2; simp
+          rw [h1]; unfold normSq2 at h2 hh ⊢; simp only [Pi.sub_apply, vec2_zero, vec2_one] at h2 ⊢
+          have h0_eq : (er.symm (x - h)) 0 = u 0 + dot2 h (inNorm S e) := by
+            dsimp only [u, er, inNorm, dot2]; simp only [rigidEquiv_symm_apply, Pi.sub_apply, vec2_zero, vec2_one]; ring
+          have hu0_ge : 1 / 2 - dot2 h (inNorm S e) ≤ u 0 := by
+            have := he_in.1
+            rcases le_total 0 (dot2 h (inNorm S e)) with hd | hd
+            · rwa [max_eq_right hd] at this
+            · rw [max_eq_left hd, sub_zero] at this; linarith only [this, he_in.2.1]
+          have hsq_le : ((er.symm (x - h)) 0 - 1 / 2) ^ 2 ≤ ((er.symm (x - h)) 0 - u 0) ^ 2 := by
+            rw [h0_eq]; nlinarith only [hu0_ge, he_in.2.1]
+          linarith only [hsq_le, h2, hh]
+        have hpe_cl : p_e ∈ S.closedRegion := by
+          rw [← (S.mem_pullbackRigid_iff S.center (φEdge S e) (vec2 (1 / 2) (u 1))).2]
+          have hc0 : (S.pullbackRigid S.center (φEdge S e)).center = 0 := by
+            unfold UnitSquare.pullbackRigid; ext i; fin_cases i <;> simp [rigidEquiv_symm_apply]
+          have hst : sinTilt (S.pullbackRigid S.center (φEdge S e)).angle = 0 := by
+            change sinTilt (S.angle - (S.angle + ((e : ℕ) : ℝ) * (Real.pi / 2))) = 0
+            rw [show S.angle - (S.angle + ((e : ℕ) : ℝ) * (Real.pi / 2)) = 0 + ((-((e : ℕ) : ℤ) : ℤ) : ℝ) * (Real.pi / 2) by push_cast; ring,
+              sinTilt_add_int_mul_pi_div_two]; unfold sinTilt; simp
+          have hct : cosTilt (S.pullbackRigid S.center (φEdge S e)).angle = 1 := by
+            have hsq := cosTilt_sq_add_sinTilt_sq (S.pullbackRigid S.center (φEdge S e)).angle
+            rw [hst] at hsq
+            have hc0' : 0 < cosTilt (S.pullbackRigid S.center (φEdge S e)).angle :=
+              lt_of_lt_of_le (div_pos one_pos (Real.sqrt_pos.mpr (by norm_num))) (sinTilt_bounds _).2.2.1
+            nlinarith only [hsq, hc0']
+          have hss : signedSin (S.pullbackRigid S.center (φEdge S e)).angle = 0 :=
+            abs_eq_zero.mp ((abs_signedSin_eq _).trans hst)
+          rw [((S.pullbackRigid S.center (φEdge S e)).mem_regions_iff_canonLocal _).2]
+          unfold UnitSquare.canonLocal; rw [hc0, hct, hss]
+          simp only [Pi.zero_apply, sub_zero, one_mul, zero_mul, neg_zero, add_zero, zero_add,
+            vec2_zero, vec2_one, abs_le]
+          exact ⟨⟨by norm_num, by norm_num⟩, ⟨he_in.2.2.1.le, he_in.2.2.2.le⟩⟩
+        have hpe_not : p_e ∉ S.openRegion := by
+          rw [← (S.mem_pullbackRigid_iff S.center (φEdge S e) (vec2 (1 / 2) (u 1))).1]
+          have hc0 : (S.pullbackRigid S.center (φEdge S e)).center = 0 := by
+            unfold UnitSquare.pullbackRigid; ext i; fin_cases i <;> simp [rigidEquiv_symm_apply]
+          have hst : sinTilt (S.pullbackRigid S.center (φEdge S e)).angle = 0 := by
+            change sinTilt (S.angle - (S.angle + ((e : ℕ) : ℝ) * (Real.pi / 2))) = 0
+            rw [show S.angle - (S.angle + ((e : ℕ) : ℝ) * (Real.pi / 2)) = 0 + ((-((e : ℕ) : ℤ) : ℤ) : ℝ) * (Real.pi / 2) by push_cast; ring,
+              sinTilt_add_int_mul_pi_div_two]; unfold sinTilt; simp
+          have hct : cosTilt (S.pullbackRigid S.center (φEdge S e)).angle = 1 := by
+            have hsq := cosTilt_sq_add_sinTilt_sq (S.pullbackRigid S.center (φEdge S e)).angle
+            rw [hst] at hsq
+            have hc0' : 0 < cosTilt (S.pullbackRigid S.center (φEdge S e)).angle :=
+              lt_of_lt_of_le (div_pos one_pos (Real.sqrt_pos.mpr (by norm_num))) (sinTilt_bounds _).2.2.1
+            nlinarith only [hsq, hc0']
+          have hss : signedSin (S.pullbackRigid S.center (φEdge S e)).angle = 0 :=
+            abs_eq_zero.mp ((abs_signedSin_eq _).trans hst)
+          rw [((S.pullbackRigid S.center (φEdge S e)).mem_regions_iff_canonLocal _).1]
+          unfold UnitSquare.canonLocal; rw [hc0, hct, hss]
+          simp only [Pi.zero_apply, sub_zero, one_mul, zero_mul, neg_zero, add_zero, zero_add,
+            vec2_zero, vec2_one, not_and_or, not_lt]
+          exact Or.inl (by norm_num)
+        have hpe_vert : ∀ ρ : ℝ, 0 < ρ → ρ ≤ 1 / 2 - |u 1| → ∀ s0 s1 : ℝ, |s0| = 1 / 2 → |s1| = 1 / 2 →
+            ρ ^ 2 ≤ normSq2 (p_e - rigidEquiv S.center S.angle (vec2 s0 s1)) := fun ρ hρ0 hρu s0 s1 hs0 hs1 => by
+          let vloc := er.symm (rigidEquiv S.center S.angle (vec2 s0 s1))
+          have hv_abs : |vloc 0| = 1 / 2 ∧ |vloc 1| = 1 / 2 := by
+            have h0 : vloc = vec2 (if e = 0 then s0 else if e = 1 then s1 else if e = 2 then -s0 else -s1)
+                                  (if e = 0 then s1 else if e = 1 then -s0 else if e = 2 then -s1 else s0) := by
+              have hcs := Real.cos_sq_add_sin_sq S.angle
+              fin_cases e <;> ext i <;> fin_cases i <;>
+                simp [vloc, er, φEdge, rigidEquiv_symm_apply, rigidEquiv_apply, vec2,
+                  Real.cos_add_pi_div_two, Real.sin_add_pi_div_two,
+                  show S.angle + 2 * (Real.pi / 2) = S.angle + Real.pi by ring, Real.cos_add_pi, Real.sin_add_pi,
+                  show S.angle + 3 * (Real.pi / 2) = (S.angle + Real.pi) + Real.pi / 2 by ring]
+              · linear_combination s0 * hcs
+              · linear_combination s1 * hcs
+              · linear_combination s1 * hcs
+              · linear_combination (-s0) * hcs
+              · linear_combination (-s0) * hcs
+              · linear_combination (-s1) * hcs
+              · linear_combination (-s1) * hcs
+              · linear_combination s0 * hcs
+            rw [h0]; fin_cases e <;> simp [vec2, hs0, hs1]
+          have hdeq : normSq2 (p_e - rigidEquiv S.center S.angle (vec2 s0 s1)) = normSq2 (vec2 (1 / 2) (u 1) - vloc) := by
+            rw [← rigidEquiv_preserves_normSq S.center (φEdge S e) (vec2 (1 / 2) (u 1)) vloc]
+            show normSq2 (er (vec2 (1 / 2) (u 1)) - rigidEquiv S.center S.angle (vec2 s0 s1)) =
+              normSq2 (er (vec2 (1 / 2) (u 1)) - er (er.symm (rigidEquiv S.center S.angle (vec2 s0 s1))))
+            rw [er.apply_symm_apply]
+          rw [hdeq]; unfold normSq2; simp only [Pi.sub_apply, vec2_zero, vec2_one]
+          have h1 : ρ ≤ |u 1 - vloc 1| := by
+            have htri := abs_sub_abs_le_abs_sub (vloc 1) (u 1)
+            rw [hv_abs.2, abs_sub_comm] at htri; linarith only [hρu, htri]
+          have hsq : ρ ^ 2 ≤ (u 1 - vloc 1) ^ 2 := by rw [← sq_abs (u 1 - vloc 1)]; nlinarith only [h1, hρ0]
+          nlinarith only [hsq, sq_nonneg (1 / 2 - vloc 0)]
+        -- Helper: push any wedge `W` inside `openBall2 S.center R` (with `0 ≤ R ≤ 2`) into `P.void ∩ openBall2 S.center R`!
+        have hW_to_void : ∀ (W : Set (Fin 2 → ℝ)) (R : ℝ), 0 ≤ R → R ≤ 2 →
+            (∀ z ∈ W, normSq2 (z - S.center) < R ^ 2) →
+            Disjoint W S.openRegion → Disjoint W T.openRegion →
+            (∀ Q : UnitSquare, Disjoint Q.openRegion S.openRegion → Disjoint Q.openRegion T.openRegion → Disjoint W Q.openRegion) →
+            volume W ≤ volume (P.void ∩ openBall2 S.center R) := fun W R hR0 hR2 hWR hWS hWT hWQ => by
+          let Bdy : Set (Fin 2 → ℝ) := ⋃ Q ∈ E, Q.closedRegion \ Q.openRegion
+          have hBdy_null : volume Bdy = 0 := by
+            refine le_antisymm ?_ bot_le
+            calc volume Bdy ≤ ∑ Q ∈ E, volume (Q.closedRegion \ Q.openRegion) := measure_biUnion_finset_le _ _
+              _ = ∑ _Q ∈ E, (0 : ℝ≥0∞) := Finset.sum_congr rfl fun Q _ => Q.volume_boundary_zero
+              _ = 0 := by simp
+          rw [← measure_sdiff_null hBdy_null]
+          refine measure_mono fun z ⟨hzW, hzNotB⟩ => ?_
+          have hzB : z ∈ openBall2 S.center R := hWR z hzW
+          have hz_notAll : ∀ Q ∈ All, z ∉ Q.openRegion := fun Q hQ hzQ => by
+            by_cases hQS : Q = S
+            · subst hQS; exact Set.disjoint_left.mp hWS hzW hzQ
+            · by_cases hQT : Q = T
+              · subst hQT; exact Set.disjoint_left.mp hWT hzW hzQ
+              · exact Set.disjoint_left.mp (hWQ Q (hAll_disj hQ hSAll hQS) (hAll_disj hQ hTAll hQT)) hzW hzQ
+          have hSc_sym : max |S.center 0| |S.center 1| ≤ L + 2 := by
+            have hsq := S.openRegion_subset_ball hxSq
+            have h0 : |x 0 - S.center 0| < 1 := by
+              have : (x 0 - S.center 0) ^ 2 < 1 := by unfold normSq2 at hsq; simp only [Pi.sub_apply] at hsq; nlinarith only [hsq, sq_nonneg (x 1 - S.center 1)]
+              rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (x 0 - S.center 0)]
+            have h1 : |x 1 - S.center 1| < 1 := by
+              have : (x 1 - S.center 1) ^ 2 < 1 := by unfold normSq2 at hsq; simp only [Pi.sub_apply] at hsq; nlinarith only [hsq, sq_nonneg (x 0 - S.center 0)]
+              rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (x 1 - S.center 1)]
+            refine max_le ?_ ?_
+            · calc |S.center 0| ≤ |S.center 0 - x 0| + |x 0| := by simpa using abs_add_le (S.center 0 - x 0) (x 0)
+                _ ≤ L + 2 := by rw [abs_sub_comm]; linarith only [h0, hxS.1]
+            · calc |S.center 1| ≤ |S.center 1 - x 1| + |x 1| := by simpa using abs_add_le (S.center 1 - x 1) (x 1)
+                _ ≤ L + 2 := by rw [abs_sub_comm]; linarith only [h1, hxS.2]
+          have hz_box : z ∈ box0L L := by
+            by_contra hnotB
+            have hz_sym : z ∈ symBox (L + 10) := by
+              have h0 : |z 0 - S.center 0| < 2 := by
+                have hsq : normSq2 (z - S.center) < 4 := lt_of_lt_of_le hzB (by nlinarith only [hR0, hR2])
+                have : (z 0 - S.center 0) ^ 2 < 4 := by unfold normSq2 at hsq; simp only [Pi.sub_apply] at hsq; nlinarith only [hsq, sq_nonneg (z 1 - S.center 1)]
+                rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (z 0 - S.center 0)]
+              have h1 : |z 1 - S.center 1| < 2 := by
+                have hsq : normSq2 (z - S.center) < 4 := lt_of_lt_of_le hzB (by nlinarith only [hR0, hR2])
+                have : (z 1 - S.center 1) ^ 2 < 4 := by unfold normSq2 at hsq; simp only [Pi.sub_apply] at hsq; nlinarith only [hsq, sq_nonneg (z 0 - S.center 0)]
+                rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (z 1 - S.center 1)]
+              exact ⟨by calc |z 0| ≤ |z 0 - S.center 0| + |S.center 0| := by simpa using abs_add_le (z 0 - S.center 0) (S.center 0)
+                          _ ≤ 2 + max |S.center 0| |S.center 1| := add_le_add h0.le (le_max_left _ _)
+                          _ ≤ L + 10 := by linarith only [hSc_sym],
+                     by calc |z 1| ≤ |z 1 - S.center 1| + |S.center 1| := by simpa using abs_add_le (z 1 - S.center 1) (S.center 1)
+                          _ ≤ 2 + max |S.center 0| |S.center 1| := add_le_add h1.le (le_max_right _ _)
+                          _ ≤ L + 10 := by linarith only [hSc_sym]⟩
+            rcases hE_cov z hz_sym hnotB with ⟨Q, hQE, hzQcl⟩
+            exact hzNotB (Set.mem_biUnion hQE ⟨hzQcl, hz_notAll Q (Finset.mem_union_right P.squares hQE)⟩)
+          exact ⟨⟨hz_box, fun hm => by rcases Set.mem_iUnion₂.mp hm with ⟨Q, hQP, hzQ⟩; exact hz_notAll Q (Finset.mem_union_left E hQP) hzQ⟩, hzB⟩
+        dsimp only [termE_e]
+        rw [ite_eq_left_iff.mpr (fun h => absurd he_in h)]
+        split_ifs with h1 h2 h3
+        · -- Band 1: `|u 1| ≤ 3 / 10`, `ρ := min (9/20) (1/2 - |u 1|) ∈ [1/5, 9/20]`, `c_g := 1/25`, `g0 := 1/125`.
+          let ρ : ℝ := min (9 / 20 : ℝ) (1 / 2 - |u 1|)
+          have hρ_lo : 1 / 5 ≤ ρ := le_min (by norm_num) (by linarith only [h1])
+          have hρ_hi : ρ ≤ 9 / 20 := min_le_left _ _
+          rcases edge_wedge_void_band S T hDisjST (ρ := ρ) (g0 := 1 / 125) (c_g := 1 / 25)
+            (by linarith only [hρ_lo]) hρ_hi (by norm_num) (by norm_num) (by norm_num) (by linarith only [hρ_lo])
+            hpe_cl hpe_not (hpe_vert ρ (by linarith only [hρ_lo]) (min_le_right _ _)) hxhTq hu_xh_dist with
+            ⟨W, _, hWc, hWS, hWT, hWQ, hWv⟩
+          have hvol_le : volume W ≤ volume (P.void ∩ openBall2 S.center (1074 / 1000)) :=
+            hW_to_void W (1074 / 1000) (by norm_num) (by norm_num)
+              (fun z hz => lt_of_lt_of_le (hWc z hz) (by nlinarith only [hρ_hi, hρ_lo])) hWS hWT hWQ
+          have hfin : volume (P.void ∩ openBall2 S.center (1074 / 1000)) ≠ ⊤ :=
+            ne_top_of_le_ne_top hV_fin (measure_mono Set.inter_subset_left)
+          have hbd := (ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg).mp
+            (hWv.trans (hvol_le.trans (ENNReal.ofReal_toReal hfin).symm.le))
+          have hcoef : (9 / 100 : ℝ) * ρ ^ 2 * angleDistC4 S.angle T.angle ≤
+              (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal := by
+            have hnum : (9 / 100 : ℝ) ≤ ((((1 - 2 * (1 / 25 : ℝ) - 5 / 1000) / 2 - (1 / 25) / 2 - 5 / 1000) ^ 2 -
+                ((1 / 25) / 2 + 1 / 100) ^ 2) / 2) := by norm_num
+            have hnn : 0 ≤ ρ ^ 2 * angleDistC4 S.angle T.angle := mul_nonneg (sq_nonneg _) (angleDistC4_nonneg _ _)
+            nlinarith only [hbd, hnum, hnn]
+          change angleDistC4 S.angle T.angle ≤ (100 / 9 : ℝ) * ρ ^ (-(2 : ℤ)) * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal
+          rw [zpow_neg, show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, zpow_natCast]
+          have hρ2_pos : 0 < ρ ^ 2 := by nlinarith only [hρ_lo]
+          have hmul := mul_le_mul_of_nonneg_left hcoef (show 0 ≤ (100 / 9 : ℝ) * (ρ ^ 2)⁻¹ by positivity)
+          have hcan : (100 / 9 : ℝ) * (ρ ^ 2)⁻¹ * ((9 / 100 : ℝ) * ρ ^ 2 * angleDistC4 S.angle T.angle) = angleDistC4 S.angle T.angle := by
+            field_simp [hρ2_pos.ne']
+          linarith only [hmul, hcan]
+        · -- Band 2: `3 / 10 < |u 1| ≤ 2 / 5`, `ρ := 1/2 - |u 1| ∈ [1/10, 1/5]`, `c_g := 2/25`, `g0 := 1/125`.
+          let ρ : ℝ := 1 / 2 - |u 1|
+          have hρ_lo : 1 / 10 ≤ ρ := by dsimp only [ρ]; linarith only [h2]
+          have hρ_hi : ρ ≤ 1 / 5 := by dsimp only [ρ]; linarith only [not_le.mp h1]
+          rcases edge_wedge_void_band S T hDisjST (ρ := ρ) (g0 := 1 / 125) (c_g := 2 / 25)
+            (by linarith only [hρ_lo]) (by linarith only [hρ_hi]) (by norm_num) (by norm_num) (by norm_num) (by linarith only [hρ_lo])
+            hpe_cl hpe_not (hpe_vert ρ (by linarith only [hρ_lo]) le_rfl) hxhTq hu_xh_dist with
+            ⟨W, _, hWc, hWS, hWT, hWQ, hWv⟩
+          have hvol_le : volume W ≤ volume (P.void ∩ openBall2 S.center (861 / 1000)) :=
+            hW_to_void W (861 / 1000) (by norm_num) (by norm_num)
+              (fun z hz => lt_of_lt_of_le (hWc z hz) (by nlinarith only [hρ_hi, hρ_lo])) hWS hWT hWQ
+          have hfin : volume (P.void ∩ openBall2 S.center (861 / 1000)) ≠ ⊤ :=
+            ne_top_of_le_ne_top hV_fin (measure_mono Set.inter_subset_left)
+          have hbd := (ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg).mp
+            (hWv.trans (hvol_le.trans (ENNReal.ofReal_toReal hfin).symm.le))
+          have hcoef : (68 / 1000 : ℝ) * ρ ^ 2 * angleDistC4 S.angle T.angle ≤
+              (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal := by
+            have hnum : (68 / 1000 : ℝ) ≤ ((((1 - 2 * (2 / 25 : ℝ) - 5 / 1000) / 2 - (2 / 25) / 2 - 5 / 1000) ^ 2 -
+                ((2 / 25) / 2 + 1 / 100) ^ 2) / 2) := by norm_num
+            have hnn : 0 ≤ ρ ^ 2 * angleDistC4 S.angle T.angle := mul_nonneg (sq_nonneg _) (angleDistC4_nonneg _ _)
+            nlinarith only [hbd, hnum, hnn]
+          change angleDistC4 S.angle T.angle ≤ (1000 / 68 : ℝ) * ρ ^ (-(2 : ℤ)) * (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal
+          rw [zpow_neg, show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, zpow_natCast]
+          have hρ2_pos : 0 < ρ ^ 2 := by nlinarith only [hρ_lo]
+          have hmul := mul_le_mul_of_nonneg_left hcoef (show 0 ≤ (1000 / 68 : ℝ) * (ρ ^ 2)⁻¹ by positivity)
+          have hcan : (1000 / 68 : ℝ) * (ρ ^ 2)⁻¹ * ((68 / 1000 : ℝ) * ρ ^ 2 * angleDistC4 S.angle T.angle) = angleDistC4 S.angle T.angle := by
+            field_simp [hρ2_pos.ne']
+          linarith only [hmul, hcan]
+        · -- Corner `+`: `2 / 5 < u 1 < 1 / 2`, `x - h ∈ T.openRegion ∩ openBall2 (eCornerPos S e) (11/100)`.
+          have hu1_gt : 2 / 5 < u 1 := by
+            have := not_le.mp h2; rwa [abs_of_pos h3] at this
+          have hcorn_eq : ∃ s0 s1 : ℝ, |s0| = 1 / 2 ∧ |s1| = 1 / 2 ∧
+              eCornerPos S e = rigidEquiv S.center S.angle (vec2 s0 s1) := by
+            fin_cases e
+            · exact ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by simp [eCornerPos, φEdge]⟩
+            · refine ⟨-(1 / 2), 1 / 2, by norm_num, by norm_num, ?_⟩
+              ext i; fin_cases i <;> simp only [eCornerPos, φEdge, Nat.cast_one, one_mul,
+                rigidEquiv_apply, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, vec2_zero, vec2_one] <;> ring
+            · refine ⟨-(1 / 2), -(1 / 2), by norm_num, by norm_num, ?_⟩
+              ext i; fin_cases i <;> simp only [eCornerPos, φEdge, Nat.cast_ofNat,
+                show S.angle + 2 * (Real.pi / 2) = S.angle + Real.pi by ring,
+                rigidEquiv_apply, Real.cos_add_pi, Real.sin_add_pi, vec2_zero, vec2_one] <;> ring
+            · refine ⟨1 / 2, -(1 / 2), by norm_num, by norm_num, ?_⟩
+              ext i; fin_cases i <;> simp only [eCornerPos, φEdge, Nat.cast_ofNat,
+                show S.angle + 3 * (Real.pi / 2) = (S.angle + Real.pi) + Real.pi / 2 by ring,
+                rigidEquiv_apply, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, Real.cos_add_pi, Real.sin_add_pi, vec2_zero, vec2_one] <;> ring
+          rcases hcorn_eq with ⟨s0, s1, hs0, hs1, hce⟩
+          have hvB : max |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0|
+              |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1| + 3 / 2 ≤ L + 10 := by
+            have htri := sqrt_normSq2_add_le (rigidEquiv S.center S.angle (vec2 s0 s1) - S.center) (S.center - x)
+            rw [sub_add_sub_cancel] at htri
+            have h1' : normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - S.center) = 1 / 2 := by
+              rw [show rigidEquiv S.center S.angle (vec2 s0 s1) - S.center =
+                rigidEquiv S.center S.angle (vec2 s0 s1) - rigidEquiv S.center S.angle 0 by
+                congr 1; ext i; fin_cases i <;> simp [rigidEquiv_apply], rigidEquiv_preserves_normSq]
+              unfold normSq2; simp only [Pi.sub_apply, Pi.zero_apply, sub_zero, vec2_zero, vec2_one]
+              have h0sq : s0 ^ 2 = 1 / 4 := by rw [← sq_abs, hs0]; norm_num
+              have h1sq : s1 ^ 2 = 1 / 4 := by rw [← sq_abs, hs1]; norm_num
+              linarith only [h0sq, h1sq]
+            have h2' : normSq2 (S.center - x) < 1 / 2 := by
+              have hsym : normSq2 (S.center - x) = normSq2 (x - S.center) := by unfold normSq2; simp only [Pi.sub_apply]; ring
+              rw [hsym]; exact S.openRegion_subset_ball hxSq
+            have hdist2 : Real.sqrt (normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x)) < 2 := by
+              have hrt : Real.sqrt (1 / 2 : ℝ) < 1 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+              have hlt2 : Real.sqrt (normSq2 (S.center - x)) < Real.sqrt (1 / 2) := Real.sqrt_lt_sqrt (by unfold normSq2; positivity) h2'
+              rw [h1'] at htri; linarith only [htri, hrt, hlt2]
+            have hsq4 : normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x) < 4 := by
+              rw [← Real.sq_sqrt (show 0 ≤ normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x) by unfold normSq2; positivity)]
+              nlinarith only [hdist2, Real.sqrt_nonneg (normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x))]
+            have hc0 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0| < 2 := by
+              have : ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0) ^ 2 < 4 := by
+                unfold normSq2 at hsq4; simp only [Pi.sub_apply] at hsq4; nlinarith only [hsq4, sq_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1)]
+              rw [← sq_abs] at this; nlinarith only [this, abs_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0)]
+            have hc1 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1| < 2 := by
+              have : ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1) ^ 2 < 4 := by
+                unfold normSq2 at hsq4; simp only [Pi.sub_apply] at hsq4; nlinarith only [hsq4, sq_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0)]
+              rw [← sq_abs] at this; nlinarith only [this, abs_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1)]
+            have hm0 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0| ≤ L + 3 := by
+              calc |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0|
+                  ≤ |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0| + |x 0| := by
+                    simpa using abs_add_le ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0) (x 0)
+                _ ≤ L + 3 := by linarith only [hc0, hxS.1]
+            have hm1 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1| ≤ L + 3 := by
+              calc |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1|
+                  ≤ |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1| + |x 1| := by
+                    simpa using abs_add_le ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1) (x 1)
+                _ ≤ L + 3 := by linarith only [hc1, hxS.2]
+            linarith only [max_le hm0 hm1]
+          have hmeet : (T.openRegion ∩ openBall2 (rigidEquiv S.center S.angle (vec2 s0 s1)) (11 / 100)).Nonempty := by
+            refine ⟨x - h, hxhTq, ?_⟩
+            rw [← hce]
+            have htri := sqrt_normSq2_add_le ((x - h) - p_e) (p_e - eCornerPos S e)
+            rw [sub_add_sub_cancel] at htri
+            have h1' : Real.sqrt (normSq2 ((x - h) - p_e)) < 1 / 125 := by
+              calc Real.sqrt (normSq2 ((x - h) - p_e)) < Real.sqrt ((1 / 125 : ℝ) ^ 2) :=
+                    Real.sqrt_lt_sqrt (by unfold normSq2; positivity) hu_xh_dist
+                _ = 1 / 125 := Real.sqrt_sq (by norm_num)
+            have h2' : Real.sqrt (normSq2 (p_e - eCornerPos S e)) < 1 / 10 := by
+              have hsq : normSq2 (p_e - eCornerPos S e) < (1 / 10 : ℝ) ^ 2 := by
+                dsimp only [p_e, eCornerPos]; rw [rigidEquiv_preserves_normSq]
+                unfold normSq2; simp only [Pi.sub_apply, vec2_zero, vec2_one, sub_self, zero_pow (by norm_num : 2 ≠ 0), zero_add]
+                nlinarith only [hu1_gt, he_in.2.2.2]
+              calc Real.sqrt (normSq2 (p_e - eCornerPos S e)) < Real.sqrt ((1 / 10 : ℝ) ^ 2) :=
+                    Real.sqrt_lt_sqrt (by unfold normSq2; positivity) hsq
+                _ = 1 / 10 := Real.sqrt_sq (by norm_num)
+            have hlt : Real.sqrt (normSq2 ((x - h) - eCornerPos S e)) < 11 / 100 := by linarith only [htri, h1', h2']
+            change normSq2 ((x - h) - eCornerPos S e) < (11 / 100 : ℝ) ^ 2
+            rw [← Real.sq_sqrt (show 0 ≤ normSq2 ((x - h) - eCornerPos S e) by unfold normSq2; positivity)]
+            exact sq_lt_sq' (by linarith only [Real.sqrt_nonneg (normSq2 ((x - h) - eCornerPos S e)), hlt]) hlt
+          rw [hce]
+          exact corner_orientation_jump_le_void hL P E hE_disjB hE_disj hE_cov
+            (Finset.mem_union.mp hSAll) (Finset.mem_union.mp hTAll) hs0 hs1 hvB hmeet
+        · -- Corner `-`: `-(1/2) < u 1 < -(2/5)`, `x - h ∈ T.openRegion ∩ openBall2 (eCornerNeg S e) (11/100)`.
+          have hu1_lt : u 1 < -(2 / 5 : ℝ) := by
+            have hnot3 : u 1 ≤ 0 := not_lt.mp h3
+            have := not_le.mp h2; rw [abs_of_nonpos hnot3] at this; linarith only [this]
+          have hcorn_eq : ∃ s0 s1 : ℝ, |s0| = 1 / 2 ∧ |s1| = 1 / 2 ∧
+              eCornerNeg S e = rigidEquiv S.center S.angle (vec2 s0 s1) := by
+            fin_cases e
+            · exact ⟨1 / 2, -(1 / 2), by norm_num, by norm_num, by simp [eCornerNeg, φEdge]⟩
+            · refine ⟨1 / 2, 1 / 2, by norm_num, by norm_num, ?_⟩
+              ext i; fin_cases i <;> simp only [eCornerNeg, φEdge, Nat.cast_one, one_mul,
+                rigidEquiv_apply, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, vec2_zero, vec2_one] <;> ring
+            · refine ⟨-(1 / 2), 1 / 2, by norm_num, by norm_num, ?_⟩
+              ext i; fin_cases i <;> simp only [eCornerNeg, φEdge, Nat.cast_ofNat,
+                show S.angle + 2 * (Real.pi / 2) = S.angle + Real.pi by ring,
+                rigidEquiv_apply, Real.cos_add_pi, Real.sin_add_pi, vec2_zero, vec2_one] <;> ring
+            · refine ⟨-(1 / 2), -(1 / 2), by norm_num, by norm_num, ?_⟩
+              ext i; fin_cases i <;> simp only [eCornerNeg, φEdge, Nat.cast_ofNat,
+                show S.angle + 3 * (Real.pi / 2) = (S.angle + Real.pi) + Real.pi / 2 by ring,
+                rigidEquiv_apply, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, Real.cos_add_pi, Real.sin_add_pi, vec2_zero, vec2_one] <;> ring
+          rcases hcorn_eq with ⟨s0, s1, hs0, hs1, hce⟩
+          have hvB : max |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0|
+              |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1| + 3 / 2 ≤ L + 10 := by
+            have htri := sqrt_normSq2_add_le (rigidEquiv S.center S.angle (vec2 s0 s1) - S.center) (S.center - x)
+            rw [sub_add_sub_cancel] at htri
+            have h1' : normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - S.center) = 1 / 2 := by
+              rw [show rigidEquiv S.center S.angle (vec2 s0 s1) - S.center =
+                rigidEquiv S.center S.angle (vec2 s0 s1) - rigidEquiv S.center S.angle 0 by
+                congr 1; ext i; fin_cases i <;> simp [rigidEquiv_apply], rigidEquiv_preserves_normSq]
+              unfold normSq2; simp only [Pi.sub_apply, Pi.zero_apply, sub_zero, vec2_zero, vec2_one]
+              have h0sq : s0 ^ 2 = 1 / 4 := by rw [← sq_abs, hs0]; norm_num
+              have h1sq : s1 ^ 2 = 1 / 4 := by rw [← sq_abs, hs1]; norm_num
+              linarith only [h0sq, h1sq]
+            have h2' : normSq2 (S.center - x) < 1 / 2 := by
+              have hsym : normSq2 (S.center - x) = normSq2 (x - S.center) := by unfold normSq2; simp only [Pi.sub_apply]; ring
+              rw [hsym]; exact S.openRegion_subset_ball hxSq
+            have hdist2 : Real.sqrt (normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x)) < 2 := by
+              have hrt : Real.sqrt (1 / 2 : ℝ) < 1 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+              have hlt2 : Real.sqrt (normSq2 (S.center - x)) < Real.sqrt (1 / 2) := Real.sqrt_lt_sqrt (by unfold normSq2; positivity) h2'
+              rw [h1'] at htri; linarith only [htri, hrt, hlt2]
+            have hsq4 : normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x) < 4 := by
+              rw [← Real.sq_sqrt (show 0 ≤ normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x) by unfold normSq2; positivity)]
+              nlinarith only [hdist2, Real.sqrt_nonneg (normSq2 (rigidEquiv S.center S.angle (vec2 s0 s1) - x))]
+            have hc0 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0| < 2 := by
+              have : ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0) ^ 2 < 4 := by
+                unfold normSq2 at hsq4; simp only [Pi.sub_apply] at hsq4; nlinarith only [hsq4, sq_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1)]
+              rw [← sq_abs] at this; nlinarith only [this, abs_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0)]
+            have hc1 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1| < 2 := by
+              have : ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1) ^ 2 < 4 := by
+                unfold normSq2 at hsq4; simp only [Pi.sub_apply] at hsq4; nlinarith only [hsq4, sq_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0)]
+              rw [← sq_abs] at this; nlinarith only [this, abs_nonneg ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1)]
+            have hm0 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0| ≤ L + 3 := by
+              calc |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0|
+                  ≤ |(rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0| + |x 0| := by
+                    simpa using abs_add_le ((rigidEquiv S.center S.angle (vec2 s0 s1)) 0 - x 0) (x 0)
+                _ ≤ L + 3 := by linarith only [hc0, hxS.1]
+            have hm1 : |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1| ≤ L + 3 := by
+              calc |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1|
+                  ≤ |(rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1| + |x 1| := by
+                    simpa using abs_add_le ((rigidEquiv S.center S.angle (vec2 s0 s1)) 1 - x 1) (x 1)
+                _ ≤ L + 3 := by linarith only [hc1, hxS.2]
+            linarith only [max_le hm0 hm1]
+          have hmeet : (T.openRegion ∩ openBall2 (rigidEquiv S.center S.angle (vec2 s0 s1)) (11 / 100)).Nonempty := by
+            refine ⟨x - h, hxhTq, ?_⟩
+            rw [← hce]
+            have htri := sqrt_normSq2_add_le ((x - h) - p_e) (p_e - eCornerNeg S e)
+            rw [sub_add_sub_cancel] at htri
+            have h1' : Real.sqrt (normSq2 ((x - h) - p_e)) < 1 / 125 := by
+              calc Real.sqrt (normSq2 ((x - h) - p_e)) < Real.sqrt ((1 / 125 : ℝ) ^ 2) :=
+                    Real.sqrt_lt_sqrt (by unfold normSq2; positivity) hu_xh_dist
+                _ = 1 / 125 := Real.sqrt_sq (by norm_num)
+            have h2' : Real.sqrt (normSq2 (p_e - eCornerNeg S e)) < 1 / 10 := by
+              have hsq : normSq2 (p_e - eCornerNeg S e) < (1 / 10 : ℝ) ^ 2 := by
+                dsimp only [p_e, eCornerNeg]; rw [rigidEquiv_preserves_normSq]
+                unfold normSq2; simp only [Pi.sub_apply, vec2_zero, vec2_one, sub_self, zero_pow (by norm_num : 2 ≠ 0), zero_add]
+                nlinarith only [hu1_lt, he_in.2.2.1]
+              calc Real.sqrt (normSq2 (p_e - eCornerNeg S e)) < Real.sqrt ((1 / 10 : ℝ) ^ 2) :=
+                    Real.sqrt_lt_sqrt (by unfold normSq2; positivity) hsq
+                _ = 1 / 10 := Real.sqrt_sq (by norm_num)
+            have hlt : Real.sqrt (normSq2 ((x - h) - eCornerNeg S e)) < 11 / 100 := by linarith only [htri, h1', h2']
+            change normSq2 ((x - h) - eCornerNeg S e) < (11 / 100 : ℝ) ^ 2
+            rw [← Real.sq_sqrt (show 0 ≤ normSq2 ((x - h) - eCornerNeg S e) by unfold normSq2; positivity)]
+            exact sq_lt_sq' (by linarith only [Real.sqrt_nonneg (normSq2 ((x - h) - eCornerNeg S e)), hlt]) hlt
+          rw [hce]
+          exact corner_orientation_jump_le_void hL P E hE_disjB hE_disj hE_cov
+            (Finset.mem_union.mp hSAll) (Finset.mem_union.mp hTAll) hs0 hs1 hvB hmeet
+      have hw_diff : |w T.angle - w S.angle| ≤ Lw * angleDistC4 S.angle T.angle := by
+        rw [abs_sub_comm]; exact hw.hLip S.angle T.angle
+      have hsingle_S : pairB S x ≤ ∑ S' ∈ AllNear, S'.openRegion.indicator (pairB S') x := by
+        have hmem : pairB S x = S.openRegion.indicator (pairB S) x := (Set.indicator_of_mem hxSq _).symm
+        rw [hmem]
+        exact Finset.single_le_sum (f := fun S' => S'.openRegion.indicator (pairB S') x)
+          (fun S' _ => Set.indicator_nonneg (fun _ _ => hpairB_nn S' _) _) hSNear
+      dsimp only [RHS]
+      have hstep := mul_le_mul_of_nonneg_left (hang_le.trans hsingle_S) hw.hL_nn
+      linarith only [hw_diff, hstep, hvoid_nn]
+    -- Integrate `hae_dom` over `Sbox`:
+    have hmon := integral_mono_ae hDiff_int hRHS_int hae_dom
+    have hV1_le : ∫ x in Sbox, P.void.indicator (fun _ => (1 : ℝ)) x ≤ wastedArea P := by
+      rw [setIntegral_indicator P.void_measurableSet, setIntegral_const, smul_eq_mul, mul_one, Measure.real]
+      have hle : volume (Sbox ∩ P.void) ≤ volume P.void := measure_mono Set.inter_subset_right
+      calc (volume (Sbox ∩ P.void)).toReal ≤ (volume P.void).toReal := ENNReal.toReal_mono hV_fin hle
+        _ = wastedArea P := by rw [(P.volume_void_eq_wastedArea hL.le).2, ENNReal.toReal_ofReal (wastedArea_nonneg P)]
+    have hV2_le : ∫ x in Sbox, P.void.indicator (fun _ => (1 : ℝ)) (x - h) ≤ wastedArea P := by
+      have hm : MeasurableSet ((fun x => x - h) ⁻¹' P.void) :=
+        P.void_measurableSet.preimage (measurable_id.sub measurable_const)
+      have heq : (fun x => P.void.indicator (fun _ => (1 : ℝ)) (x - h)) =
+          ((fun x => x - h) ⁻¹' P.void).indicator (fun _ => (1 : ℝ)) := by funext x; by_cases hx : x - h ∈ P.void <;> simp [hx]
+      rw [heq, setIntegral_indicator hm, setIntegral_const, smul_eq_mul, mul_one, Measure.real]
+      have hvol_eq : volume ((fun x => x - h) ⁻¹' P.void) = volume P.void := by
+        have h1 : (fun x : Fin 2 → ℝ => x - h) = fun x => x + (-h) := funext fun x => sub_eq_add_neg x h
+        rw [h1, measure_preimage_add_right volume (-h)]
+      have hfin' : volume ((fun x => x - h) ⁻¹' P.void) ≠ ⊤ := by rwa [hvol_eq]
+      calc (volume (Sbox ∩ (fun x => x - h) ⁻¹' P.void)).toReal
+          ≤ (volume ((fun x => x - h) ⁻¹' P.void)).toReal := ENNReal.toReal_mono hfin' (measure_mono Set.inter_subset_right)
+        _ = wastedArea P := by rw [hvol_eq, (P.volume_void_eq_wastedArea hL.le).2, ENNReal.toReal_ofReal (wastedArea_nonneg P)]
+    have hS_le : ∫ x in Sbox, ∑ S ∈ AllNear, S.openRegion.indicator (pairB S) x ≤
+        ∑ S ∈ AllNear, ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e := by
+      have hi_all : ∀ S ∈ AllNear, IntegrableOn (S.openRegion.indicator (pairB S)) Sbox volume := fun S hS =>
+        ((hpairB_int S hS).1.integrable_indicator S.openRegion_measurableSet).integrableOn
+      rw [integral_finset_sum_real AllNear hi_all]
+      refine Finset.sum_le_sum fun S hS => ?_
+      calc ∫ x in Sbox, S.openRegion.indicator (pairB S) x
+          ≤ ∫ x : Fin 2 → ℝ, S.openRegion.indicator (pairB S) x :=
+            setIntegral_le_integral ((hpairB_int S hS).1.integrable_indicator S.openRegion_measurableSet)
+              (Eventually.of_forall fun _ => Set.indicator_nonneg (fun _ _ => hpairB_nn S _) _)
+        _ = ∫ x in S.openRegion, pairB S x := integral_indicator S.openRegion_measurableSet
+        _ ≤ ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e := (hpairB_int S hS).2
+    have hRHS_split : ∫ x in Sbox, RHS x =
+        Mw * ((∫ x in Sbox, P.void.indicator (fun _ => (1 : ℝ)) x) +
+              (∫ x in Sbox, P.void.indicator (fun _ => (1 : ℝ)) (x - h))) +
+        Lw * ∫ x in Sbox, ∑ S ∈ AllNear, S.openRegion.indicator (pairB S) x := by
+      have hi1 : IntegrableOn (P.void.indicator (fun _ => (1 : ℝ))) Sbox volume :=
+        (integrableOn_const (hs := hSbox_fin)).indicator P.void_measurableSet
+      have hi2 : IntegrableOn (fun x => P.void.indicator (fun _ => (1 : ℝ)) (x - h)) Sbox volume := by
+        have hm : MeasurableSet ((fun x => x - h) ⁻¹' P.void) :=
+          P.void_measurableSet.preimage (measurable_id.sub measurable_const)
+        have heq : (fun x => P.void.indicator (fun _ => (1 : ℝ)) (x - h)) =
+            ((fun x => x - h) ⁻¹' P.void).indicator (fun _ => (1 : ℝ)) := by funext x; by_cases hx : x - h ∈ P.void <;> simp [hx]
+        rw [heq]; exact (integrableOn_const (hs := hSbox_fin)).indicator hm
+      have hi12 : IntegrableOn (fun x => P.void.indicator (fun _ => (1 : ℝ)) x + P.void.indicator (fun _ => (1 : ℝ)) (x - h)) Sbox volume :=
+        hi1.add hi2
+      have hi3 : IntegrableOn (fun x => ∑ S ∈ AllNear, S.openRegion.indicator (pairB S) x) Sbox volume :=
+        integrable_finset_sum_real AllNear fun S hS =>
+          ((hpairB_int S hS).1.integrable_indicator S.openRegion_measurableSet).integrableOn
+      dsimp only [RHS]
+      rw [integral_add (hi12.const_mul Mw) (hi3.const_mul Lw), integral_const_mul, integral_const_mul, integral_add hi1 hi2]
+    rw [hRHS_split] at hmon
+    nlinarith only [hmon, hV1_le, hV2_le, hS_le, hMw, hw.hL_nn]
+  -- Step 4: Integrate `hshift_bd` against `|mol2D_d1 (1/125) a h|` over `h`!
+  have hint_lhs_h : Integrable (fun h => |mol2D_d1 (1 / 125) a h| * ∫ x in Sbox, |tileField P w (x - h) - tileField P w x|) volume := by
+    have h1 := hF_prod.integral_prod_right
+    have heq : (fun h => ∫ x, Sbox.indicator (fun x => |mol2D_d1 (1 / 125) a h| * |tileField P w (x - h) - tileField P w x|) x) =
+        fun h => |mol2D_d1 (1 / 125) a h| * ∫ x in Sbox, |tileField P w (x - h) - tileField P w x| := by
+      funext h; rw [← integral_const_mul, ← integral_indicator hSbox_meas]
+    rwa [heq] at h1
+  have hint_rhs_h : Integrable (fun h => |mol2D_d1 (1 / 125) a h| *
+      (2 * Mw * wastedArea P + Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e)) volume := by
+    have h1 : Integrable (fun h => |mol2D_d1 (1 / 125) a h| * (2 * Mw * wastedArea P)) volume :=
+      hp1.2.2.2.1.abs.mul_const _
+    have h2 : Integrable (fun h => Lw * ∑ S ∈ AllNear, ∑ e : Fin 4,
+        (max 0 (dot2 h (inNorm S e)) * |mol2D_d1 (1 / 125) a h|) * weightE S e) volume :=
+      (integrable_finset_sum_real AllNear fun S _ => integrable_finset_sum_real Finset.univ fun e _ =>
+        ((integral_pos_dot_mul_abs_mol2D_d1_le (by norm_num : (0 : ℝ) < 1 / 125) a (inNorm S e) (hinNorm_unit S e)).1).mul_const _).const_mul Lw
+    have heq : (fun h => |mol2D_d1 (1 / 125) a h| *
+        (2 * Mw * wastedArea P + Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e)) =
+        fun h => |mol2D_d1 (1 / 125) a h| * (2 * Mw * wastedArea P) +
+          Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, (max 0 (dot2 h (inNorm S e)) * |mol2D_d1 (1 / 125) a h|) * weightE S e := by
+      funext h; rw [mul_add]; congr 1
+      rw [← mul_assoc, mul_comm |mol2D_d1 (1 / 125) a h| Lw, mul_assoc, Finset.mul_sum]
+      congr 1; refine Finset.sum_congr rfl fun S _ => ?_; rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun e _ => by ring
+    rw [heq]; exact h1.add h2
+  have hstep_h : ∫ h, |mol2D_d1 (1 / 125) a h| * ∫ x in Sbox, |tileField P w (x - h) - tileField P w x| ≤
+      ∫ h, |mol2D_d1 (1 / 125) a h| *
+        (2 * Mw * wastedArea P + Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e) := by
+    refine integral_mono hint_lhs_h hint_rhs_h fun h => ?_
+    by_cases hh : normSq2 h < (1 / 125 : ℝ) ^ 2
+    · exact mul_le_mul_of_nonneg_left (hshift_bd h hh) (abs_nonneg _)
+    · push Not at hh
+      have h0 : mol2D_d1 (1 / 125) a h = 0 := hp1.2.1 h hh
+      rw [h0, abs_zero, zero_mul, zero_mul]
+  have hmol_L1 : ∫ h, |mol2D_d1 (1 / 125) a h| ≤ K1_mol2D * 125 := by
+    have h := hp1.2.2.2.2; linarith only [h, show K1_mol2D / (1 / 125 : ℝ) = K1_mol2D * 125 by ring]
+  have heval_h : ∫ h, |mol2D_d1 (1 / 125) a h| *
+      (2 * Mw * wastedArea P + Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e) ≤
+      2 * K1_mol2D * 125 * Mw * wastedArea P + Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, (1 / 2 : ℝ) * weightE S e := by
+    have heq : (fun h => |mol2D_d1 (1 / 125) a h| *
+        (2 * Mw * wastedArea P + Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, max 0 (dot2 h (inNorm S e)) * weightE S e)) =
+        fun h => |mol2D_d1 (1 / 125) a h| * (2 * Mw * wastedArea P) +
+          Lw * ∑ S ∈ AllNear, ∑ e : Fin 4, (max 0 (dot2 h (inNorm S e)) * |mol2D_d1 (1 / 125) a h|) * weightE S e := by
+      funext h; rw [mul_add]; congr 1
+      rw [← mul_assoc, mul_comm |mol2D_d1 (1 / 125) a h| Lw, mul_assoc, Finset.mul_sum]
+      congr 1; refine Finset.sum_congr rfl fun S _ => ?_; rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun e _ => by ring
+    have h1 : Integrable (fun h => |mol2D_d1 (1 / 125) a h| * (2 * Mw * wastedArea P)) volume :=
+      hp1.2.2.2.1.abs.mul_const _
+    have h2 : Integrable (fun h => ∑ S ∈ AllNear, ∑ e : Fin 4,
+        (max 0 (dot2 h (inNorm S e)) * |mol2D_d1 (1 / 125) a h|) * weightE S e) volume :=
+      integrable_finset_sum_real AllNear fun S _ => integrable_finset_sum_real Finset.univ fun e _ =>
+        ((integral_pos_dot_mul_abs_mol2D_d1_le (by norm_num : (0 : ℝ) < 1 / 125) a (inNorm S e) (hinNorm_unit S e)).1).mul_const _
+    rw [heq, integral_add h1 (h2.const_mul Lw), integral_mul_const, integral_const_mul,
+      integral_finset_sum_real AllNear fun S _ => integrable_finset_sum_real Finset.univ fun e _ =>
+        ((integral_pos_dot_mul_abs_mol2D_d1_le (by norm_num : (0 : ℝ) < 1 / 125) a (inNorm S e) (hinNorm_unit S e)).1).mul_const _]
+    have hA : (∫ h, |mol2D_d1 (1 / 125) a h|) * (2 * Mw * wastedArea P) ≤ 2 * K1_mol2D * 125 * Mw * wastedArea P := by
+      have hnn : 0 ≤ 2 * Mw * wastedArea P := mul_nonneg (by positivity) (wastedArea_nonneg P)
+      nlinarith only [hmol_L1, hnn]
+    have hB : ∑ S ∈ AllNear, ∫ h, ∑ e : Fin 4, (max 0 (dot2 h (inNorm S e)) * |mol2D_d1 (1 / 125) a h|) * weightE S e ≤
+        ∑ S ∈ AllNear, ∑ e : Fin 4, (1 / 2 : ℝ) * weightE S e := by
+      refine Finset.sum_le_sum fun S _ => ?_
+      rw [integral_finset_sum_real Finset.univ fun e _ =>
+        ((integral_pos_dot_mul_abs_mol2D_d1_le (by norm_num : (0 : ℝ) < 1 / 125) a (inNorm S e) (hinNorm_unit S e)).1).mul_const _]
+      refine Finset.sum_le_sum fun e _ => ?_
+      rw [integral_mul_const]
+      have hw_nn : 0 ≤ weightE S e := by dsimp only [weightE, cBand1, cBand2]; have := C_loc_pos; positivity
+      exact mul_le_mul_of_nonneg_right
+        (integral_pos_dot_mul_abs_mol2D_d1_le (by norm_num : (0 : ℝ) < 1 / 125) a (inNorm S e) (hinNorm_unit S e)).2 hw_nn
+    nlinarith only [hA, hB, hw.hL_nn]
+  -- Step 5: Sum `∑ S ∈ AllNear, ∑ e : Fin 4, (1/2) * weightE S e ≤ C_pair * wastedArea P` via our overlap bounds!
+  have hpair_sum : ∑ S ∈ AllNear, ∑ e : Fin 4, (1 / 2 : ℝ) * weightE S e ≤ C_pair * wastedArea P := by
+    have hsub : AllNear ⊆ All := Finset.filter_subset _ _
+    have hle_All : ∑ S ∈ AllNear, ∑ e : Fin 4, (1 / 2 : ℝ) * weightE S e ≤
+        ∑ S ∈ All, ∑ e : Fin 4, (1 / 2 : ℝ) * weightE S e :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub fun S _ _ => Finset.sum_nonneg fun e _ => by
+        dsimp only [weightE, cBand1, cBand2]; have := C_loc_pos; positivity
+    have hS_split : ∀ S ∈ All, ∑ e : Fin 4, (1 / 2 : ℝ) * weightE S e =
+        2 * cBand1 * (volume (P.void ∩ openBall2 S.center (1074 / 1000))).toReal +
+        2 * cBand2 * (volume (P.void ∩ openBall2 S.center (861 / 1000))).toReal +
+        (1 / 10 : ℝ) * C_loc * ∑ c : Fin 4, (volume (P.void ∩ openBall2 (cornerPt S c) (3 / 2))).toReal := fun S _ => by
+      have he0 : eCornerPos S 0 = cornerPt S 0 ∧ eCornerNeg S 0 = cornerPt S 1 := by
+        constructor <;> ext i <;> fin_cases i <;> simp [eCornerPos, eCornerNeg, cornerPt, cornerSign, φEdge]
+      have he1 : eCornerPos S 1 = cornerPt S 2 ∧ eCornerNeg S 1 = cornerPt S 0 := by
+        constructor <;> ext i <;> fin_cases i <;>
+          simp only [eCornerPos, eCornerNeg, cornerPt, cornerSign, φEdge, show ((1 : Fin 4) : ℕ) = 1 from rfl,
+            Nat.cast_one, one_mul, rigidEquiv_apply, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, vec2_zero, vec2_one] <;> ring
+      have he2 : eCornerPos S 2 = cornerPt S 3 ∧ eCornerNeg S 2 = cornerPt S 2 := by
+        constructor <;> ext i <;> fin_cases i <;>
+          simp only [eCornerPos, eCornerNeg, cornerPt, cornerSign, φEdge, show ((2 : Fin 4) : ℕ) = 2 from rfl,
+            Nat.cast_ofNat, show S.angle + 2 * (Real.pi / 2) = S.angle + Real.pi by ring,
+            rigidEquiv_apply, Real.cos_add_pi, Real.sin_add_pi, vec2_zero, vec2_one] <;> ring
+      have he3 : eCornerPos S 3 = cornerPt S 1 ∧ eCornerNeg S 3 = cornerPt S 3 := by
+        constructor <;> ext i <;> fin_cases i <;>
+          simp only [eCornerPos, eCornerNeg, cornerPt, cornerSign, φEdge, show ((3 : Fin 4) : ℕ) = 3 from rfl, Nat.cast_ofNat,
+            show S.angle + 3 * (Real.pi / 2) = (S.angle + Real.pi) + Real.pi / 2 by ring,
+            rigidEquiv_apply, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, Real.cos_add_pi, Real.sin_add_pi, vec2_zero, vec2_one] <;> ring
+      rw [Fin.sum_univ_four, Fin.sum_univ_four]
+      dsimp only [weightE]; rw [he0.1, he0.2, he1.1, he1.2, he2.1, he2.2, he3.1, he3.2]; ring
+    have hov1 := sum_void_ball_center_le hL (R := 1074 / 1000) (by norm_num) P E hE_disjB hE_disj 9
+      (by have hpi := Real.pi_lt_d4; nlinarith only [hpi])
+    have hov2 := sum_void_ball_center_le hL (R := 861 / 1000) (by norm_num) P E hE_disjB hE_disj 7
+      (by have hpi := Real.pi_lt_d4; nlinarith only [hpi])
+    have hovC := sum_void_ball_corners_le hL P E hE_disjB hE_disj
+    rw [Finset.sum_congr rfl hS_split, Finset.sum_add_distrib, Finset.sum_add_distrib,
+      ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum] at hle_All
+    have hD := wastedArea_nonneg P
+    dsimp only [cBand1, cBand2] at hle_All; unfold C_loc at hle_All; unfold C_pair
+    simp only [Nat.cast_ofNat] at hov1 hov2
+    nlinarith only [hle_All, hov1, hov2, hovC, hD]
+  have hfinal := hfub.trans (hstep_h.trans heval_h)
+  nlinarith only [hfinal, hpair_sum, hw.hL_nn]
+
 /-- **2D Tilt-Gradient Bound (`tilt_gradient_bound`)**: for every `L > 0`, every packing
 `P : Packing L`, every `C_4`-invariant Lipschitz weight `w` with `w 0 = 0`, and every axis `a`,
 `∫ x, |smoothTileField_d1 P w a x| ≤ C_con * Lw * wastedArea P`. -/
@@ -308,433 +1810,11 @@ theorem tilt_gradient_bound {L : ℝ} (hL : 0 < L) (P : Packing L) (w : ℝ → 
     (∀ x, HasDerivAt (fun s : ℝ => smoothTileField P w (x + s • stdBasis2 a)) (smoothTileField_d1 P w a x) (0 : ℝ)) ∧
     Integrable (smoothTileField_d1 P w a) volume ∧
     ∫ x : Fin 2 → ℝ, |smoothTileField_d1 P w a x| ≤ C_con * Lw * wastedArea P := by
-  classical
-  have hreg := smoothTileField_regularity P w
-  have hp1 := mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 20) a
-  have hK := isCompact_univ_pi fun _ : Fin 2 => isCompact_Icc (a := -(L + 1)) (b := L + 1)
-  have hd_int : Integrable (smoothTileField_d1 P w a) volume :=
-    (hreg.2.1 a).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact hK fun x hx => by
-      by_contra hnot; apply hx; apply hreg.2.2.2.2 a x
-      intro hm; apply hnot; intro i _; exact abs_le.mp (by fin_cases i; exact hm.1; exact hm.2))
-  refine ⟨hreg.2.2.1 a, hd_int, ?_⟩
-  -- Pinwheel exterior completion covering `symBox (L + 10)`
-  rcases exteriorCompletion hL (by linarith : 0 ≤ L + 10) with ⟨E, hE_ang, hE_disjB, hE_disj, hE_cov⟩
-  -- Pointwise averaging bound on `x ∈ symBox (L + 1)`
-  let B0 : Set (Fin 2 → ℝ) := openBall2 0 (1 / 20)
-  have hB0_meas : MeasurableSet B0 :=
-    (isOpen_lt ((((continuous_apply 0).sub continuous_const).pow 2).add
-      (((continuous_apply 1).sub continuous_const).pow 2)) continuous_const).measurableSet
-  have hB0_vol_pos : 0 < (volume B0).toReal := by
-    have hsub : Set.pi Set.univ (fun _ : Fin 2 => Set.Ioo (-(1 / 40 : ℝ)) (1 / 40)) ⊆ B0 := by
-      intro u hu; change (u 0 - 0) ^ 2 + (u 1 - 0) ^ 2 < (1 / 20 : ℝ) ^ 2
-      have h0 := hu 0 (Set.mem_univ 0); have h1 := hu 1 (Set.mem_univ 1)
-      simp only [Set.mem_Ioo] at h0 h1; nlinarith only [h0.1, h0.2, h1.1, h1.2]
-    have h1 : ENNReal.ofReal ((1 / 20 : ℝ) ^ 2) ≤ volume B0 := by
-      calc ENNReal.ofReal ((1 / 20 : ℝ) ^ 2)
-          = volume (Set.pi Set.univ fun _ : Fin 2 => Set.Ioo (-(1 / 40 : ℝ)) (1 / 40)) := by
-            rw [MeasureTheory.volume_pi_pi, Fin.prod_univ_two, Real.volume_Ioo, ← ENNReal.ofReal_mul (by norm_num)]
-            congr 1; norm_num
-        _ ≤ volume B0 := measure_mono hsub
-    have hfin : volume B0 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (volume_openBall2_le 0 (by norm_num))
-    have hle := ENNReal.toReal_mono hfin h1
-    rw [ENNReal.toReal_ofReal (by norm_num)] at hle; linarith only [hle]
-  have hB0_fin : volume B0 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (volume_openBall2_le 0 (by norm_num))
-  let vB0 : ℝ := (volume B0).toReal
-  let K : (Fin 2 → ℝ) → ℝ := fun u => |mol2D_d1 (1 / 20) a u|
-  have hK_int : Integrable K volume := hp1.2.2.2.1.abs
-  have hK_L1 : ∫ u, K u ≤ 20 * K1_mol2D := by
-    have h := hp1.2.2.2.2; dsimp only [K]
-    linarith only [h, show K1_mol2D / (1 / 20 : ℝ) = 20 * K1_mol2D by ring]
-  have hK_L1_nn : 0 ≤ ∫ u, K u := integral_nonneg fun _ => abs_nonneg _
-  -- Null boundary set `N := ⋃ q ∈ P.squares ∪ E, q.closedRegion \ q.openRegion`
-  let N : Set (Fin 2 → ℝ) := ⋃ q ∈ P.squares ∪ E, q.closedRegion \ q.openRegion
-  have hN_null : volume N = 0 := by
-    refine le_antisymm ?_ bot_le
-    calc volume N ≤ ∑ q ∈ P.squares ∪ E, volume (q.closedRegion \ q.openRegion) := measure_biUnion_finset_le _ _
-      _ = ∑ _q ∈ P.squares ∪ E, (0 : ℝ≥0∞) := Finset.sum_congr rfl fun q _ => q.volume_boundary_zero
-      _ = 0 := by simp
-  -- Pairwise bound for `x ∈ symBox (L + 1)` and `y, z ∈ openBall2 x (1/20) \ N`
-  have hdiff_bd : ∀ x ∈ symBox (L + 1), ∀ y ∈ openBall2 x (1 / 20), ∀ z ∈ openBall2 x (1 / 20),
-      y ∉ N → z ∉ N →
-      |tileField P w y - tileField P w z| ≤
-        Lw * (Real.pi / 4) * (P.void.indicator (fun _ => (1 : ℝ)) y + P.void.indicator (fun _ => (1 : ℝ)) z) +
-        Lw * C_loc * (volume (P.void ∩ openBall2 x 2)).toReal := by
-    intro x hx y hy z hz hyN hzN
-    have htf_abs : ∀ u, |tileField P w u| ≤ Lw * (Real.pi / 4) := fun u => by
-      by_cases hex : ∃ q ∈ P.squares, u ∈ q.openRegion
-      · rcases hex with ⟨q, hqP, huq⟩
-        have hval : tileField P w u = w q.angle := by
-          unfold tileField
-          rw [Finset.sum_eq_single q
-            (fun q' hq' hne => Set.indicator_of_notMem (fun h => Set.disjoint_left.mp (P.pairwiseDisjoint hq' hqP hne) h huq) _)
-            (fun h => absurd hqP h), Set.indicator_of_mem huq]
-        rw [hval]; exact hw.abs_le q.angle
-      · push Not at hex
-        have hval : tileField P w u = 0 := Finset.sum_eq_zero fun q hq => Set.indicator_of_notMem (hex q hq) _
-        rw [hval, abs_zero]; exact mul_nonneg hw.hL_nn (by positivity)
-    have hC_nn : 0 ≤ Lw * C_loc * (volume (P.void ∩ openBall2 x 2)).toReal :=
-      mul_nonneg (mul_nonneg hw.hL_nn C_loc_pos.le) ENNReal.toReal_nonneg
-    by_cases hyV : y ∈ P.void
-    · have htf_y : tileField P w y = 0 := Finset.sum_eq_zero fun q hq =>
-        Set.indicator_of_notMem (fun h => hyV.2 (Set.mem_biUnion hq h)) _
-      rw [htf_y, zero_sub, abs_neg, Set.indicator_of_mem hyV]
-      have hz_nn : 0 ≤ P.void.indicator (fun _ => (1 : ℝ)) z := Set.indicator_nonneg (fun _ _ => zero_le_one) z
-      have hterm : 0 ≤ Lw * (Real.pi / 4) * P.void.indicator (fun _ => (1 : ℝ)) z :=
-        mul_nonneg (mul_nonneg hw.hL_nn (by positivity)) hz_nn
-      have h1 := htf_abs z
-      linarith only [h1, hterm, hC_nn]
-    · by_cases hzV : z ∈ P.void
-      · have htf_z : tileField P w z = 0 := Finset.sum_eq_zero fun q hq =>
-          Set.indicator_of_notMem (fun h => hzV.2 (Set.mem_biUnion hq h)) _
-        rw [htf_z, sub_zero, Set.indicator_of_mem hzV]
-        have hy_nn : 0 ≤ P.void.indicator (fun _ => (1 : ℝ)) y := Set.indicator_nonneg (fun _ _ => zero_le_one) y
-        have hterm : 0 ≤ Lw * (Real.pi / 4) * P.void.indicator (fun _ => (1 : ℝ)) y :=
-          mul_nonneg (mul_nonneg hw.hL_nn (by positivity)) hy_nn
-        have h1 := htf_abs y
-        linarith only [h1, hterm, hC_nn]
-      · -- Both `y, z ∉ P.void` and `y, z ∉ N` ⇒ each lies in `q.openRegion` for some `q ∈ P.squares ∪ E`!
-        have hfind : ∀ u ∈ openBall2 x (1 / 20), u ∉ P.void → u ∉ N →
-            ∃ q, (q ∈ P.squares ∨ q ∈ E) ∧ u ∈ q.openRegion ∧ tileField P w u = w q.angle := by
-          intro u hu huV huN
-          by_cases hbox : u ∈ box0L L
-          · have hex : ∃ q ∈ P.squares, u ∈ q.openRegion := by
-              by_contra hno; push Not at hno
-              exact huV ⟨hbox, fun hU => by rcases Set.mem_iUnion₂.mp hU with ⟨q, hq, huq⟩; exact hno q hq huq⟩
-            rcases hex with ⟨q, hq, huq⟩
-            refine ⟨q, Or.inl hq, huq, ?_⟩
-            unfold tileField
-            rw [Finset.sum_eq_single q
-              (fun q' hq' hne => Set.indicator_of_notMem (fun h => Set.disjoint_left.mp (P.pairwiseDisjoint hq' hq hne) h huq) _)
-              (fun h => absurd hq h), Set.indicator_of_mem huq]
-          · have husym : u ∈ symBox (L + 10) := by
-              have hsq : normSq2 (u - x) < (1 / 20 : ℝ) ^ 2 := hu
-              unfold normSq2 at hsq; simp only [Pi.sub_apply] at hsq
-              have h0 : |u 0 - x 0| < 1 / 20 := by
-                have : (u 0 - x 0) ^ 2 < (1 / 20 : ℝ) ^ 2 := by nlinarith only [hsq, sq_nonneg (u 1 - x 1)]
-                rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (u 0 - x 0)]
-              have h1 : |u 1 - x 1| < 1 / 20 := by
-                have : (u 1 - x 1) ^ 2 < (1 / 20 : ℝ) ^ 2 := by nlinarith only [hsq, sq_nonneg (u 0 - x 0)]
-                rw [← sq_abs] at this; nlinarith only [this, abs_nonneg (u 1 - x 1)]
-              have ht0 : |u 0| ≤ |u 0 - x 0| + |x 0| := by simpa using abs_add_le (u 0 - x 0) (x 0)
-              have ht1 : |u 1| ≤ |u 1 - x 1| + |x 1| := by simpa using abs_add_le (u 1 - x 1) (x 1)
-              exact ⟨by linarith only [ht0, h0, hx.1], by linarith only [ht1, h1, hx.2]⟩
-            rcases hE_cov u husym hbox with ⟨q, hqE, hucl⟩
-            have huq : u ∈ q.openRegion := by
-              by_contra hnot; exact huN (Set.mem_biUnion (Finset.mem_union_right P.squares hqE) ⟨hucl, hnot⟩)
-            refine ⟨q, Or.inr hqE, huq, ?_⟩
-            rw [hE_ang q hqE, hw.hZero]
-            exact Finset.sum_eq_zero fun q' hq' => Set.indicator_of_notMem
-              (fun h => Set.disjoint_left.mp (hE_disjB q hqE) huq (P.inBox q' hq' u h)) _
-        rcases hfind y hy hyV hyN with ⟨q1, hq1, hy1, hval1⟩
-        rcases hfind z hz hzV hzN with ⟨q2, hq2, hz2, hval2⟩
-        rw [hval1, hval2, Set.indicator_of_notMem hyV, Set.indicator_of_notMem hzV, add_zero, mul_zero, zero_add]
-        have hxB : max |x 0| |x 1| + 2 ≤ L + 10 := by linarith only [max_le hx.1 hx.2]
-        have hloc := local_orientation_jump_le_void hL P E hE_disjB hE_disj hE_cov hxB hq1 hq2 ⟨y, hy1, hy⟩ ⟨z, hz2, hz⟩
-        exact ((hw.hLip q1.angle q2.angle).trans (mul_le_mul_of_nonneg_left hloc hw.hL_nn)).trans_eq (by ring)
-  -- Pointwise integral upper bound for all `x : Fin 2 → ℝ`
-  let f1 : (Fin 2 → ℝ) → ℝ := fun x => Lw * (Real.pi / 4) * ∫ y, K (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y
-  let f2 : (Fin 2 → ℝ) → ℝ := fun x =>
-    Lw * (Real.pi / 4) * (20 * K1_mol2D / vB0) * ∫ z in openBall2 x (1 / 20), P.void.indicator (fun _ => (1 : ℝ)) z
-  let f3 : (Fin 2 → ℝ) → ℝ := fun x =>
-    Lw * C_loc * (20 * K1_mol2D) * ∫ y in openBall2 x 2, P.void.indicator (fun _ => (1 : ℝ)) y
-  have hpt_bd : ∀ x : Fin 2 → ℝ, |smoothTileField_d1 P w a x| ≤ f1 x + f2 x + f3 x := by
-    intro x
-    by_cases hx : x ∈ symBox (L + 1)
-    · have hzero_int : ∀ z : Fin 2 → ℝ,
-          smoothTileField_d1 P w a x =
-            ∫ y in openBall2 x (1 / 20), mol2D_d1 (1 / 20) a (x - y) * (tileField P w y - tileField P w z) := by
-        intro z
-        rw [smoothTileField_d1_eq_conv]; unfold conv2D
-        have h1 : ∫ y, mol2D_d1 (1 / 20) a (x - y) * tileField P w z = 0 := by
-          rw [integral_mul_const, integral_sub_left_eq_self (mol2D_d1 (1 / 20) a) volume x,
-            integral_mol2D_d1_zero (by norm_num), zero_mul]
-        have hint_tf : Integrable (fun y => mol2D_d1 (1 / 20) a (x - y) * tileField P w y) volume := by
-          have hcomp : (fun y => mol2D_d1 (1 / 20) a (x - y) * tileField P w y) =
-              fun y => ∑ q ∈ P.squares, q.openRegion.indicator (fun u => w q.angle * mol2D_d1 (1 / 20) a (x - u)) y := by
-            funext y; unfold tileField; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun q _ => ?_
-            by_cases hy : y ∈ q.openRegion <;> simp [hy, mul_comm]
-          rw [hcomp]; refine integrable_finset_sum_real P.squares fun q _ => ?_
-          rw [integrable_indicator_iff q.openRegion_measurableSet]
-          exact ((continuous_const.mul (hp1.1.comp (continuous_const.sub continuous_id))).continuousOn.integrableOn_compact
-            q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-        have hint_c : Integrable (fun y => mol2D_d1 (1 / 20) a (x - y) * tileField P w z) volume :=
-          (hp1.2.2.2.1.comp_sub_left x).mul_const _
-        have hsub : ∫ y, mol2D_d1 (1 / 20) a (x - y) * (tileField P w y - tileField P w z) =
-            ∫ y, mol2D_d1 (1 / 20) a (x - y) * tileField P w y := by
-          simp_rw [mul_sub]; rw [integral_sub hint_tf hint_c, h1, sub_zero]
-        rw [← hsub, ← integral_indicator (openBall2_measurableSet x (1 / 20))]
-        refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-        by_cases hy : y ∈ openBall2 x (1 / 20)
-        · rw [Set.indicator_of_mem hy]
-        · rw [Set.indicator_of_notMem hy]
-          have hge : (1 / 20 : ℝ) ^ 2 ≤ (x - y) 0 ^ 2 + (x - y) 1 ^ 2 := by
-            unfold openBall2 normSq2 at hy; simp only [Set.mem_ofPred_eq, not_lt, Pi.sub_apply] at hy
-            simp only [Pi.sub_apply]
-            linarith only [hy, show (y 0 - x 0) ^ 2 + (y 1 - x 1) ^ 2 = (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 by ring]
-          dsimp only; rw [hp1.2.1 (x - y) hge, zero_mul]
-      have hBx_vol : (volume (openBall2 x (1 / 20))).toReal = vB0 := by
-        have heq : openBall2 x (1 / 20) = (fun u => -x + u) ⁻¹' B0 := by
-          ext u; change normSq2 (u - x) < (1 / 20 : ℝ) ^ 2 ↔ normSq2 (-x + u - 0) < (1 / 20 : ℝ) ^ 2
-          rw [sub_zero, neg_add_eq_sub]
-        rw [heq, measure_preimage_add volume (-x)]
-      have hBx_meas : MeasurableSet (openBall2 x (1 / 20)) := openBall2_measurableSet x (1 / 20)
-      have hBx_fin : volume (openBall2 x (1 / 20)) ≠ ⊤ :=
-        ne_top_of_le_ne_top ENNReal.ofReal_ne_top (volume_openBall2_le x (by norm_num))
-      -- Bound for a.e. `z ∈ openBall2 x (1/20)` (i.e. `z ∉ N`), then average over `z`!
-      have h_for_z : ∀ z ∈ openBall2 x (1 / 20), z ∉ N →
-          |smoothTileField_d1 P w a x| ≤
-            f1 x + Lw * (Real.pi / 4) * (20 * K1_mol2D) * P.void.indicator (fun _ => (1 : ℝ)) z + f3 x := by
-        intro z hz hzN
-        rw [hzero_int z]
-        have h1 : |∫ y in openBall2 x (1 / 20), mol2D_d1 (1 / 20) a (x - y) * (tileField P w y - tileField P w z)| ≤
-            ∫ y in openBall2 x (1 / 20), K (x - y) * |tileField P w y - tileField P w z| := by
-          calc |∫ y in openBall2 x (1 / 20), mol2D_d1 (1 / 20) a (x - y) * (tileField P w y - tileField P w z)|
-              ≤ ∫ y in openBall2 x (1 / 20), |mol2D_d1 (1 / 20) a (x - y) * (tileField P w y - tileField P w z)| :=
-                abs_integral_le_integral_abs
-            _ = _ := by simp_rw [abs_mul]; rfl
-        have h_ae : ∀ᵐ y ∂(volume.restrict (openBall2 x (1 / 20))), y ∈ openBall2 x (1 / 20) ∧ y ∉ N := by
-          refine (ae_restrict_mem hBx_meas).and ?_
-          rw [ae_restrict_iff' hBx_meas]
-          have h0 : ∀ᵐ y ∂volume, y ∉ N := by rw [ae_iff]; simpa using hN_null
-          filter_upwards [h0] with y hy _; exact hy
-        have hint_lhs : IntegrableOn (fun y => K (x - y) * |tileField P w y - tileField P w z|) (openBall2 x (1 / 20)) volume := by
-          have hM : ∀ y, |tileField P w y - tileField P w z| ≤ 2 * (Lw * (Real.pi / 4)) := fun y => by
-            have htf_a : ∀ u, |tileField P w u| ≤ Lw * (Real.pi / 4) := fun u => by
-              by_cases hex : ∃ q ∈ P.squares, u ∈ q.openRegion
-              · rcases hex with ⟨q, hq, huq⟩
-                have : tileField P w u = w q.angle := by
-                  unfold tileField; rw [Finset.sum_eq_single q (fun q' hq' hne => Set.indicator_of_notMem
-                    (fun h => Set.disjoint_left.mp (P.pairwiseDisjoint hq' hq hne) h huq) _) (fun h => absurd hq h),
-                    Set.indicator_of_mem huq]
-                rw [this]; exact hw.abs_le q.angle
-              · push Not at hex
-                rw [show tileField P w u = 0 from Finset.sum_eq_zero fun q hq => Set.indicator_of_notMem (hex q hq) _, abs_zero]
-                exact mul_nonneg hw.hL_nn (by positivity)
-            exact (abs_sub _ _).trans (by linarith only [htf_a y, htf_a z])
-          have hmeas : AEStronglyMeasurable (fun y => K (x - y) * |tileField P w y - tileField P w z|) (volume.restrict (openBall2 x (1 / 20))) := by
-            have hm1 : Measurable (fun y => K (x - y)) := (hp1.1.abs.comp (continuous_const.sub continuous_id)).measurable
-            have hm2 : Measurable (tileField P w) := Finset.measurable_sum P.squares fun q _ => measurable_const.indicator q.openRegion_measurableSet
-            exact (hm1.mul (continuous_abs.measurable.comp (hm2.sub measurable_const))).aestronglyMeasurable
-          refine (hK_int.comp_sub_left x |>.const_mul (2 * (Lw * (Real.pi / 4)))).integrableOn.mono' hmeas (Eventually.of_forall fun y => ?_)
-          rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (abs_nonneg _), abs_of_nonneg (abs_nonneg _)]
-          calc K (x - y) * |tileField P w y - tileField P w z| ≤ K (x - y) * (2 * (Lw * (Real.pi / 4))) :=
-                mul_le_mul_of_nonneg_left (hM y) (abs_nonneg _)
-            _ = _ := mul_comm _ _
-        have hvol_ind : (volume (P.void ∩ openBall2 x 2)).toReal = ∫ y in openBall2 x 2, P.void.indicator (fun _ => (1 : ℝ)) y := by
-          rw [setIntegral_indicator P.void_measurableSet, setIntegral_const, smul_eq_mul, mul_one,
-            Measure.real, Set.inter_comm]
-        have hint_V : Integrable (fun y => K (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y) volume := by
-          refine (hK_int.comp_sub_left x).mono'
-            (((hp1.1.abs.comp (continuous_const.sub continuous_id)).measurable.mul
-              (measurable_const.indicator P.void_measurableSet)).aestronglyMeasurable)
-            (Eventually.of_forall fun y => ?_)
-          rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (abs_nonneg _)]
-          by_cases hyV : y ∈ P.void <;> simp [hyV, K]
-        have h2 : ∫ y in openBall2 x (1 / 20), K (x - y) * |tileField P w y - tileField P w z| ≤
-            f1 x + Lw * (Real.pi / 4) * (20 * K1_mol2D) * P.void.indicator (fun _ => (1 : ℝ)) z + f3 x := by
-          let Rhs : (Fin 2 → ℝ) → ℝ := fun y =>
-            Lw * (Real.pi / 4) * (K (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y) +
-            (Lw * (Real.pi / 4) * P.void.indicator (fun _ => (1 : ℝ)) z +
-              Lw * C_loc * (volume (P.void ∩ openBall2 x 2)).toReal) * K (x - y)
-          have hRhs_int : IntegrableOn Rhs (openBall2 x (1 / 20)) volume :=
-            (hint_V.const_mul _).integrableOn.add ((hK_int.comp_sub_left x).const_mul _).integrableOn
-          have hmono : ∫ y in openBall2 x (1 / 20), K (x - y) * |tileField P w y - tileField P w z| ≤
-              ∫ y in openBall2 x (1 / 20), Rhs y := by
-            refine integral_mono_ae hint_lhs hRhs_int ?_
-            filter_upwards [h_ae] with y ⟨hyB, hyN⟩
-            have hdb := hdiff_bd x hx y hyB z hz hyN hzN
-            have hmul := mul_le_mul_of_nonneg_left hdb (show 0 ≤ K (x - y) from abs_nonneg _)
-            exact hmul.trans_eq (by dsimp only [Rhs]; ring)
-          refine hmono.trans ?_
-          rw [integral_add (hint_V.const_mul _).integrableOn ((hK_int.comp_sub_left x).const_mul _).integrableOn,
-            integral_const_mul, integral_const_mul]
-          have hI1 : ∫ y in openBall2 x (1 / 20), K (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y ≤
-              ∫ y, K (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y :=
-            setIntegral_le_integral hint_V (Eventually.of_forall fun y =>
-              mul_nonneg (abs_nonneg _) (Set.indicator_nonneg (fun _ _ => zero_le_one) y))
-          have hI2 : ∫ y in openBall2 x (1 / 20), K (x - y) ≤ 20 * K1_mol2D :=
-            (setIntegral_le_integral (hK_int.comp_sub_left x) (Eventually.of_forall fun _ => abs_nonneg _)).trans
-              (by rw [integral_sub_left_eq_self K volume x]; exact hK_L1)
-          have hcoef_nn : 0 ≤ Lw * (Real.pi / 4) * P.void.indicator (fun _ => (1 : ℝ)) z +
-              Lw * C_loc * (volume (P.void ∩ openBall2 x 2)).toReal :=
-            add_nonneg (mul_nonneg (mul_nonneg hw.hL_nn (by positivity)) (Set.indicator_nonneg (fun _ _ => zero_le_one) z))
-              (mul_nonneg (mul_nonneg hw.hL_nn C_loc_pos.le) ENNReal.toReal_nonneg)
-          dsimp only [f1, f3]; rw [← hvol_ind]
-          have hm1 := mul_le_mul_of_nonneg_left hI1 (mul_nonneg hw.hL_nn (by positivity) : 0 ≤ Lw * (Real.pi / 4))
-          have hm2 := mul_le_mul_of_nonneg_left hI2 hcoef_nn
-          linarith only [hm1, hm2]
-        exact h1.trans h2
-      -- Average `h_for_z` over `z ∈ openBall2 x (1/20)`
-      have hint_z : IntegrableOn (fun z => P.void.indicator (fun _ => (1 : ℝ)) z) (openBall2 x (1 / 20)) volume :=
-        (integrableOn_const (by exact hBx_fin)).indicator P.void_measurableSet
-      have h_ae_z : ∀ᵐ z ∂(volume.restrict (openBall2 x (1 / 20))),
-          |smoothTileField_d1 P w a x| ≤
-            f1 x + Lw * (Real.pi / 4) * (20 * K1_mol2D) * P.void.indicator (fun _ => (1 : ℝ)) z + f3 x := by
-        have h0 : ∀ᵐ z ∂volume, z ∉ N := by rw [ae_iff]; simpa using hN_null
-        filter_upwards [ae_restrict_mem hBx_meas, (ae_restrict_iff' hBx_meas).mpr (h0.mono fun z hz _ => hz)] with z hzB hzN
-        exact h_for_z z hzB hzN
-      have havg := integral_mono_ae (integrableOn_const hBx_fin)
-        (((integrableOn_const hBx_fin).add (hint_z.const_mul _)).add (integrableOn_const hBx_fin)) h_ae_z
-      simp only [Pi.add_apply] at havg
-      rw [setIntegral_const, smul_eq_mul, Measure.real, hBx_vol,
-        integral_add (show IntegrableOn (fun z => f1 x + Lw * (Real.pi / 4) * (20 * K1_mol2D) * P.void.indicator (fun _ => (1 : ℝ)) z) (openBall2 x (1 / 20)) volume from (integrableOn_const hBx_fin).add (hint_z.const_mul _)) (integrableOn_const hBx_fin),
-        integral_add (integrableOn_const hBx_fin) (hint_z.const_mul _),
-        setIntegral_const, setIntegral_const, smul_eq_mul, smul_eq_mul, Measure.real, hBx_vol,
-        integral_const_mul] at havg
-      have hdiv := div_le_div_of_nonneg_right havg hB0_vol_pos.le
-      rw [mul_div_cancel_left₀ _ hB0_vol_pos.ne'] at hdiv
-      refine hdiv.trans_eq ?_; dsimp only [f2, f3, vB0]; field_simp [hB0_vol_pos.ne']
-    · rw [hreg.2.2.2.2 a x hx, abs_zero]
-      have h1 : 0 ≤ f1 x := mul_nonneg (mul_nonneg hw.hL_nn (by positivity))
-        (integral_nonneg fun y => mul_nonneg (abs_nonneg _) (Set.indicator_nonneg (fun _ _ => zero_le_one) y))
-      have h2 : 0 ≤ f2 x := mul_nonneg (mul_nonneg (mul_nonneg hw.hL_nn (by positivity)) (by unfold K1_mol2D; positivity))
-        (setIntegral_nonneg (openBall2_measurableSet x (1 / 20))
-          fun y _ => Set.indicator_nonneg (fun _ _ => zero_le_one) y)
-      have h3 : 0 ≤ f3 x := mul_nonneg (mul_nonneg (mul_nonneg hw.hL_nn C_loc_pos.le) (by unfold K1_mol2D; positivity))
-        (setIntegral_nonneg (openBall2_measurableSet x 2)
-          fun y _ => Set.indicator_nonneg (fun _ _ => zero_le_one) y)
-      linarith only [h1, h2, h3]
-  -- Fubini integration of `f1`, `f2`, `f3` over `x : Fin 2 → ℝ`
-  have hV_int : Integrable (P.void.indicator (fun _ => (1 : ℝ))) volume := by
-    rw [integrable_indicator_iff P.void_measurableSet]
-    exact integrableOn_const (by rw [(P.volume_void_eq_wastedArea hL.le).2]; exact ENNReal.ofReal_ne_top)
-  have hV_val : ∫ y : Fin 2 → ℝ, P.void.indicator (fun _ => (1 : ℝ)) y = wastedArea P := by
-    rw [integral_indicator P.void_measurableSet, setIntegral_const, smul_eq_mul, mul_one,
-      Measure.real, (P.volume_void_eq_wastedArea hL.le).2, ENNReal.toReal_ofReal (wastedArea_nonneg P)]
-  have hconv_fubini : ∀ (φ : (Fin 2 → ℝ) → ℝ), Integrable φ volume → (∀ u, 0 ≤ φ u) →
-      Integrable (fun x : Fin 2 → ℝ => ∫ y, φ (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y) volume ∧
-      ∫ x, (∫ y, φ (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y) = (∫ u, φ u) * wastedArea P := by
-    intro φ hφ_int hφ_nn
-    have hprod_int : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
-        φ (p.1 - p.2) * P.void.indicator (fun _ => (1 : ℝ)) p.2) (volume.prod volume) := by
-      let eS : (Fin 2 → ℝ) × (Fin 2 → ℝ) ≃ᵐ (Fin 2 → ℝ) × (Fin 2 → ℝ) :=
-        { toFun := fun p => (p.1 - p.2, p.2)
-          invFun := fun q => (q.1 + q.2, q.2)
-          left_inv := fun ⟨a, b⟩ => by simp
-          right_inv := fun ⟨a, b⟩ => by simp
-          measurable_toFun := (measurable_fst.sub measurable_snd).prodMk measurable_snd
-          measurable_invFun := (measurable_fst.add measurable_snd).prodMk measurable_snd }
-      have heS_mp : MeasurePreserving eS (volume.prod volume) (volume.prod volume) := by
-        refine ⟨eS.measurable, ?_⟩
-        symm
-        refine Measure.prod_eq fun s t hs ht => ?_
-        symm
-        rw [Measure.map_apply eS.measurable (hs.prod ht)]
-        have hpre : eS ⁻¹' (s ×ˢ t) = {p : (Fin 2 → ℝ) × (Fin 2 → ℝ) | p.1 - p.2 ∈ s ∧ p.2 ∈ t} := rfl
-        rw [Measure.prod_apply_symm ((hs.prod ht).preimage eS.measurable), hpre]
-        have hslice : ∀ y : Fin 2 → ℝ, volume ((fun x => (x, y)) ⁻¹' {p | p.1 - p.2 ∈ s ∧ p.2 ∈ t}) =
-            t.indicator (fun _ => volume s) y := fun y => by
-          by_cases hy : y ∈ t
-          · rw [Set.indicator_of_mem hy]
-            have hset : (fun x => (x, y)) ⁻¹' {p | p.1 - p.2 ∈ s ∧ p.2 ∈ t} = (fun x => x + (-y)) ⁻¹' s := by
-              ext x; simp [hy, sub_eq_add_neg]
-            rw [hset]; exact measure_preimage_add_right volume (-y) s
-          · rw [Set.indicator_of_notMem hy]
-            have hset : (fun x => (x, y)) ⁻¹' {p | p.1 - p.2 ∈ s ∧ p.2 ∈ t} = ∅ := by
-              ext x; simp [hy]
-            rw [hset, measure_empty]
-        simp_rw [hslice]; rw [lintegral_indicator ht, lintegral_const, Measure.restrict_apply_univ, mul_comm]
-      have hcomp : (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => φ (p.1 - p.2) * P.void.indicator (fun _ => (1 : ℝ)) p.2) =
-          (fun q : (Fin 2 → ℝ) × (Fin 2 → ℝ) => φ q.1 * P.void.indicator (fun _ => (1 : ℝ)) q.2) ∘ eS := rfl
-      rw [hcomp]
-      exact (heS_mp.integrable_comp_emb eS.measurableEmbedding).mpr (hφ_int.mul_prod hV_int)
-    refine ⟨hprod_int.integral_prod_left, ?_⟩
-    rw [← integral_prod _ hprod_int, integral_prod_symm _ hprod_int]
-    have hinner : ∀ y : Fin 2 → ℝ, ∫ x, φ (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y =
-        (∫ u, φ u) * P.void.indicator (fun _ => (1 : ℝ)) y := fun y => by
-      rw [integral_mul_const, integral_sub_right_eq_self φ y]
-    simp_rw [hinner, integral_const_mul, hV_val]
-  have hf1_res := hconv_fubini K hK_int fun _ => abs_nonneg _
-  have hf2_ball : ∀ x, ∫ z in openBall2 x (1 / 20), P.void.indicator (fun _ => (1 : ℝ)) z =
-      ∫ y, B0.indicator (fun _ => (1 : ℝ)) (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y := fun x => by
-    rw [← integral_indicator (openBall2_measurableSet x (1 / 20))]
-    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-    have hiff : y ∈ openBall2 x (1 / 20) ↔ x - y ∈ B0 := by
-      change normSq2 (y - x) < (1 / 20 : ℝ) ^ 2 ↔ normSq2 (x - y - 0) < (1 / 20 : ℝ) ^ 2
-      rw [sub_zero]; unfold normSq2; simp only [Pi.sub_apply]
-      rw [show (y 0 - x 0) ^ 2 + (y 1 - x 1) ^ 2 = (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 by ring]
-    by_cases hy : y ∈ openBall2 x (1 / 20)
-    · rw [Set.indicator_of_mem hy]; dsimp only; rw [Set.indicator_of_mem (hiff.mp hy), one_mul]
-    · rw [Set.indicator_of_notMem hy]; dsimp only; rw [Set.indicator_of_notMem (mt hiff.mpr hy), zero_mul]
-  let B2 : Set (Fin 2 → ℝ) := openBall2 0 2
-  have hB2_meas : MeasurableSet B2 := openBall2_measurableSet 0 2
-  have hB2_fin : volume B2 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (volume_openBall2_le 0 (by norm_num))
-  have hf3_ball : ∀ x, ∫ y in openBall2 x 2, P.void.indicator (fun _ => (1 : ℝ)) y =
-      ∫ y, B2.indicator (fun _ => (1 : ℝ)) (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y := fun x => by
-    rw [← integral_indicator (openBall2_measurableSet x 2)]
-    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-    have hiff : y ∈ openBall2 x 2 ↔ x - y ∈ B2 := by
-      change normSq2 (y - x) < 2 ^ 2 ↔ normSq2 (x - y - 0) < 2 ^ 2
-      rw [sub_zero]; unfold normSq2; simp only [Pi.sub_apply]
-      rw [show (y 0 - x 0) ^ 2 + (y 1 - x 1) ^ 2 = (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 by ring]
-    by_cases hy : y ∈ openBall2 x 2
-    · rw [Set.indicator_of_mem hy]; dsimp only; rw [Set.indicator_of_mem (hiff.mp hy), one_mul]
-    · rw [Set.indicator_of_notMem hy]; dsimp only; rw [Set.indicator_of_notMem (mt hiff.mpr hy), zero_mul]
-  have hf2_res := hconv_fubini (B0.indicator (fun _ => (1 : ℝ)))
-    ((integrable_indicator_iff hB0_meas).mpr (integrableOn_const hB0_fin))
-    (fun u => Set.indicator_nonneg (fun _ _ => zero_le_one) u)
-  have hf3_res := hconv_fubini (B2.indicator (fun _ => (1 : ℝ)))
-    ((integrable_indicator_iff hB2_meas).mpr (integrableOn_const hB2_fin))
-    (fun u => Set.indicator_nonneg (fun _ _ => zero_le_one) u)
-  have hf1_int : Integrable f1 volume := hf1_res.1.const_mul _
-  have hf2_int : Integrable f2 volume := by
-    have heq : f2 = fun x => Lw * (Real.pi / 4) * (20 * K1_mol2D / vB0) *
-        ∫ y, B0.indicator (fun _ => (1 : ℝ)) (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y :=
-      funext fun x => by dsimp only [f2]; rw [hf2_ball x]
-    rw [heq]; exact hf2_res.1.const_mul _
-  have hf3_int : Integrable f3 volume := by
-    have heq : f3 = fun x => Lw * C_loc * (20 * K1_mol2D) *
-        ∫ y, B2.indicator (fun _ => (1 : ℝ)) (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y :=
-      funext fun x => by dsimp only [f3]; rw [hf3_ball x]
-    rw [heq]; exact hf3_res.1.const_mul _
-  have hmono := integral_mono hd_int.abs ((hf1_int.add hf2_int).add hf3_int) hpt_bd
-  simp only [Pi.add_apply] at hmono
-  rw [integral_add (show Integrable (fun x => f1 x + f2 x) volume from hf1_int.add hf2_int) hf3_int,
-    integral_add hf1_int hf2_int] at hmono
-  have hI1 : ∫ x, f1 x ≤ Lw * (Real.pi / 4) * (20 * K1_mol2D) * wastedArea P := by
-    dsimp only [f1]; rw [integral_const_mul, hf1_res.2]
-    have hD := wastedArea_nonneg P
-    have h1 := mul_le_mul_of_nonneg_right hK_L1 hD
-    have h2 := mul_le_mul_of_nonneg_left h1 (mul_nonneg hw.hL_nn (by positivity) : 0 ≤ Lw * (Real.pi / 4))
-    linarith only [h2]
-  have hI2 : ∫ x, f2 x = Lw * (Real.pi / 4) * (20 * K1_mol2D) * wastedArea P := by
-    have heq : f2 = fun x => Lw * (Real.pi / 4) * (20 * K1_mol2D / vB0) *
-        ∫ y, B0.indicator (fun _ => (1 : ℝ)) (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y :=
-      funext fun x => by dsimp only [f2]; rw [hf2_ball x]
-    rw [heq, integral_const_mul, hf2_res.2, integral_indicator hB0_meas, setIntegral_const, smul_eq_mul, mul_one,
-      Measure.real]
-    change Lw * (Real.pi / 4) * (20 * K1_mol2D / vB0) * (vB0 * wastedArea P) = _
-    have hv_ne : vB0 ≠ 0 := hB0_vol_pos.ne'
-    field_simp [hv_ne]
-  have hI3 : ∫ x, f3 x ≤ Lw * C_loc * (20 * K1_mol2D) * (16 * wastedArea P) := by
-    have heq : f3 = fun x => Lw * C_loc * (20 * K1_mol2D) *
-        ∫ y, B2.indicator (fun _ => (1 : ℝ)) (x - y) * P.void.indicator (fun _ => (1 : ℝ)) y :=
-      funext fun x => by dsimp only [f3]; rw [hf3_ball x]
-    rw [heq, integral_const_mul, hf3_res.2, integral_indicator hB2_meas, setIntegral_const, smul_eq_mul, mul_one,
-      Measure.real]
-    have hB2_le : (volume B2).toReal ≤ 16 := by
-      have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top (volume_openBall2_le (0 : Fin 2 → ℝ) (by norm_num : (0 : ℝ) < 2))
-      rw [ENNReal.toReal_ofReal (by positivity)] at h1
-      have hpi : Real.pi < 4 := lt_trans Real.pi_lt_d4 (by norm_num)
-      linarith only [h1, hpi]
-    have hD := wastedArea_nonneg P
-    have hK1_nn : (0 : ℝ) ≤ 20 * K1_mol2D := by unfold K1_mol2D; positivity
-    have hmul := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hB2_le hD)
-      (mul_nonneg (mul_nonneg hw.hL_nn C_loc_pos.le) hK1_nn)
-    exact hmul
-  have hpi4 : Real.pi / 4 + Real.pi / 4 ≤ 2 := by
-    have hpi : Real.pi < 4 := lt_trans Real.pi_lt_d4 (by norm_num); linarith only [hpi]
-  have hD := wastedArea_nonneg P
-  have hK1 : 0 ≤ (20 * K1_mol2D : ℝ) := by unfold K1_mol2D; norm_num
-  have hsum_le : Lw * (Real.pi / 4) * (20 * K1_mol2D) * wastedArea P +
-      Lw * (Real.pi / 4) * (20 * K1_mol2D) * wastedArea P +
-      Lw * C_loc * (20 * K1_mol2D) * (16 * wastedArea P) ≤ C_con * Lw * wastedArea P := by
-    unfold C_con
-    have hfac : 0 ≤ 20 * K1_mol2D * Lw * wastedArea P := mul_nonneg (mul_nonneg hK1 hw.hL_nn) hD
-    nlinarith only [hpi4, hfac]
-  linarith only [hmono, hI1, hI2, hI3, hsum_le]
-
-/-! ## Section 2: 2D Loomis-Whitney Sobolev Inequality, Tilt-Energy Bound, and Slice-Supremum Bound -/
+  have hMw_bd : ∀ θ, |w θ| ≤ (4 / 5 : ℝ) * Lw := fun θ => by
+    have h1 := hw.abs_le θ; have hpi := Real.pi_lt_d4; nlinarith only [h1, hpi, hw.hL_nn]
+  rcases tilt_gradient_bound_mw hL P w (by have := hw.hL_nn; positivity) hMw_bd hw a with ⟨h1, h2, h3⟩
+  refine ⟨h1, h2, h3.trans_eq ?_⟩
+  unfold C_con; ring
 
 /-- 1D FTC supremum bound for compactly supported `C^1` functions on `ℝ`. -/
 theorem ftc_1d_abs_le_half_L1 {f f' : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
@@ -872,7 +1952,7 @@ theorem sobolev_2d_L2_le {u d0 d1 : (Fin 2 → ℝ) → ℝ} {R : ℝ} (hR : 0 <
   linarith only [hmono, hBA_eval]
 
 /-- Explicit universal tilt-energy constant `C_sob := (25 / 64) * C_con ^ 2`. -/
-def C_sob : ℝ := (25 / 64 : ℝ) * C_con ^ 2
+def C_sob : ℝ := (26 / 100 : ℝ) * C_con ^ 2
 
 theorem C_sob_pos : 0 < C_sob := by unfold C_sob; have := C_con_pos; positivity
 
@@ -900,24 +1980,52 @@ theorem smoothTileField_eq_on_innerBox {L : ℝ} (P : Packing L) (w : ℝ → �
     smoothTileField P w x = w q.angle := by
   rw [smoothTileField_eq_sum]
   have hball := (q.innerBox_props).2.2.2 x hx
-  have hother : ∀ q' ∈ P.squares, q' ≠ q → ∫ y in q'.openRegion, mol2D (1 / 20) (x - y) = 0 := fun q' hq' hne =>
+  have hother : ∀ q' ∈ P.squares, q' ≠ q → ∫ y in q'.openRegion, mol2D (1 / 125) (x - y) = 0 := fun q' hq' hne =>
     setIntegral_eq_zero_of_forall_eq_zero fun y hy => by
       by_contra hnz
-      have hlt : normSq2 (x - y) < (1 / 20 : ℝ) ^ 2 := by
+      have hlt : normSq2 (x - y) < (1 / 125 : ℝ) ^ 2 := by
         by_contra hge; push Not at hge; exact hnz (mol2D_zero_of_normSq_ge (by norm_num) hge)
       exact Set.disjoint_left.mp (P.pairwiseDisjoint hq' hq hne) hy (hball y hlt)
-  have hself : ∫ y in q.openRegion, mol2D (1 / 20) (x - y) = 1 := by
-    have h1 : ∫ y in q.openRegion, mol2D (1 / 20) (x - y) = ∫ y : Fin 2 → ℝ, mol2D (1 / 20) (x - y) := by
+  have hself : ∫ y in q.openRegion, mol2D (1 / 125) (x - y) = 1 := by
+    have h1 : ∫ y in q.openRegion, mol2D (1 / 125) (x - y) = ∫ y : Fin 2 → ℝ, mol2D (1 / 125) (x - y) := by
       rw [← integral_indicator q.openRegion_measurableSet]
       refine integral_congr_ae (Eventually.of_forall fun y => ?_)
       by_cases hy : y ∈ q.openRegion
       · rw [Set.indicator_of_mem hy]
       · rw [Set.indicator_of_notMem hy]
         by_contra hnz
-        have hlt : normSq2 (x - y) < (1 / 20 : ℝ) ^ 2 := by
+        have hlt : normSq2 (x - y) < (1 / 125 : ℝ) ^ 2 := by
           by_contra hge; push Not at hge; exact hnz (mol2D_zero_of_normSq_ge (by norm_num) hge).symm
         exact hy (hball y hlt)
-    rw [h1, integral_sub_left_eq_self (mol2D (1 / 20)) volume x, integral_mol2D (by norm_num)]
+    rw [h1, integral_sub_left_eq_self (mol2D (1 / 125)) volume x, integral_mol2D (by norm_num)]
+  rw [Finset.sum_eq_single q (fun q' hq' hne => by rw [hother q' hq' hne, mul_zero]) (fun h => absurd hq h),
+    hself, mul_one]
+
+
+/-- `smoothTileField P w` equals `w q.angle` identically on `q.innerBox125`. -/
+theorem smoothTileField_eq_on_innerBox125 {L : ℝ} (P : Packing L) (w : ℝ → ℝ)
+    {q : UnitSquare} (hq : q ∈ P.squares) {x : Fin 2 → ℝ} (hx : x ∈ q.innerBox125) :
+    smoothTileField P w x = w q.angle := by
+  rw [smoothTileField_eq_sum]
+  have hball := (q.innerBox125_props).2.2.2 x hx
+  have hother : ∀ q' ∈ P.squares, q' ≠ q → ∫ y in q'.openRegion, mol2D (1 / 125) (x - y) = 0 := fun q' hq' hne =>
+    setIntegral_eq_zero_of_forall_eq_zero fun y hy => by
+      by_contra hnz
+      have hlt : normSq2 (x - y) < (1 / 125 : ℝ) ^ 2 := by
+        by_contra hge; push Not at hge; exact hnz (mol2D_zero_of_normSq_ge (by norm_num) hge)
+      exact Set.disjoint_left.mp (P.pairwiseDisjoint hq' hq hne) hy (hball y hlt)
+  have hself : ∫ y in q.openRegion, mol2D (1 / 125) (x - y) = 1 := by
+    have h1 : ∫ y in q.openRegion, mol2D (1 / 125) (x - y) = ∫ y : Fin 2 → ℝ, mol2D (1 / 125) (x - y) := by
+      rw [← integral_indicator q.openRegion_measurableSet]
+      refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+      by_cases hy : y ∈ q.openRegion
+      · rw [Set.indicator_of_mem hy]
+      · rw [Set.indicator_of_notMem hy]
+        by_contra hnz
+        have hlt : normSq2 (x - y) < (1 / 125 : ℝ) ^ 2 := by
+          by_contra hge; push Not at hge; exact hnz (mol2D_zero_of_normSq_ge (by norm_num) hge).symm
+        exact hy (hball y hlt)
+    rw [h1, integral_sub_left_eq_self (mol2D (1 / 125)) volume x, integral_mol2D (by norm_num)]
   rw [Finset.sum_eq_single q (fun q' hq' hne => by rw [hother q' hq' hne, mul_zero]) (fun h => absurd hq h),
     hself, mul_one]
 
@@ -943,18 +2051,18 @@ theorem tilt_energy_bound {L : ℝ} (hL : 0 < L) (P : Packing L) :
         by_contra hnot; apply hx
         change (smoothTileField P w x) ^ 2 = 0
         rw [hreg.2.2.2.1 x (fun hm => hnot fun i _ => abs_le.mp (by fin_cases i; exact hm.1; exact hm.2)), zero_pow (by norm_num)])
-  have hsum_le : (16 / 25 : ℝ) * ∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 ≤
+  have hsum_le : (15129 / 15625 : ℝ) * ∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 ≤
       ∫ x : Fin 2 → ℝ, (smoothTileField P w x) ^ 2 := by
-    have hdisj : (P.squares : Set UnitSquare).PairwiseDisjoint UnitSquare.innerBox := fun q1 hq1 q2 hq2 hne =>
-      (P.pairwiseDisjoint hq1 hq2 hne).mono (q1.innerBox_props).2.1 (q2.innerBox_props).2.1
-    have hlhs : (16 / 25 : ℝ) * ∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 =
-        ∫ x in ⋃ q ∈ P.squares, q.innerBox, (smoothTileField P w x) ^ 2 := by
-      rw [Finset.mul_sum, integral_biUnion_finset P.squares (fun q _ => (q.innerBox_props).1) hdisj
+    have hdisj : (P.squares : Set UnitSquare).PairwiseDisjoint UnitSquare.innerBox125 := fun q1 hq1 q2 hq2 hne =>
+      (P.pairwiseDisjoint hq1 hq2 hne).mono (q1.innerBox125_props).2.1 (q2.innerBox125_props).2.1
+    have hlhs : (15129 / 15625 : ℝ) * ∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 =
+        ∫ x in ⋃ q ∈ P.squares, q.innerBox125, (smoothTileField P w x) ^ 2 := by
+      rw [Finset.mul_sum, integral_biUnion_finset P.squares (fun q _ => (q.innerBox125_props).1) hdisj
         (fun q _ => hu2_int.integrableOn)]
       refine Finset.sum_congr rfl fun q hq => ?_
-      rw [setIntegral_congr_fun (q.innerBox_props).1 fun x hx => by
-        rw [smoothTileField_eq_on_innerBox P w hq hx, hw_eq q],
-        setIntegral_const, Measure.real, (q.innerBox_props).2.2.1, ENNReal.toReal_ofReal (by norm_num), smul_eq_mul]
+      rw [setIntegral_congr_fun (q.innerBox125_props).1 fun x hx => by
+        rw [smoothTileField_eq_on_innerBox125 P w hq hx, hw_eq q],
+        setIntegral_const, Measure.real, (q.innerBox125_props).2.2.1, ENNReal.toReal_ofReal (by norm_num), smul_eq_mul]
     rw [hlhs]
     exact setIntegral_le_integral hu2_int (Eventually.of_forall fun _ => sq_nonneg _)
   have hD := wastedArea_nonneg P
@@ -965,7 +2073,7 @@ theorem tilt_energy_bound {L : ℝ} (hL : 0 < L) (P : Packing L) :
     have hnn1 : 0 ≤ ∫ x, |smoothTileField_d1 P w 1 x| := integral_nonneg fun _ => abs_nonneg _
     nlinarith only [mul_le_mul h0 h1 hnn1 (mul_nonneg C_con_pos.le hD)]
   unfold C_sob
-  linarith only [hsum_le, hsob, hprod]
+  nlinarith only [hsum_le, hsob, hprod, sq_nonneg (C_con * wastedArea P)]
 
 /-- **Slice-supremum bound (`slice_sup_bound`)**: for any `L > 0`, `α ≥ 0`, and `P : Packing L`,
 the 1D marginal majorants `M₀(x₁) = 2 * ∫ s, |∂₀(smoothTileField P (truncSinWeight α))(s, x₁)|` and
@@ -1007,12 +2115,12 @@ theorem slice_sup_bound {L α : ℝ} (hL : 0 < L) (hα : 0 ≤ α) (P : Packing 
           Set.indicator_of_mem hxq]
       rw [htf]
       have hw_nn : ∀ q' : UnitSquare, 0 ≤ w q'.angle := fun q' => le_min (sinTilt_bounds q'.angle).1 hα
-      have hsingle : w q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x - y) ≤
-          ∑ q' ∈ P.squares, w q'.angle * ∫ y in q'.openRegion, mol2D (1 / 20) (x - y) :=
-        Finset.single_le_sum (f := fun q' : UnitSquare => w q'.angle * ∫ y in q'.openRegion, mol2D (1 / 20) (x - y))
+      have hsingle : w q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x - y) ≤
+          ∑ q' ∈ P.squares, w q'.angle * ∫ y in q'.openRegion, mol2D (1 / 125) (x - y) :=
+        Finset.single_le_sum (f := fun q' : UnitSquare => w q'.angle * ∫ y in q'.openRegion, mol2D (1 / 125) (x - y))
           (fun q' _ => mul_nonneg (hw_nn q')
             (setIntegral_nonneg q'.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _)) hq
-      have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 20) (by norm_num) (q.openRegion_subset_closedRegion hxq)
+      have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 125) (by norm_num) (q.openRegion_subset_closedRegion hxq)
       nlinarith only [hsingle, hqd, hw_nn q]
     · push Not at hex
       have htf : tileField P w x = 0 := Finset.sum_eq_zero fun q hq => Set.indicator_of_notMem (hex q hq) _
@@ -1368,8 +2476,8 @@ theorem abs_etaLin_sub_le (x y : ℝ) : |etaLin x - etaLin y| ≤ |x - y| := by
     _ ≤ |(x - 1) - (y - 1)| := h2
     _ = |x - y| := by ring_nf
 
-/-- Explicit projection-surplus constant `C_AS := 60 * C_con`. -/
-def C_AS : ℝ := 60 * C_con
+/-- Explicit projection-surplus constant `C_AS := 4 * C_con`. -/
+def C_AS : ℝ := 4 * C_con
 
 theorem C_AS_pos : 0 < C_AS := by unfold C_AS; have := C_con_pos; positivity
 
@@ -1414,33 +2522,33 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
         (setIntegral_nonneg q.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _)
     have hs_le1 : smoothTileField P w x ≤ 1 := by
       rw [smoothTileField_eq_sum]
-      have hmol_int : Integrable (fun y : Fin 2 → ℝ => mol2D (1 / 20) (x - y)) volume := by
-        have h1 : Integrable (mol2D (1 / 20)) volume :=
-          (mol2D_continuous (1 / 20)).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
-            (isCompact_univ_pi fun _ => isCompact_Icc (a := -(1 / 20 : ℝ)) (b := 1 / 20)) fun u hu => by
+      have hmol_int : Integrable (fun y : Fin 2 → ℝ => mol2D (1 / 125) (x - y)) volume := by
+        have h1 : Integrable (mol2D (1 / 125)) volume :=
+          (mol2D_continuous (1 / 125)).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
+            (isCompact_univ_pi fun _ => isCompact_Icc (a := -(1 / 125 : ℝ)) (b := 1 / 125)) fun u hu => by
               by_contra hnot; apply hu
               simp only [Set.mem_pi, Set.mem_univ, forall_true_left, Set.mem_Icc, not_forall, not_and_or, not_le] at hnot
               rcases hnot with ⟨i, h | h⟩
               · fin_cases i
-                · have h0 : u 0 < -(1 / 20 : ℝ) := h
+                · have h0 : u 0 < -(1 / 125 : ℝ) := h
                   exact mol2D_zero_of_normSq_ge (by norm_num) (by nlinarith only [h0, sq_nonneg (u 1)])
-                · have h1 : u 1 < -(1 / 20 : ℝ) := h
+                · have h1 : u 1 < -(1 / 125 : ℝ) := h
                   exact mol2D_zero_of_normSq_ge (by norm_num) (by nlinarith only [h1, sq_nonneg (u 0)])
               · fin_cases i
-                · have h0 : (1 / 20 : ℝ) < u 0 := h
+                · have h0 : (1 / 125 : ℝ) < u 0 := h
                   exact mol2D_zero_of_normSq_ge (by norm_num) (by nlinarith only [h0, sq_nonneg (u 1)])
-                · have h1 : (1 / 20 : ℝ) < u 1 := h
+                · have h1 : (1 / 125 : ℝ) < u 1 := h
                   exact mol2D_zero_of_normSq_ge (by norm_num) (by nlinarith only [h1, sq_nonneg (u 0)]))
         exact h1.comp_sub_left x
-      calc ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x - y)
-          ≤ ∑ q ∈ P.squares, 1 * ∫ y in q.openRegion, mol2D (1 / 20) (x - y) :=
+      calc ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x - y)
+          ≤ ∑ q ∈ P.squares, 1 * ∫ y in q.openRegion, mol2D (1 / 125) (x - y) :=
             Finset.sum_le_sum fun q _ => mul_le_mul_of_nonneg_right (etaLin_props _).2.1
               (setIntegral_nonneg q.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _)
-        _ = ∫ y in ⋃ q ∈ P.squares, q.openRegion, mol2D (1 / 20) (x - y) := by
+        _ = ∫ y in ⋃ q ∈ P.squares, q.openRegion, mol2D (1 / 125) (x - y) := by
             simp_rw [one_mul]; rw [← integral_biUnion_finset P.squares (fun q _ => q.openRegion_measurableSet)
               P.pairwiseDisjoint (fun q _ => hmol_int.integrableOn)]
-        _ ≤ ∫ y, mol2D (1 / 20) (x - y) := setIntegral_le_integral hmol_int (Eventually.of_forall fun _ => mol2D_nonneg (by norm_num) _)
-        _ = 1 := by rw [integral_sub_left_eq_self (mol2D (1 / 20)) volume x, integral_mol2D (by norm_num)]
+        _ ≤ ∫ y, mol2D (1 / 125) (x - y) := setIntegral_le_integral hmol_int (Eventually.of_forall fun _ => mol2D_nonneg (by norm_num) _)
+        _ = 1 := by rw [integral_sub_left_eq_self (mol2D (1 / 125)) volume x, integral_mol2D (by norm_num)]
     dsimp only [G]; exact ⟨by linarith only [hs_le1], by linarith only [hs_nn]⟩
   have hG_c : Continuous G := continuous_const.sub hreg.1
   have hd0G_c : Continuous d0G := (hreg.2.1 0).neg
@@ -1461,8 +2569,8 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
       have hp : 0 ≤ (1 - δ) / δ := div_nonneg (by linarith only [hδ1]) hδ0.le
       exact ⟨by linarith only [hl], by linarith only [hu, hp]⟩
     exact (mul_le_mul (hG_range x).2 h2 (abs_nonneg _) zero_le_one).trans_eq (one_mul _)
-  -- 1. Lower bound via 1D sawtooth IBP in `x 0`
-  have hI_low : (1 - δ) * L - 2 * (1 - δ) * ∫ x, |d0G x| ≤ I := by
+  -- 1. Lower bound via centered 1D sawtooth IBP in `x 0` across disjoint `(-2, 0), (0, L), (L, L+2)`
+  have hI_low : (1 - δ) * L - (1 / 2 : ℝ) * (1 - δ) * ∫ x, |d0G x| ≤ I := by
     have hbox_eq : I = ∫ y in Set.Icc (0 : ℝ) L, ∫ x0 in (0 : ℝ)..L, G (vec2 x0 y) * sawtoothh δ x0 := by
       have hpre : fin2EquivProd ⁻¹' (Set.Icc (0 : ℝ) L ×ˢ Set.Icc (0 : ℝ) L) = box0L L := by
         ext x; change (0 ≤ x 0 ∧ x 0 ≤ L) ∧ (0 ≤ x 1 ∧ x 1 ≤ L) ↔ 0 ≤ x 0 ∧ x 0 ≤ L ∧ 0 ≤ x 1 ∧ x 1 ≤ L; tauto
@@ -1492,7 +2600,7 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
         funext x; simp only [Function.comp_apply, vec2_fin2EquivProd]
       exact (fin2EquivProd_measurePreserving.integrable_comp_emb fin2EquivProd.measurableEmbedding).mp (hcomp ▸ hg0.2.1.neg.abs)
     have hslice : ∀ y ∈ Set.Icc (0 : ℝ) L,
-        (1 - δ) - 2 * (1 - δ) * ∫ s : ℝ, |d0G (vec2 s y)| ≤
+        (1 - δ) - (1 / 2 : ℝ) * (1 - δ) * ∫ s : ℝ, |d0G (vec2 s y)| ≤
           ∫ x0 in (0 : ℝ)..L, G (vec2 x0 y) * sawtoothh δ x0 := by
       intro y _
       have hd_line : ∀ s, HasDerivAt (fun t => G (vec2 t y)) (d0G (vec2 s y)) s := fun s => by
@@ -1502,49 +2610,69 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
         rw [hfn]; exact hG_d0 (vec2 s y)
       have hc_line : Continuous (fun s => d0G (vec2 s y)) :=
         hd0G_c.comp (continuous_pi fun i => by fin_cases i; exact continuous_id; exact continuous_const)
+      have hint_l : Integrable (fun s => |d0G (vec2 s y)|) volume :=
+        hc_line.abs.integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
+          (isCompact_Icc (a := -(L + 1)) (b := L + 1)) fun s hs => by
+            by_contra hnot; apply hs
+            have : d0G (vec2 s y) = 0 := by
+              dsimp only [d0G]; rw [hreg.2.2.2.2 0 _ fun hm => hnot (abs_le.mp hm.1), neg_zero]
+            dsimp only; rw [this, abs_zero])
       have hibp := sawtooth_ibp_1d hδ0 hδ1 hL_pos.le hd_line hc_line
       rw [hibp, hsp.2.2.1, hsp.2.2.2.1 k, mul_zero, sub_zero]
-      -- `1 - G(L, y) = ∫_{L}^{L+2} d0G(s, y) ds` (since `G(L+2, y) = 1`)
-      have hbd1 : 1 - G (vec2 L y) ≤ ∫ s : ℝ, |d0G (vec2 s y)| := by
+      have hG_hi : G (vec2 (L + 2) y) = 1 := by
+        dsimp only [G]; rw [hreg.2.2.2.1 _ fun hm => by
+          have hm1 : |L + 2| ≤ L + 1 := hm.1
+          have := abs_le.mp hm1; linarith only [this.2, hL_pos], sub_zero]
+      have hG_lo : G (vec2 (-(L + 2)) y) = 1 := by
+        dsimp only [G]; rw [hreg.2.2.2.1 _ fun hm => by
+          have hm1 : |-(L + 2)| ≤ L + 1 := hm.1
+          rw [abs_neg] at hm1; have := abs_le.mp hm1; linarith only [this.2, hL_pos], sub_zero]
+      have hftc_0L : G (vec2 L y) - G (vec2 0 y) = ∫ s in (0 : ℝ)..L, d0G (vec2 s y) :=
+        (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd_line s) (hc_line.intervalIntegrable 0 L)).symm
+      have hbd_R : 1 - G (vec2 L y) ≤ ∫ s in Set.Ioc L (L + 2), |d0G (vec2 s y)| := by
         have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd_line s) (hc_line.intervalIntegrable L (L + 2))
-        have hG1 : G (vec2 (L + 2) y) = 1 := by
-          dsimp only [G]; rw [hreg.2.2.2.1 _ fun hm => by
-            have hm1 : |L + 2| ≤ L + 1 := hm.1
-            have := abs_le.mp hm1; linarith only [this.2, hL_pos], sub_zero]
-        rw [hG1] at hftc
-        have hint_l : Integrable (fun s => |d0G (vec2 s y)|) volume :=
-          hc_line.abs.integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
-            (isCompact_Icc (a := -(L + 1)) (b := L + 1)) fun s hs => by
-              by_contra hnot; apply hs
-              have : d0G (vec2 s y) = 0 := by
-                dsimp only [d0G]; rw [hreg.2.2.2.2 0 _ fun hm => hnot (abs_le.mp hm.1), neg_zero]
-              dsimp only; rw [this, abs_zero])
+        rw [hG_hi] at hftc
         calc 1 - G (vec2 L y) = ∫ s in L..(L + 2), d0G (vec2 s y) := hftc.symm
           _ ≤ |∫ s in Set.Ioc L (L + 2), d0G (vec2 s y)| := by rw [intervalIntegral.integral_of_le (by linarith)]; exact le_abs_self _
           _ ≤ ∫ s in Set.Ioc L (L + 2), |d0G (vec2 s y)| := abs_integral_le_integral_abs
-          _ ≤ ∫ s : ℝ, |d0G (vec2 s y)| := setIntegral_le_integral hint_l (Eventually.of_forall fun _ => abs_nonneg _)
-      have hbd2 : ∫ s in (0 : ℝ)..L, d0G (vec2 s y) * sawtoothH δ s ≤ (1 - δ) * ∫ s : ℝ, |d0G (vec2 s y)| := by
-        have hint_l : Integrable (fun s => |d0G (vec2 s y)|) volume :=
-          hc_line.abs.integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
-            (isCompact_Icc (a := -(L + 1)) (b := L + 1)) fun s hs => by
-              by_contra hnot; apply hs
-              have : d0G (vec2 s y) = 0 := by
-                dsimp only [d0G]; rw [hreg.2.2.2.2 0 _ fun hm => hnot (abs_le.mp hm.1), neg_zero]
-              dsimp only; rw [this, abs_zero])
-        rw [intervalIntegral.integral_of_le hL_pos.le]
-        calc ∫ s in Set.Ioc (0 : ℝ) L, d0G (vec2 s y) * sawtoothH δ s
-            ≤ ∫ s in Set.Ioc (0 : ℝ) L, (1 - δ) * |d0G (vec2 s y)| :=
-              setIntegral_mono_on ((hc_line.mul hsp.2.2.2.2.2.2).continuousOn.integrableOn_compact isCompact_Icc
-                |>.mono_set Set.Ioc_subset_Icc_self) (hint_l.const_mul _).integrableOn measurableSet_Ioc fun s _ => by
-                have hH := hsp.1 s
-                calc d0G (vec2 s y) * sawtoothH δ s ≤ |d0G (vec2 s y)| * (1 - δ) :=
-                      mul_le_mul (le_abs_self _) hH.2 hH.1 (abs_nonneg _)
-                  _ = (1 - δ) * |d0G (vec2 s y)| := mul_comm _ _
-          _ = (1 - δ) * ∫ s in Set.Ioc (0 : ℝ) L, |d0G (vec2 s y)| := integral_const_mul _ _
-          _ ≤ (1 - δ) * ∫ s : ℝ, |d0G (vec2 s y)| :=
-              mul_le_mul_of_nonneg_left (setIntegral_le_integral hint_l (Eventually.of_forall fun _ => abs_nonneg _))
-                (by linarith only [hδ1])
-      nlinarith only [hbd1, hbd2, hδ1]
+      have hbd_L : 1 - G (vec2 0 y) ≤ ∫ s in Set.Ioc (-(L + 2)) 0, |d0G (vec2 s y)| := by
+        have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd_line s) (hc_line.intervalIntegrable (-(L + 2)) 0)
+        rw [hG_lo] at hftc
+        calc 1 - G (vec2 0 y) = -(∫ s in (-(L + 2))..0, d0G (vec2 s y)) := by linarith only [hftc]
+          _ ≤ |∫ s in Set.Ioc (-(L + 2)) 0, d0G (vec2 s y)| := by rw [intervalIntegral.integral_of_le (by linarith)]; exact neg_le_abs _
+          _ ≤ ∫ s in Set.Ioc (-(L + 2)) 0, |d0G (vec2 s y)| := abs_integral_le_integral_abs
+      have hbd_M : ∫ s in (0 : ℝ)..L, d0G (vec2 s y) * (sawtoothH δ s - (1 - δ) / 2) ≤
+          ((1 - δ) / 2) * ∫ s in Set.Ioc (0 : ℝ) L, |d0G (vec2 s y)| := by
+        rw [intervalIntegral.integral_of_le hL_pos.le, ← integral_const_mul]
+        refine setIntegral_mono_on
+          ((hc_line.mul (hsp.2.2.2.2.2.2.sub continuous_const)).continuousOn.integrableOn_compact isCompact_Icc
+            |>.mono_set Set.Ioc_subset_Icc_self) (hint_l.const_mul _).integrableOn measurableSet_Ioc fun s _ => ?_
+        have hH := hsp.1 s
+        have hHc : |sawtoothH δ s - (1 - δ) / 2| ≤ (1 - δ) / 2 := abs_le.mpr ⟨by linarith only [hH.1], by linarith only [hH.2]⟩
+        calc d0G (vec2 s y) * (sawtoothH δ s - (1 - δ) / 2)
+            ≤ |d0G (vec2 s y) * (sawtoothH δ s - (1 - δ) / 2)| := le_abs_self _
+          _ = |d0G (vec2 s y)| * |sawtoothH δ s - (1 - δ) / 2| := abs_mul _ _
+          _ ≤ |d0G (vec2 s y)| * ((1 - δ) / 2) := mul_le_mul_of_nonneg_left hHc (abs_nonneg _)
+          _ = ((1 - δ) / 2) * |d0G (vec2 s y)| := mul_comm _ _
+      have hcenter_sub : (∫ s in (0 : ℝ)..L, d0G (vec2 s y) * (sawtoothH δ s - (1 - δ) / 2)) =
+          (∫ s in (0 : ℝ)..L, d0G (vec2 s y) * sawtoothH δ s) - ((1 - δ) / 2) * (G (vec2 L y) - G (vec2 0 y)) := by
+        have hpt : ∀ s, d0G (vec2 s y) * (sawtoothH δ s - (1 - δ) / 2) =
+            d0G (vec2 s y) * sawtoothH δ s - ((1 - δ) / 2) * d0G (vec2 s y) := fun s => by ring
+        simp_rw [hpt]
+        have hi1 : IntervalIntegrable (fun s => d0G (vec2 s y) * sawtoothH δ s) volume 0 L :=
+          (hc_line.mul hsp.2.2.2.2.2.2).intervalIntegrable 0 L
+        have hi2 : IntervalIntegrable (fun s => ((1 - δ) / 2) * d0G (vec2 s y)) volume 0 L :=
+          (continuous_const.mul hc_line).intervalIntegrable 0 L
+        rw [intervalIntegral.integral_sub hi1 hi2, intervalIntegral.integral_const_mul, ← hftc_0L]
+      have hsum_disj : (∫ s in Set.Ioc (-(L + 2)) 0, |d0G (vec2 s y)|) +
+          (∫ s in Set.Ioc (0 : ℝ) L, |d0G (vec2 s y)|) +
+          (∫ s in Set.Ioc L (L + 2), |d0G (vec2 s y)|) ≤ ∫ s : ℝ, |d0G (vec2 s y)| := by
+        rw [← setIntegral_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc hint_l.integrableOn hint_l.integrableOn,
+          Set.Ioc_union_Ioc_eq_Ioc (by linarith only [hL_pos]) hL_pos.le,
+          ← setIntegral_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc hint_l.integrableOn hint_l.integrableOn,
+          Set.Ioc_union_Ioc_eq_Ioc (by linarith only [hL_pos]) (by linarith only [hL_pos])]
+        exact setIntegral_le_integral hint_l (Eventually.of_forall fun _ => abs_nonneg _)
+      nlinarith only [hbd_R, hbd_L, hbd_M, hcenter_sub, hsum_disj, hδ1]
     rw [hbox_eq]
     have hint_rhs : IntegrableOn (fun y => ∫ x0 in (0 : ℝ)..L, G (vec2 x0 y) * sawtoothh δ x0) (Set.Icc (0 : ℝ) L) volume := by
       have hpre : fin2EquivProd ⁻¹' (Set.Icc (0 : ℝ) L ×ˢ Set.Icc (0 : ℝ) L) = box0L L := by
@@ -1565,7 +2693,7 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
       have hioc : volume.restrict (Set.Icc (0 : ℝ) L) = volume.restrict (Set.Ioc (0 : ℝ) L) :=
         Measure.restrict_congr_set (Ioc_ae_eq_Icc (μ := (volume : Measure ℝ))).symm
       dsimp only; rw [hioc, ← intervalIntegral.integral_of_le hL_pos.le]
-    have hint_lhs : IntegrableOn (fun y => (1 - δ) - 2 * (1 - δ) * ∫ s : ℝ, |d0G (vec2 s y)|) (Set.Icc (0 : ℝ) L) volume :=
+    have hint_lhs : IntegrableOn (fun y => (1 - δ) - (1 / 2 : ℝ) * (1 - δ) * ∫ s : ℝ, |d0G (vec2 s y)|) (Set.Icc (0 : ℝ) L) volume :=
       (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)).sub
         (hd0_prod.integral_prod_right.const_mul _).integrableOn
     have hmon := setIntegral_mono_on hint_lhs hint_rhs measurableSet_Icc hslice
@@ -1611,12 +2739,12 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
   have hsq_bd : ∀ q ∈ P.squares,
       ∫ x in q.openRegion, G x * sawtoothh δ (x 0) ≤
         ((1 - δ) / δ) * (if unsignedTilt q.angle ≤ 2 * τ then (unsignedTilt q.angle) ^ 2 else 0) +
-        14 * (1 - δ) * ∫ x in q.openRegion, (|d0G x| + |d1G x|) := by
+        (174 / 100 : ℝ) * (1 - δ) * ∫ x in q.openRegion, (|d0G x| + |d1G x|) := by
     intro q hq
     let gq : ℝ := 1 - w q.angle
     let fq : (Fin 2 → ℝ) → ℝ := fun x => G x - gq
-    have hfq_zero : ∀ x ∈ q.innerBox, fq x = 0 := fun x hx => by
-      dsimp only [fq, G, gq]; rw [smoothTileField_eq_on_innerBox P w hq hx]; ring
+    have hfq_zero : ∀ x ∈ q.innerBox125, fq x = 0 := fun x hx => by
+      dsimp only [fq, G, gq]; rw [smoothTileField_eq_on_innerBox125 P w hq hx]; ring
     have hint_h : IntegrableOn (fun x : Fin 2 → ℝ => sawtoothh δ (x 0)) q.openRegion volume :=
       IntegrableOn.of_bound (by rw [q.volume_openRegion]; exact ENNReal.one_lt_top)
         (hsp.2.2.2.2.2.1.comp (measurable_pi_apply 0)).aestronglyMeasurable ((1 - δ) / δ + 1)
@@ -1766,9 +2894,9 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
         have hgq0 : gq = 0 := by dsimp only [gq]; rw [hw1, sub_self]
         have hnot : ¬ (unsignedTilt q.angle ≤ 2 * τ) := not_le_of_gt hθ
         simp only [hgq0, zero_mul, hnot, ↓reduceIte, mul_zero]; exact le_rfl
-    -- Collar part bound via 1D sawtooth IBP in canonical `(u, v)` + two 1D linear scalings!
+    -- Collar part bound via 1D sawtooth IBP in canonical `(u, v)` + disjoint `innerBox125` collar strips!
     have hcollar_bd : ∫ x in q.openRegion, fq x * sawtoothh δ (x 0) ≤
-        14 * (1 - δ) * ∫ x in q.openRegion, (|d0G x| + |d1G x|) := by
+        (174 / 100 : ℝ) * (1 - δ) * ∫ x in q.openRegion, (|d0G x| + |d1G x|) := by
       let F : ℝ × ℝ → ℝ := fun p => fq (e (vec2 p.1 p.2))
       let Fu : ℝ × ℝ → ℝ := fun p => c * d0G (e (vec2 p.1 p.2)) + s * d1G (e (vec2 p.1 p.2))
       let Fv : ℝ × ℝ → ℝ := fun p => -s * d0G (e (vec2 p.1 p.2)) + c * d1G (e (vec2 p.1 p.2))
@@ -1938,7 +3066,7 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
       -- Per-slice 1D IBP bound for each `v ∈ I0`
       have hslice_ibp : ∀ v ∈ I0,
           ∫ u in (-(1 / 2 : ℝ))..(1 / 2), F (u, v) * sawtoothh δ (q.center 0 + c * u - s * v) ≤
-            2 * (1 - δ) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v)) := by
+            (1415 / 2000 : ℝ) * (1 - δ) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v)) := by
         intro v _
         let sv : ℝ := q.center 0 - s * v
         have hlin : ∀ u, q.center 0 + c * u - s * v = c * u + sv := fun u => by dsimp only [sv]; ring
@@ -1969,27 +3097,52 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
         have hgv_lo : gv (sv - c / 2) = F (-(1 / 2), v) := by
           dsimp only [gv]; congr 1; exact Prod.ext (by field_simp [hc_pos.ne']; ring) rfl
         rw [hgv_hi, hgv_lo]
-        have h_term1 : F (1 / 2, v) * sawtoothH δ (sv + c / 2) ≤ (1 - δ) * |F (1 / 2, v)| := by
-          have hH := hsp.1 (sv + c / 2)
-          calc F (1 / 2, v) * sawtoothH δ (sv + c / 2) ≤ |F (1 / 2, v)| * (1 - δ) :=
-                mul_le_mul (le_abs_self _) hH.2 hH.1 (abs_nonneg _)
-            _ = (1 - δ) * |F (1 / 2, v)| := mul_comm _ _
-        have h_term2 : -(F (-(1 / 2), v) * sawtoothH δ (sv - c / 2)) ≤ (1 - δ) * |F (-(1 / 2), v)| := by
-          have hH := hsp.1 (sv - c / 2)
-          calc -(F (-(1 / 2), v) * sawtoothH δ (sv - c / 2)) = (-F (-(1 / 2), v)) * sawtoothH δ (sv - c / 2) := by ring
-            _ ≤ |F (-(1 / 2), v)| * (1 - δ) := mul_le_mul (neg_le_abs _) hH.2 hH.1 (abs_nonneg _)
-            _ = (1 - δ) * |F (-(1 / 2), v)| := mul_comm _ _
-        have h_term3 : -(∫ t in (sv - c / 2)..(sv + c / 2), gv' t * sawtoothH δ t) ≤ (1 - δ) * ∫ u in I0, Grad (u, v) := by
-          have h3_1 : -(∫ t in (sv - c / 2)..(sv + c / 2), gv' t * sawtoothH δ t) ≤
-              ∫ t in (sv - c / 2)..(sv + c / 2), (1 - δ) * |gv' t| := by
+        have hftc_gv : F (1 / 2, v) - F (-(1 / 2), v) - ∫ t in (sv - c / 2)..(sv + c / 2), gv' t = 0 := by
+          have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := sv - c / 2) (b := sv + c / 2)
+            (fun t _ => hgv_d t) (hgv'_c.intervalIntegrable _ _)
+          rw [hgv_hi, hgv_lo] at h; linarith only [h]
+        have hcenter_eq : F (1 / 2, v) * sawtoothH δ (sv + c / 2) - F (-(1 / 2), v) * sawtoothH δ (sv - c / 2) -
+            ∫ t in (sv - c / 2)..(sv + c / 2), gv' t * sawtoothH δ t =
+            F (1 / 2, v) * (sawtoothH δ (sv + c / 2) - (1 - δ) / 2) -
+            F (-(1 / 2), v) * (sawtoothH δ (sv - c / 2) - (1 - δ) / 2) -
+            ∫ t in (sv - c / 2)..(sv + c / 2), gv' t * (sawtoothH δ t - (1 - δ) / 2) := by
+          have hsub_i : ∫ t in (sv - c / 2)..(sv + c / 2), gv' t * (sawtoothH δ t - (1 - δ) / 2) =
+              (∫ t in (sv - c / 2)..(sv + c / 2), gv' t * sawtoothH δ t) -
+              ((1 - δ) / 2) * ∫ t in (sv - c / 2)..(sv + c / 2), gv' t := by
+            have h1 : ∀ t, gv' t * (sawtoothH δ t - (1 - δ) / 2) = gv' t * sawtoothH δ t - ((1 - δ) / 2) * gv' t := fun t => by ring
+            simp_rw [h1]
+            have hiA : IntervalIntegrable (fun t => gv' t * sawtoothH δ t) volume (sv - c / 2) (sv + c / 2) :=
+              (hgv'_c.mul hsp.2.2.2.2.2.2).intervalIntegrable _ _
+            have hiB : IntervalIntegrable (fun t => ((1 - δ) / 2) * gv' t) volume (sv - c / 2) (sv + c / 2) :=
+              (continuous_const.mul hgv'_c).intervalIntegrable _ _
+            rw [intervalIntegral.integral_sub hiA hiB, intervalIntegral.integral_const_mul]
+          rw [hsub_i]; linear_combination ((1 - δ) / 2) * hftc_gv
+        have hHc_abs : ∀ t, |sawtoothH δ t - (1 - δ) / 2| ≤ (1 - δ) / 2 := fun t => by
+          have hH := hsp.1 t; rw [abs_le]; exact ⟨by linarith only [hH.1], by linarith only [hH.2]⟩
+        have h_term1 : F (1 / 2, v) * (sawtoothH δ (sv + c / 2) - (1 - δ) / 2) ≤ ((1 - δ) / 2) * |F (1 / 2, v)| := by
+          calc F (1 / 2, v) * (sawtoothH δ (sv + c / 2) - (1 - δ) / 2)
+              ≤ |F (1 / 2, v) * (sawtoothH δ (sv + c / 2) - (1 - δ) / 2)| := le_abs_self _
+            _ = |F (1 / 2, v)| * |sawtoothH δ (sv + c / 2) - (1 - δ) / 2| := abs_mul _ _
+            _ ≤ |F (1 / 2, v)| * ((1 - δ) / 2) := mul_le_mul_of_nonneg_left (hHc_abs _) (abs_nonneg _)
+            _ = ((1 - δ) / 2) * |F (1 / 2, v)| := mul_comm _ _
+        have h_term2 : -(F (-(1 / 2), v) * (sawtoothH δ (sv - c / 2) - (1 - δ) / 2)) ≤ ((1 - δ) / 2) * |F (-(1 / 2), v)| := by
+          calc -(F (-(1 / 2), v) * (sawtoothH δ (sv - c / 2) - (1 - δ) / 2))
+              ≤ |F (-(1 / 2), v) * (sawtoothH δ (sv - c / 2) - (1 - δ) / 2)| := neg_le_abs _
+            _ = |F (-(1 / 2), v)| * |sawtoothH δ (sv - c / 2) - (1 - δ) / 2| := abs_mul _ _
+            _ ≤ |F (-(1 / 2), v)| * ((1 - δ) / 2) := mul_le_mul_of_nonneg_left (hHc_abs _) (abs_nonneg _)
+            _ = ((1 - δ) / 2) * |F (-(1 / 2), v)| := mul_comm _ _
+        have h_term3 : -(∫ t in (sv - c / 2)..(sv + c / 2), gv' t * (sawtoothH δ t - (1 - δ) / 2)) ≤ ((1 - δ) / 2) * ∫ u in I0, Grad (u, v) := by
+          have h3_1 : -(∫ t in (sv - c / 2)..(sv + c / 2), gv' t * (sawtoothH δ t - (1 - δ) / 2)) ≤
+              ∫ t in (sv - c / 2)..(sv + c / 2), ((1 - δ) / 2) * |gv' t| := by
             rw [← intervalIntegral.integral_neg]
             refine intervalIntegral.integral_mono_on (by linarith only [hc_pos])
-              ((hgv'_c.mul hsp.2.2.2.2.2.2).neg.intervalIntegrable _ _)
+              ((hgv'_c.mul (hsp.2.2.2.2.2.2.sub continuous_const)).neg.intervalIntegrable _ _)
               ((continuous_const.mul hgv'_c.abs).intervalIntegrable _ _) fun t _ => ?_
-            have hH := hsp.1 t
-            calc -(gv' t * sawtoothH δ t) = (-gv' t) * sawtoothH δ t := by ring
-              _ ≤ |gv' t| * (1 - δ) := mul_le_mul (neg_le_abs _) hH.2 hH.1 (abs_nonneg _)
-              _ = (1 - δ) * |gv' t| := mul_comm _ _
+            calc -(gv' t * (sawtoothH δ t - (1 - δ) / 2))
+                ≤ |gv' t * (sawtoothH δ t - (1 - δ) / 2)| := neg_le_abs _
+              _ = |gv' t| * |sawtoothH δ t - (1 - δ) / 2| := abs_mul _ _
+              _ ≤ |gv' t| * ((1 - δ) / 2) := mul_le_mul_of_nonneg_left (hHc_abs t) (abs_nonneg _)
+              _ = ((1 - δ) / 2) * |gv' t| := mul_comm _ _
           have h3_2 : ∫ t in (sv - c / 2)..(sv + c / 2), |gv' t| = ∫ u in (-(1 / 2 : ℝ))..(1 / 2), |Fu (u, v)| := by
             have hch2 := intervalIntegral.integral_comp_mul_add (f := fun t => |gv' t|)
               (a := -(1 / 2 : ℝ)) (b := 1 / 2) hc_pos.ne' sv
@@ -2010,92 +3163,84 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
           refine setIntegral_mono_on ((hFu_c.abs.continuousOn.integrableOn_compact isCompact_Icc).mono_set Set.Ioo_subset_Icc_self)
             ((hGrad_c.comp (continuous_id.prodMk continuous_const)).continuousOn.integrableOn_compact
               isCompact_Icc |>.mono_set Set.Ioo_subset_Icc_self) measurableSet_Ioo fun u _ => hFu_le (u, v)
-        have hcinv : c⁻¹ ≤ 2 := by rw [inv_le_comm₀ hc_pos (by norm_num)]; linarith only [hc_ge]
-        have hsum_nn : 0 ≤ (1 - δ) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v)) :=
+        have hcinv : c⁻¹ ≤ 1415 / 1000 := by
+          rw [inv_le_comm₀ hc_pos (by norm_num)]
+          have hrt2 : (1000 / 1415 : ℝ) < 1 / Real.sqrt 2 := by
+            have hsq : (1000 / 1415 : ℝ) ^ 2 < (1 / Real.sqrt 2) ^ 2 := by
+              rw [div_pow (1000 : ℝ), div_pow (1 : ℝ), one_pow, Real.sq_sqrt (by norm_num)]; norm_num
+            nlinarith only [hsq, div_pos one_pos (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2))]
+          have hc_rt2 : 1 / Real.sqrt 2 ≤ c := (sinTilt_bounds q.angle).2.2.1
+          linarith only [hc_rt2, hrt2]
+        have hsum_nn : 0 ≤ ((1 - δ) / 2) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v)) :=
           mul_nonneg (by linarith only [hδ1]) (add_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _))
             (setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _)))
         have hbound_in : F (1 / 2, v) * sawtoothH δ (sv + c / 2) - F (-(1 / 2), v) * sawtoothH δ (sv - c / 2) -
             ∫ t in (sv - c / 2)..(sv + c / 2), gv' t * sawtoothH δ t ≤
-            (1 - δ) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v)) := by
-          linarith only [h_term1, h_term2, h_term3]
-        calc c⁻¹ * _ ≤ c⁻¹ * ((1 - δ) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v))) :=
+            ((1 - δ) / 2) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v)) := by
+          rw [hcenter_eq]; linarith only [h_term1, h_term2, h_term3]
+        calc c⁻¹ * _ ≤ c⁻¹ * (((1 - δ) / 2) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v))) :=
               mul_le_mul_of_nonneg_left hbound_in (inv_nonneg.mpr hc_pos.le)
-          _ ≤ 2 * ((1 - δ) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v))) :=
+          _ ≤ (1415 / 1000 : ℝ) * (((1 - δ) / 2) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v))) :=
               mul_le_mul_of_nonneg_right hcinv hsum_nn
-          _ = _ := by ring
-      -- Radial FTC + two 1D linear scalings bound `∫ v in I0, |F (±1/2, v)| ≤ 3 * ∫ v in I0, ∫ u in I0, Grad (u, v)`!
+          _ = (1415 / 2000 : ℝ) * (1 - δ) * (|F (1 / 2, v)| + |F (-(1 / 2), v)| + ∫ u in I0, Grad (u, v)) := by ring
+      -- Radial FTC from `innerBox125` + two disjoint strip integrals!
       have hbdry_side : ∀ (sgn : ℝ), |sgn| = 1 →
-          ∫ v in I0, |F (sgn / 2, v)| ≤ 3 * ∫ v in I0, ∫ u in I0, Grad (u, v) := by
+          ∫ v in I0, |F (sgn / 2, v)| ≤
+            (145 / 100 : ℝ) * ∫ u in (if 0 < sgn then Set.Ioc (123 / 250 : ℝ) (1 / 2) else Set.Ioc (-(1 / 2 : ℝ)) (-(123 / 250))),
+              ∫ w in I0, Grad (u, w) := by
         intro sgn hsgn
         have hpt_rad : ∀ v ∈ I0, |F (sgn / 2, v)| ≤
-            (1 / 5 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) := by
+            (114 / 10000 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) := by
           intro v hv
-          let x0 := e (vec2 ((4 / 5 : ℝ) * (sgn / 2)) ((4 / 5 : ℝ) * v))
+          let x0 := e (vec2 ((123 / 125 : ℝ) * (sgn / 2)) ((123 / 125 : ℝ) * v))
           let dir := e (vec2 (sgn / 2) v) - x0
-          have hseg : ∀ t : ℝ, x0 + t • dir = e (vec2 ((4 / 5 + t / 5) * (sgn / 2)) ((4 / 5 + t / 5) * v)) := fun t => by
+          have hseg : ∀ t : ℝ, x0 + t • dir = e (vec2 ((123 / 125 + (2 / 125) * t) * (sgn / 2)) ((123 / 125 + (2 / 125) * t) * v)) := fun t => by
             ext i; fin_cases i <;> simp [x0, dir, e, rigidEquiv_apply, vec2] <;> ring
-          have hbase_in : x0 ∈ q.innerBox := by
-            have hsymm_eq : (rigidEquiv q.center q.angle).symm x0 ∈
-                Set.pi Set.univ fun _ : Fin 2 => Set.Icc (-(2 / 5 : ℝ)) (2 / 5) := by
-              -- Use `canonLocal` symmetry: `|4/5 * sgn/2| = 2/5` and `|4/5 * v| < 2/5`!
-              have hcl : x0 ∈ q.closedRegion := by
-                have he0 : e (vec2 ((4 / 5 : ℝ) * (sgn / 2)) ((4 / 5 : ℝ) * v)) ∈ q.openRegion := by
-                  rw [← Set.mem_preimage (f := e), hpre_q]
-                  intro i _; fin_cases i
-                  · change -(1 / 2 : ℝ) < 4 / 5 * (sgn / 2) ∧ 4 / 5 * (sgn / 2) < 1 / 2
-                    rcases eq_or_eq_neg_of_abs_eq hsgn with rfl | rfl <;> norm_num
-                  · change -(1 / 2 : ℝ) < 4 / 5 * v ∧ 4 / 5 * v < 1 / 2
-                    exact ⟨by linarith only [hv.1], by linarith only [hv.2]⟩
-                exact q.openRegion_subset_closedRegion he0
-              -- Actually `q.innerBox` is defined with `q.angle` whereas `e` uses `signedTilt q.angle`!
-              -- Since `C_4` permutes the two axes up to sign, `|u| ≤ 2/5 ∧ |v| ≤ 2/5` is invariant under `C_4`!
-              have hperm := q.mem_regions_iff_canonLocal x0
-              -- Even simpler: scale `x0 - q.center` by `5/4`, apply `mem_regions_iff_canonLocal` to `q.center + (5/4) • (x0 - q.center)`!
-              let y0 : Fin 2 → ℝ := q.center + (5 / 4 : ℝ) • (x0 - q.center)
-              have hy0_cl : y0 ∈ q.closedRegion := by
-                rw [(q.mem_regions_iff_canonLocal y0).2]
-                have hy0_eq : y0 = e (vec2 (sgn / 2) v) := by
-                  dsimp only [y0, x0]; rw [he_vec, he_vec]; ext i; fin_cases i <;> simp [vec2] <;> ring
-                rw [hy0_eq]
-                have hcan0 : q.canonLocal (e (vec2 (sgn / 2) v)) 0 = sgn / 2 := by
-                  unfold UnitSquare.canonLocal; rw [he_vec]; simp only [vec2_zero, vec2_one]
-                  have hcs := cosTilt_sq_add_sinTilt_sq q.angle
-                  have habs := abs_signedSin_eq q.angle
-                  have hσ2 : signedSin q.angle ^ 2 = sinTilt q.angle ^ 2 := by rw [← sq_abs, habs]
-                  dsimp only [c, s]
-                  linear_combination (sgn / 2) * (by linarith only [hcs, hσ2] : cosTilt q.angle ^ 2 + signedSin q.angle ^ 2 - 1 = 0)
-                have hcan1 : q.canonLocal (e (vec2 (sgn / 2) v)) 1 = v := by
-                  unfold UnitSquare.canonLocal; rw [he_vec]; simp only [vec2_zero, vec2_one]
-                  have hcs := cosTilt_sq_add_sinTilt_sq q.angle
-                  have habs := abs_signedSin_eq q.angle
-                  have hσ2 : signedSin q.angle ^ 2 = sinTilt q.angle ^ 2 := by rw [← sq_abs, habs]
-                  dsimp only [c, s]
-                  linear_combination v * (by linarith only [hcs, hσ2] : cosTilt q.angle ^ 2 + signedSin q.angle ^ 2 - 1 = 0)
-                rw [hcan0, hcan1, abs_div, hsgn, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-                exact ⟨le_rfl, abs_le.mpr ⟨hv.1.le, hv.2.le⟩⟩
-              have hpre_cl := q.preimage_closedRegion
-              have hy0_std : (rigidEquiv q.center q.angle).symm y0 ∈ stdClosedSquare := by
-                rw [← hpre_cl, Set.mem_preimage, (rigidEquiv q.center q.angle).apply_symm_apply]; exact hy0_cl
-              intro i _
-              have hlin_s : (rigidEquiv q.center q.angle).symm x0 i = (4 / 5 : ℝ) * (rigidEquiv q.center q.angle).symm y0 i := by
-                rw [rigidEquiv_symm_apply, rigidEquiv_symm_apply]
-                fin_cases i <;> simp only [y0, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
-                  smul_eq_mul, add_sub_cancel_left, vec2, Fin.isValue] <;> split_ifs <;> ring
-              rw [hlin_s]
-              have hi := hy0_std i (Set.mem_univ i); exact ⟨by linarith only [hi.1], by linarith only [hi.2]⟩
-            exact hsymm_eq
-          have hdir_bd : ∀ i : Fin 2, |dir i| ≤ 1 / 5 := fun i => by
-            have hnorm : normSq2 dir = (1 / 5 : ℝ) ^ 2 * ((sgn / 2) ^ 2 + v ^ 2) := by
-              have h1 : dir = e (vec2 (sgn / 2) v) - e (vec2 ((4 / 5 : ℝ) * (sgn / 2)) ((4 / 5 : ℝ) * v)) := rfl
+          have hbase_in : x0 ∈ q.innerBox125 := by
+            let y0 : Fin 2 → ℝ := q.center + (125 / 123 : ℝ) • (x0 - q.center)
+            have hy0_cl : y0 ∈ q.closedRegion := by
+              rw [(q.mem_regions_iff_canonLocal y0).2]
+              have hy0_eq : y0 = e (vec2 (sgn / 2) v) := by
+                dsimp only [y0, x0]; rw [he_vec, he_vec]; ext i; fin_cases i <;> simp [vec2] <;> ring
+              rw [hy0_eq]
+              have hcan0 : q.canonLocal (e (vec2 (sgn / 2) v)) 0 = sgn / 2 := by
+                unfold UnitSquare.canonLocal; rw [he_vec]; simp only [vec2_zero, vec2_one]
+                have hcs := cosTilt_sq_add_sinTilt_sq q.angle
+                have habs := abs_signedSin_eq q.angle
+                have hσ2 : signedSin q.angle ^ 2 = sinTilt q.angle ^ 2 := by rw [← sq_abs, habs]
+                dsimp only [c, s]
+                linear_combination (sgn / 2) * (by linarith only [hcs, hσ2] : cosTilt q.angle ^ 2 + signedSin q.angle ^ 2 - 1 = 0)
+              have hcan1 : q.canonLocal (e (vec2 (sgn / 2) v)) 1 = v := by
+                unfold UnitSquare.canonLocal; rw [he_vec]; simp only [vec2_zero, vec2_one]
+                have hcs := cosTilt_sq_add_sinTilt_sq q.angle
+                have habs := abs_signedSin_eq q.angle
+                have hσ2 : signedSin q.angle ^ 2 = sinTilt q.angle ^ 2 := by rw [← sq_abs, habs]
+                dsimp only [c, s]
+                linear_combination v * (by linarith only [hcs, hσ2] : cosTilt q.angle ^ 2 + signedSin q.angle ^ 2 - 1 = 0)
+              rw [hcan0, hcan1, abs_div, hsgn, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+              exact ⟨le_rfl, abs_le.mpr ⟨hv.1.le, hv.2.le⟩⟩
+            have hpre_cl := q.preimage_closedRegion
+            have hy0_std : (rigidEquiv q.center q.angle).symm y0 ∈ stdClosedSquare := by
+              rw [← hpre_cl, Set.mem_preimage, (rigidEquiv q.center q.angle).apply_symm_apply]; exact hy0_cl
+            intro i _
+            have hlin_s : (rigidEquiv q.center q.angle).symm x0 i = (123 / 125 : ℝ) * (rigidEquiv q.center q.angle).symm y0 i := by
+              rw [rigidEquiv_symm_apply, rigidEquiv_symm_apply]
+              fin_cases i <;> simp only [y0, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
+                smul_eq_mul, add_sub_cancel_left, vec2, Fin.isValue] <;> split_ifs <;> ring
+            rw [hlin_s]
+            have hi := hy0_std i (Set.mem_univ i); exact ⟨by linarith only [hi.1], by linarith only [hi.2]⟩
+          have hdir_bd : ∀ i : Fin 2, |dir i| ≤ 114 / 10000 := fun i => by
+            have hnorm : normSq2 dir = (2 / 125 : ℝ) ^ 2 * ((sgn / 2) ^ 2 + v ^ 2) := by
+              have h1 : dir = e (vec2 (sgn / 2) v) - e (vec2 ((123 / 125 : ℝ) * (sgn / 2)) ((123 / 125 : ℝ) * v)) := rfl
               rw [h1, rigidEquiv_preserves_normSq]; unfold normSq2; simp only [Pi.sub_apply, vec2_zero, vec2_one]; ring
-            have hsq : dir i ^ 2 ≤ (1 / 5 : ℝ) ^ 2 := by
+            have hsq : dir i ^ 2 ≤ (114 / 10000 : ℝ) ^ 2 := by
               have hsgn2 : sgn ^ 2 = 1 := by rw [← sq_abs, hsgn]; norm_num
               have hv2 : v ^ 2 < 1 / 4 := by
                 have := abs_lt.mpr hv; rw [← sq_abs]; nlinarith only [this, abs_nonneg v]
-              have htot : normSq2 dir ≤ (1 / 5 : ℝ) ^ 2 := by rw [hnorm]; nlinarith only [hsgn2, hv2]
+              have htot : normSq2 dir ≤ (114 / 10000 : ℝ) ^ 2 := by rw [hnorm]; nlinarith only [hsgn2, hv2]
               unfold normSq2 at htot; fin_cases i
-              · change dir 0 ^ 2 ≤ (1 / 5 : ℝ) ^ 2; nlinarith only [htot, sq_nonneg (dir 1)]
-              · change dir 1 ^ 2 ≤ (1 / 5 : ℝ) ^ 2; nlinarith only [htot, sq_nonneg (dir 0)]
+              · change dir 0 ^ 2 ≤ (114 / 10000 : ℝ) ^ 2; nlinarith only [htot, sq_nonneg (dir 1)]
+              · change dir 1 ^ 2 ≤ (114 / 10000 : ℝ) ^ 2; nlinarith only [htot, sq_nonneg (dir 0)]
             rw [← sq_abs] at hsq; nlinarith only [hsq, abs_nonneg (dir i)]
           have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
             (fun t _ => hline_deriv x0 dir t)
@@ -2109,54 +3254,53 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
           calc |∫ t in Set.Ioo (0 : ℝ) 1, (dir 0 * d0G (x0 + t • dir) + dir 1 * d1G (x0 + t • dir))|
               ≤ ∫ t in Set.Ioo (0 : ℝ) 1, |dir 0 * d0G (x0 + t • dir) + dir 1 * d1G (x0 + t • dir)| :=
                 abs_integral_le_integral_abs
-            _ ≤ ∫ t in Set.Ioo (0 : ℝ) 1, (1 / 5 : ℝ) * Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) := by
+            _ ≤ ∫ t in Set.Ioo (0 : ℝ) 1, (114 / 10000 : ℝ) * Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) := by
                 refine setIntegral_mono_on
                   ((((continuous_const.mul (hd0G_c.comp (continuous_const.add (continuous_id.smul continuous_const)))).add
                     (continuous_const.mul (hd1G_c.comp (continuous_const.add (continuous_id.smul continuous_const))))).abs).continuousOn.integrableOn_compact
                     isCompact_Icc |>.mono_set Set.Ioo_subset_Icc_self)
                   ((continuous_const.mul (hGrad_c.comp
-                    (((continuous_const.add (continuous_id.div_const 5)).mul continuous_const).prodMk
-                      ((continuous_const.add (continuous_id.div_const 5)).mul continuous_const)))).continuousOn.integrableOn_compact
+                    (((continuous_const.add (continuous_const.mul continuous_id)).mul continuous_const).prodMk
+                      ((continuous_const.add (continuous_const.mul continuous_id)).mul continuous_const)))).continuousOn.integrableOn_compact
                     isCompact_Icc |>.mono_set Set.Ioo_subset_Icc_self)
                   measurableSet_Ioo fun t _ => ?_
                 rw [hseg t]; dsimp only [Grad]
                 calc |dir 0 * d0G _ + dir 1 * d1G _|
                     ≤ |dir 0| * |d0G _| + |dir 1| * |d1G _| := by simpa [abs_mul] using abs_add_le (dir 0 * d0G _) (dir 1 * d1G _)
-                  _ ≤ (1 / 5) * |d0G _| + (1 / 5) * |d1G _| :=
+                  _ ≤ (114 / 10000) * |d0G _| + (114 / 10000) * |d1G _| :=
                       add_le_add (mul_le_mul_of_nonneg_right (hdir_bd 0) (abs_nonneg _))
                         (mul_le_mul_of_nonneg_right (hdir_bd 1) (abs_nonneg _))
                   _ = _ := by ring
             _ = _ := integral_const_mul _ _
-        have hcomp_c : Continuous (fun p : ℝ × ℝ => Grad ((4 / 5 + p.1 / 5) * (sgn / 2), (4 / 5 + p.1 / 5) * p.2)) :=
-          hGrad_c.comp (((continuous_const.add (continuous_fst.div_const 5)).mul continuous_const).prodMk
-            ((continuous_const.add (continuous_fst.div_const 5)).mul continuous_snd))
-        have hint_p : IntegrableOn (fun p : ℝ × ℝ => Grad ((4 / 5 + p.1 / 5) * (sgn / 2), (4 / 5 + p.1 / 5) * p.2))
+        have hcomp_c : Continuous (fun p : ℝ × ℝ => Grad ((123 / 125 + (2 / 125) * p.1) * (sgn / 2), (123 / 125 + (2 / 125) * p.1) * p.2)) :=
+          hGrad_c.comp (((continuous_const.add (continuous_const.mul continuous_fst)).mul continuous_const).prodMk
+            ((continuous_const.add (continuous_const.mul continuous_fst)).mul continuous_snd))
+        have hint_p : IntegrableOn (fun p : ℝ × ℝ => Grad ((123 / 125 + (2 / 125) * p.1) * (sgn / 2), (123 / 125 + (2 / 125) * p.1) * p.2))
             (Set.Ioo (0 : ℝ) 1 ×ˢ I0) (volume.prod volume) := by
           rw [← Measure.volume_eq_prod]
           exact (hcomp_c.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
             (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
         have hF_c : Continuous (fun v : ℝ => |F (sgn / 2, v)|) :=
           ((hG_c.sub continuous_const).comp (he_cont.comp (continuous_const.prodMk continuous_id))).abs
-        have hint_p' : Integrable (fun p : ℝ × ℝ => Grad ((4 / 5 + p.1 / 5) * (sgn / 2), (4 / 5 + p.1 / 5) * p.2))
+        have hint_p' : Integrable (fun p : ℝ × ℝ => Grad ((123 / 125 + (2 / 125) * p.1) * (sgn / 2), (123 / 125 + (2 / 125) * p.1) * p.2))
             ((volume.restrict (Set.Ioo (0 : ℝ) 1)).prod (volume.restrict I0)) := by
           rw [Measure.prod_restrict]; exact hint_p
         have h1 : ∫ v in I0, |F (sgn / 2, v)| ≤
-            (1 / 5 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) := by
+            (114 / 10000 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) := by
           calc ∫ v in I0, |F (sgn / 2, v)|
-              ≤ ∫ v in I0, (1 / 5 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) :=
+              ≤ ∫ v in I0, (114 / 10000 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) :=
                 setIntegral_mono_on ((hF_c.continuousOn.integrableOn_compact isCompact_Icc).mono_set Set.Ioo_subset_Icc_self)
                   (hint_p'.integral_prod_right.const_mul _) measurableSet_Ioo hpt_rad
-            _ = (1 / 5 : ℝ) * ∫ v in I0, ∫ t in Set.Ioo (0 : ℝ) 1, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) :=
+            _ = (114 / 10000 : ℝ) * ∫ v in I0, ∫ t in Set.Ioo (0 : ℝ) 1, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) :=
                 integral_const_mul _ _
-            _ = (1 / 5 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) := by
+            _ = (114 / 10000 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) := by
                 congr 1; rw [← setIntegral_prod_symm_real hint_p, setIntegral_prod_real hint_p]
-        -- 1D scaling in `v` for each `t ∈ (0, 1)`, then 1D scaling in `t`!
         have hscale_v : ∀ t ∈ Set.Ioo (0 : ℝ) 1,
-            ∫ v in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) ≤
-              (5 / 4 : ℝ) * ∫ w in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), w) := by
+            ∫ v in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) ≤
+              (125 / 123 : ℝ) * ∫ w in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), w) := by
           intro t ht
-          let lam : ℝ := 4 / 5 + t / 5
-          have hlam_lo : 4 / 5 ≤ lam := by dsimp only [lam]; linarith only [ht.1]
+          let lam : ℝ := 123 / 125 + (2 / 125) * t
+          have hlam_lo : 123 / 125 ≤ lam := by dsimp only [lam]; linarith only [ht.1]
           have hlam_hi : lam ≤ 1 := by dsimp only [lam]; linarith only [ht.2]
           have hlam_pos : 0 < lam := by linarith only [hlam_lo]
           have hioo : volume.restrict I0 = volume.restrict (Set.Ioc (-(1 / 2 : ℝ)) (1 / 2)) :=
@@ -2173,75 +3317,50 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
               |>.mono_set Set.Ioc_subset_Icc_self)
             (Eventually.of_forall fun _ => add_nonneg (abs_nonneg _) (abs_nonneg _)) (Eventually.of_forall hsub)
           rw [← hioo] at hmono
-          have hinv_le : lam⁻¹ ≤ 5 / 4 := by rw [inv_le_comm₀ hlam_pos (by norm_num)]; linarith only [hlam_lo]
+          have hinv_le : lam⁻¹ ≤ 125 / 123 := by rw [inv_le_comm₀ hlam_pos (by norm_num)]; linarith only [hlam_lo]
           have hnn : 0 ≤ ∫ w in I0, Grad (lam * (sgn / 2), w) :=
             setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _)
           calc lam⁻¹ * ∫ w in Set.Ioc (lam * (-(1 / 2 : ℝ))) (lam * (1 / 2)), Grad (lam * (sgn / 2), w)
               ≤ lam⁻¹ * ∫ w in I0, Grad (lam * (sgn / 2), w) := mul_le_mul_of_nonneg_left hmono (inv_nonneg.mpr hlam_pos.le)
-            _ ≤ (5 / 4 : ℝ) * ∫ w in I0, Grad (lam * (sgn / 2), w) := mul_le_mul_of_nonneg_right hinv_le hnn
-            _ = (5 / 4 : ℝ) * ∫ w in Set.Ioc (-(1 / 2 : ℝ)) (1 / 2), Grad ((4 / 5 + t / 5) * (sgn / 2), w) := by rw [hioo]
-        have hGrad_int2 : IntegrableOn Grad (I0 ×ˢ I0) (volume.prod volume) := by
-          rw [← Measure.volume_eq_prod]
-          exact (hGrad_c.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
-            (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
-        have h2 : ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) ≤
-            (5 / 4 : ℝ) * (10 * ∫ u in I0, ∫ w in I0, Grad (u, w)) := by
-          have hint_mw : IntegrableOn (fun t : ℝ => ∫ w in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), w)) (Set.Ioo (0 : ℝ) 1) volume := by
-            have hcomp_mw : IntegrableOn (fun p : ℝ × ℝ => Grad ((4 / 5 + p.1 / 5) * (sgn / 2), p.2))
+            _ ≤ (125 / 123 : ℝ) * ∫ w in I0, Grad (lam * (sgn / 2), w) := mul_le_mul_of_nonneg_right hinv_le hnn
+            _ = (125 / 123 : ℝ) * ∫ w in Set.Ioc (-(1 / 2 : ℝ)) (1 / 2), Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), w) := by rw [hioo]
+        have h2 : ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) ≤
+            (125 / 123 : ℝ) * (125 * ∫ u in (if 0 < sgn then Set.Ioc (123 / 250 : ℝ) (1 / 2) else Set.Ioc (-(1 / 2 : ℝ)) (-(123 / 250))),
+              ∫ w in I0, Grad (u, w)) := by
+          have hint_mw : IntegrableOn (fun t : ℝ => ∫ w in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), w)) (Set.Ioo (0 : ℝ) 1) volume := by
+            have hcomp_mw : IntegrableOn (fun p : ℝ × ℝ => Grad ((123 / 125 + (2 / 125) * p.1) * (sgn / 2), p.2))
                 (Set.Ioo (0 : ℝ) 1 ×ˢ I0) (volume.prod volume) := by
               rw [← Measure.volume_eq_prod]
-              exact ((hGrad_c.comp (((continuous_const.add (continuous_fst.div_const 5)).mul continuous_const).prodMk continuous_snd)).continuousOn.integrableOn_compact
+              exact ((hGrad_c.comp (((continuous_const.add (continuous_const.mul continuous_fst)).mul continuous_const).prodMk continuous_snd)).continuousOn.integrableOn_compact
                 (isCompact_Icc.prod isCompact_Icc)).mono_set (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
             rw [IntegrableOn, ← Measure.prod_restrict] at hcomp_mw
             exact hcomp_mw.integral_prod_left
-          have hstep1 : ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), (4 / 5 + t / 5) * v) ≤
-              (5 / 4 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, ∫ w in I0, Grad ((4 / 5 + t / 5) * (sgn / 2), w) := by
+          have hstep1 : ∫ t in Set.Ioo (0 : ℝ) 1, ∫ v in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), (123 / 125 + (2 / 125) * t) * v) ≤
+              (125 / 123 : ℝ) * ∫ t in Set.Ioo (0 : ℝ) 1, ∫ w in I0, Grad ((123 / 125 + (2 / 125) * t) * (sgn / 2), w) := by
             rw [← integral_const_mul]
             exact setIntegral_mono_on hint_p'.integral_prod_left (hint_mw.const_mul _) measurableSet_Ioo hscale_v
           refine hstep1.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
-          -- Change variables `u = (sgn / 10) * t + (2 * sgn / 5)` (slope `±1/10`, interval inside `I0 = (-1/2, 1/2)`)
-          have hsgn_ne : sgn / 10 ≠ 0 := by
+          have hsgn_ne : sgn / 125 ≠ 0 := by
             rcases eq_or_eq_neg_of_abs_eq hsgn with rfl | rfl <;> norm_num
-          have hlin_u : ∀ t : ℝ, (4 / 5 + t / 5) * (sgn / 2) = (sgn / 10) * t + (2 * sgn / 5) := fun t => by ring
+          have hlin_u : ∀ t : ℝ, (123 / 125 + (2 / 125) * t) * (sgn / 2) = (sgn / 125) * t + (123 * sgn / 250) := fun t => by ring
           simp_rw [hlin_u]
           have hioo01 : volume.restrict (Set.Ioo (0 : ℝ) 1) = volume.restrict (Set.Ioc (0 : ℝ) 1) :=
             Measure.restrict_congr_set Ioo_ae_eq_Ioc
           rw [hioo01, ← intervalIntegral.integral_of_le zero_le_one]
           have hch_t := intervalIntegral.integral_comp_mul_add (f := fun u => ∫ w in I0, Grad (u, w))
-            (a := (0 : ℝ)) (b := 1) hsgn_ne (2 * sgn / 5)
+            (a := (0 : ℝ)) (b := 1) hsgn_ne (123 * sgn / 250)
           simp only [smul_eq_mul] at hch_t
           rw [hch_t]
-          have hGrad_ioc : IntegrableOn (fun u => ∫ w in I0, Grad (u, w)) (Set.Ioc (-(1 / 2 : ℝ)) (1 / 2)) volume := by
-            have h1 : IntegrableOn Grad (Set.Ioc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ I0) (volume.prod volume) := by
-              rw [← Measure.volume_eq_prod]
-              exact (hGrad_c.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
-                (Set.prod_mono Set.Ioc_subset_Icc_self Set.Ioo_subset_Icc_self)
-            rw [IntegrableOn, ← Measure.prod_restrict] at h1
-            exact h1.integral_prod_left
-          have hioo_half : volume.restrict (Set.Ioc (-(1 / 2 : ℝ)) (1 / 2)) = volume.restrict I0 :=
-            Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm
           rcases eq_or_eq_neg_of_abs_eq hsgn with rfl | rfl
           · norm_num
-            rw [intervalIntegral.integral_of_le (by norm_num : (2 / 5 : ℝ) ≤ 1 / 2)]
-            have hsub : Set.Ioc (2 / 5 : ℝ) (1 / 2) ⊆ Set.Ioc (-(1 / 2 : ℝ)) (1 / 2) := fun u hu => ⟨by linarith only [hu.1], hu.2⟩
-            have hmono := setIntegral_mono_set hGrad_ioc
-              (Eventually.of_forall fun _ => setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _))
-              (Eventually.of_forall hsub)
-            rw [hioo_half] at hmono
-            linarith only [hmono]
+            rw [intervalIntegral.integral_of_le (by norm_num : (123 / 250 : ℝ) ≤ 1 / 2)]
           · norm_num
-            rw [intervalIntegral.integral_symm, mul_neg, neg_neg, intervalIntegral.integral_of_le (by norm_num : -(1 / 2 : ℝ) ≤ -(2 / 5))]
-            have hsub : Set.Ioc (-(1 / 2 : ℝ)) (-(2 / 5)) ⊆ Set.Ioc (-(1 / 2 : ℝ)) (1 / 2) := fun u hu => ⟨hu.1, by linarith only [hu.2]⟩
-            have hmono := setIntegral_mono_set hGrad_ioc
-              (Eventually.of_forall fun _ => setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _))
-              (Eventually.of_forall hsub)
-            rw [hioo_half] at hmono
-            linarith only [hmono]
-        have hswap : ∫ u in I0, ∫ w in I0, Grad (u, w) = ∫ v in I0, ∫ u in I0, Grad (u, v) := by
-          rw [← setIntegral_prod_real hGrad_int2, setIntegral_prod_symm_real hGrad_int2]
-        have hnn : 0 ≤ ∫ v in I0, ∫ u in I0, Grad (u, v) :=
-          setIntegral_nonneg measurableSet_Ioo fun _ _ => setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _)
-        rw [hswap] at h2; nlinarith only [h1, h2, hnn]
+            rw [intervalIntegral.integral_symm, mul_neg, neg_neg, intervalIntegral.integral_of_le (by norm_num : -(1 / 2 : ℝ) ≤ -(123 / 250))]
+        have hnn : 0 ≤ ∫ u in (if 0 < sgn then Set.Ioc (123 / 250 : ℝ) (1 / 2) else Set.Ioc (-(1 / 2 : ℝ)) (-(123 / 250))),
+            ∫ w in I0, Grad (u, w) :=
+          setIntegral_nonneg (by split_ifs <;> exact measurableSet_Ioc) fun _ _ =>
+            setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _)
+        nlinarith only [h1, h2, hnn]
       rw [hL_eq, hGrad_eq]
       have hF_c1 : Continuous (fun v : ℝ => |F (1 / 2, v)|) :=
         ((hG_c.sub continuous_const).comp (he_cont.comp (continuous_const.prodMk continuous_id))).abs
@@ -2282,12 +3401,38 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
       have hb1 := hbdry_side 1 (by norm_num)
       have hb2 := hbdry_side (-1) (by norm_num)
       norm_num at hb1 hb2
-      nlinarith only [hmon, hb1, hb2, hδ1]
+      have hGrad_ioc : IntegrableOn (fun u => ∫ w in I0, Grad (u, w)) (Set.Ioc (-(1 / 2 : ℝ)) (1 / 2)) volume := by
+        have h1 : IntegrableOn Grad (Set.Ioc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ I0) (volume.prod volume) := by
+          rw [← Measure.volume_eq_prod]
+          exact (hGrad_c.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+            (Set.prod_mono Set.Ioc_subset_Icc_self Set.Ioo_subset_Icc_self)
+        rw [IntegrableOn, ← Measure.prod_restrict] at h1
+        exact h1.integral_prod_left
+      have hdisj_sum : (∫ u in Set.Ioc (123 / 250 : ℝ) (1 / 2), ∫ w in I0, Grad (u, w)) +
+          (∫ u in Set.Ioc (-(1 / 2 : ℝ)) (-(123 / 250)), ∫ w in I0, Grad (u, w)) ≤
+          ∫ v in I0, ∫ u in I0, Grad (u, v) := by
+        have hsub1 : Set.Ioc (123 / 250 : ℝ) (1 / 2) ⊆ Set.Ioc (-(1 / 2 : ℝ)) (1 / 2) := fun u hu => ⟨by linarith only [hu.1], hu.2⟩
+        have hsub2 : Set.Ioc (-(1 / 2 : ℝ)) (-(123 / 250)) ⊆ Set.Ioc (-(1 / 2 : ℝ)) (1 / 2) := fun u hu => ⟨hu.1, by linarith only [hu.2]⟩
+        have hdisj : Disjoint (Set.Ioc (123 / 250 : ℝ) (1 / 2)) (Set.Ioc (-(1 / 2 : ℝ)) (-(123 / 250))) :=
+          Set.disjoint_left.mpr fun u h1 h2 => by linarith only [h1.1, h2.2]
+        rw [← setIntegral_union hdisj measurableSet_Ioc (hGrad_ioc.mono_set hsub1) (hGrad_ioc.mono_set hsub2)]
+        have hmono_u := setIntegral_mono_set hGrad_ioc
+          (Eventually.of_forall fun _ => setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _))
+          (Eventually.of_forall (Set.union_subset hsub1 hsub2))
+        have hioo_half : volume.restrict (Set.Ioc (-(1 / 2 : ℝ)) (1 / 2)) = volume.restrict I0 :=
+          Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm
+        rw [hioo_half] at hmono_u
+        have hswap : ∫ u in I0, ∫ w in I0, Grad (u, w) = ∫ v in I0, ∫ u in I0, Grad (u, v) := by
+          rw [← setIntegral_prod_real hGrad_int2, setIntegral_prod_symm_real hGrad_int2]
+        exact hmono_u.trans_eq hswap
+      have hgrad_nn : 0 ≤ ∫ v in I0, ∫ u in I0, Grad (u, v) :=
+        setIntegral_nonneg measurableSet_Ioo fun _ _ => setIntegral_nonneg measurableSet_Ioo fun _ _ => add_nonneg (abs_nonneg _) (abs_nonneg _)
+      nlinarith only [hmon, hb1, hb2, hdisj_sum, hδ1, hgrad_nn]
     rw [hsplit_q]; linarith only [hconst_bd, hcollar_bd]
   -- Sum over all `q ∈ P.squares` and compare `hI_low` with `hI_split`
   have hsum_bd : ∑ q ∈ P.squares, ∫ x in q.openRegion, G x * sawtoothh δ (x 0) ≤
       ((1 - δ) / δ) * (∑ q ∈ P.squares.filter (fun q => unsignedTilt q.angle ≤ 2 * τ), (unsignedTilt q.angle) ^ 2) +
-      14 * (1 - δ) * ((∫ x, |d0G x|) + (∫ x, |d1G x|)) := by
+      (174 / 100 : ℝ) * (1 - δ) * ((∫ x, |d0G x|) + (∫ x, |d1G x|)) := by
     have h1 := Finset.sum_le_sum hsq_bd
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.sum_filter] at h1
     have hsum_grad : ∑ q ∈ P.squares, ∫ x in q.openRegion, (|d0G x| + |d1G x|) ≤ (∫ x, |d0G x|) + (∫ x, |d1G x|) := by
@@ -2309,17 +3454,18 @@ theorem projection_surplus_raw {k : ℕ} (hk : 2 ≤ k) {δ τ : ℝ}
     have heq : (fun x => |d1G x|) = fun x => |smoothTileField_d1 P w 1 x| := funext fun x => abs_neg _
     rw [heq]; calc ∫ x, |smoothTileField_d1 P w 1 x| ≤ C_con * (1 / τ) * D := h
       _ = C_con * (D / τ) := by ring
-  have hcomb : (1 - δ) * L ≤ D + 30 * (1 - δ) * C_con * (D / τ) +
+  have hcomb : (1 - δ) * L ≤ D + 4 * (1 - δ) * C_con * (D / τ) +
       ((1 - δ) / δ) * ∑ q ∈ P.squares.filter (fun q => unsignedTilt q.angle ≤ 2 * τ), (unsignedTilt q.angle) ^ 2 := by
-    nlinarith only [hI_low, hI_split, hV_bd, hsum_bd, hd0_le, hd1_le, hδ1]
+    have h0nn : 0 ≤ C_con * (D / τ) := mul_nonneg C_con_pos.le (div_nonneg (wastedArea_nonneg P) hτ0.le)
+    nlinarith only [hI_low, hI_split, hV_bd, hsum_bd, hd0_le, hd1_le, hδ1, h0nn]
   have h1d : 1 / 2 ≤ 1 - δ := by linarith only [hδ1]
   have h1d_pos : 0 < 1 - δ := by linarith only [h1d]
   have hdiv := div_le_div_of_nonneg_right hcomb h1d_pos.le
   rw [mul_div_cancel_left₀ _ h1d_pos.ne'] at hdiv
   have hD_nn : 0 ≤ D := wastedArea_nonneg P
   have hD2 : D / (1 - δ) ≤ 2 * D := by rw [div_le_iff₀ h1d_pos]; nlinarith only [hD_nn, h1d]
-  have hterm2 : 30 * (1 - δ) * C_con * (D / τ) / (1 - δ) ≤ C_AS * (D / τ) := by
-    rw [show 30 * (1 - δ) * C_con * (D / τ) / (1 - δ) = 30 * C_con * (D / τ) by field_simp [h1d_pos.ne']]
+  have hterm2 : 4 * (1 - δ) * C_con * (D / τ) / (1 - δ) ≤ C_AS * (D / τ) := by
+    rw [show 4 * (1 - δ) * C_con * (D / τ) / (1 - δ) = 4 * C_con * (D / τ) by field_simp [h1d_pos.ne']]
     unfold C_AS; nlinarith only [C_con_pos, div_nonneg hD_nn hτ0.le]
   have hterm3 : ((1 - δ) / δ) * (∑ q ∈ P.squares.filter (fun q => unsignedTilt q.angle ≤ 2 * τ), (unsignedTilt q.angle) ^ 2) / (1 - δ) =
       (1 / δ) * ∑ q ∈ P.squares.filter (fun q => unsignedTilt q.angle ≤ 2 * τ), (unsignedTilt q.angle) ^ 2 := by
@@ -2359,11 +3505,11 @@ theorem projection_surplus_ineq {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} (hδ0 : 0 < 
   linarith only [hmul, h2d]
 
 /-- Explicit uniform waste floor constant `c_floor`. -/
-def c_floor : ℝ := min (1 / 2) (min (3 / (160 * C_AS)) (min (1 / 16) (1 / (32 * C_sob + 1))))
+def c_floor : ℝ := min (1 / 2) (min (3 / (160 * C_AS)) (min (1 / 16) (1 / (5 * C_con))))
 
 theorem c_floor_pos : 0 < c_floor := by
   unfold c_floor
-  have h1 := C_AS_pos; have h2 := C_sob_pos
+  have h1 := C_AS_pos; have h2 := C_con_pos
   exact lt_min (by norm_num) (lt_min (by positivity) (lt_min (by norm_num) (by positivity)))
 
 /-- **Uniform Wasted-Area Floor (`wastedArea_pos_floor`)**: for every `k ≥ 2`, `δ ∈ (0, 1/2]`,
@@ -2448,10 +3594,14 @@ theorem wastedArea_pos_floor {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} (hδ0 : 0 < δ)
     have hquad : (9 / 64 : ℝ) ≤ D + 4 * C_sob * D ^ 2 := by linarith only [hLδ_ge, hps, hθ_sin, hsob]
     by_contra hlt; push Not at hlt
     have hD1 : D < 1 / 16 := hlt.trans_le ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
-    have hD2 : D < 1 / (32 * C_sob + 1) := hlt.trans_le ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
+    have hD2 : D < 1 / (5 * C_con) := hlt.trans_le ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
     have hprod : 4 * C_sob * D ^ 2 ≤ (1 / 16 : ℝ) := by
-      have h1 : D * (32 * C_sob + 1) < 1 := (lt_div_iff₀ (by have := C_sob_pos; positivity)).mp hD2
-      nlinarith only [h1, hD1, hD_nn, C_sob_pos]
+      have h1 : D * (5 * C_con) < 1 := (lt_div_iff₀ (by have := C_con_pos; positivity)).mp hD2
+      have hnn : 0 ≤ D * (5 * C_con) := mul_nonneg hD_nn (by have := C_con_pos; positivity)
+      have hsq : (D * (5 * C_con)) ^ 2 ≤ 1 := by nlinarith only [h1, hnn]
+      unfold C_sob
+      have heq_s : 4 * ((26 / 100 : ℝ) * C_con ^ 2) * D ^ 2 = (26 / 625 : ℝ) * (D * (5 * C_con)) ^ 2 := by ring
+      nlinarith only [hsq, heq_s]
     linarith only [hquad, hD1, hprod]
 
 end SquarePacking

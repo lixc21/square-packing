@@ -127,56 +127,94 @@ theorem abs_signedTilt_sub_eq_angleDistC4 {α β : ℝ}
     rw [hm1, hm2]; push_cast; ring
   rw [hrew, unsignedTilt_add_int_mul_pi_div_two, unsignedTilt_eq_abs_of_abs_le hdiff_le]
 
+/-- Piecewise-linear `2`-Lipschitz ramp on `[1/2, 1]`. -/
+def etaHalf (t : ℝ) : ℝ :=
+  if t ≤ 1 / 2 then 0 else if 1 ≤ t then 1 else 2 * t - 1
+
+private theorem etaHalf_props :
+    (∀ t, 0 ≤ etaHalf t ∧ etaHalf t ≤ 1) ∧
+    (∀ t, t ≤ 1 / 2 → etaHalf t = 0) ∧
+    (∀ t, 1 ≤ t → etaHalf t = 1) ∧
+    (∀ s t, s ≤ t → etaHalf s ≤ etaHalf t) ∧
+    (∀ s t, |etaHalf s - etaHalf t| ≤ 2 * |s - t|) := by
+  have hclamp : ∀ t, etaHalf t = max 0 (min 1 (2 * t - 1)) := fun t => by
+    unfold etaHalf; split_ifs with h1 h2
+    · rw [min_eq_right (by linarith), max_eq_left (by linarith)]
+    · rw [min_eq_left (by linarith), max_eq_right (by norm_num)]
+    · rw [min_eq_right (by linarith), max_eq_right (by linarith)]
+  refine ⟨fun t => by rw [hclamp]; exact ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩,
+    fun t ht => by unfold etaHalf; simp only [ht, ↓reduceIte],
+    fun t ht => by unfold etaHalf; simp only [show ¬ t ≤ 1 / 2 by linarith, ht, ↓reduceIte],
+    fun s t hst => by
+      rw [hclamp, hclamp]; exact max_le_max_left 0 (min_le_min_left 1 (by linarith)),
+    fun s t => by
+      have h1 : ∀ a b : ℝ, |min 1 a - min 1 b| ≤ |a - b| := fun a b => by
+        rcases le_total a 1 with ha | ha <;> rcases le_total b 1 with hb | hb
+        · rw [min_eq_right ha, min_eq_right hb]
+        · rw [min_eq_right ha, min_eq_left hb, abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]; linarith
+        · rw [min_eq_left ha, min_eq_right hb, abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]; linarith
+        · rw [min_eq_left ha, min_eq_left hb, sub_self, abs_zero]; exact abs_nonneg _
+      have h2 : ∀ a b : ℝ, |max 0 a - max 0 b| ≤ |a - b| := fun a b => by
+        rcases le_total a 0 with ha | ha <;> rcases le_total b 0 with hb | hb
+        · rw [max_eq_left ha, max_eq_left hb, sub_self, abs_zero]; exact abs_nonneg _
+        · rw [max_eq_left ha, max_eq_right hb, abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]; linarith
+        · rw [max_eq_right ha, max_eq_left hb, abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]; linarith
+        · rw [max_eq_right ha, max_eq_right hb]
+      rw [hclamp, hclamp]
+      calc |max 0 (min 1 (2 * s - 1)) - max 0 (min 1 (2 * t - 1))|
+          ≤ |min 1 (2 * s - 1) - min 1 (2 * t - 1)| := h2 _ _
+        _ ≤ |(2 * s - 1) - (2 * t - 1)| := h1 _ _
+        _ = 2 * |s - t| := by rw [show (2 * s - 1) - (2 * t - 1) = 2 * (s - t) by ring, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]⟩
+
 /-- `C₄`-invariant capped signed-tangent tilt weight `f_τ(α)` (`0 < τ ≤ 1/32`).
 Equals `signedSin α / cosTilt α` when `sinTilt α ≤ τ` and vanishes when `sinTilt α ≥ 2 τ`. -/
 def fTauWeight (τ α : ℝ) : ℝ :=
-  (1 - eta9 (sinTilt α / (2 * τ))) * (signedSin α / cosTilt α)
+  (1 - etaHalf (sinTilt α / (2 * τ))) * (signedSin α / cosTilt α)
 
 /-- `C₄`-invariant capped secant-deficit tilt weight `h_τ(α) = 2(1/cosTilt α - 1)` (`0 < τ ≤ 1/32`).
 Equals `2(1 / cosTilt α - 1)` when `sinTilt α ≤ τ` and vanishes when `sinTilt α ≥ 2 τ`. -/
 def hTauWeight (τ α : ℝ) : ℝ :=
-  (1 - eta9 (sinTilt α / (2 * τ))) * (2 * (1 / cosTilt α - 1))
+  (1 - etaHalf (sinTilt α / (2 * τ))) * (2 * (1 / cosTilt α - 1))
 
 private theorem cosTilt_ge_of_sinTilt_le {α : ℝ} (h : sinTilt α ≤ 1 / 16) :
-    (15 / 16 : ℝ) ≤ cosTilt α := by
+    (998 / 1000 : ℝ) ≤ cosTilt α := by
   have hsq := cosTilt_sq_add_sinTilt_sq α
   have hb := sinTilt_bounds α
   have hc_nn : 0 ≤ cosTilt α := le_trans (by positivity) hb.2.2.1
   nlinarith only [hsq, h, hb.1, hc_nn]
 
-/-- `fTauWeight τ` is a `12`-Lipschitz `C₄` tilt weight bounded by `3 τ`. -/
+/-- `fTauWeight τ` is a `(16/5)`-Lipschitz `C₄` tilt weight bounded by `(21/10) τ`. -/
 theorem fTauWeight_isC4 {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32) :
-    IsC4TiltWeight (fTauWeight τ) 12 ∧
-    (∀ α, |fTauWeight τ α| ≤ 3 * τ) ∧
+    IsC4TiltWeight (fTauWeight τ) (16 / 5) ∧
+    (∀ α, |fTauWeight τ α| ≤ (21 / 10 : ℝ) * τ) ∧
     (∀ α, sinTilt α ≤ τ → fTauWeight τ α = signedSin α / cosTilt α) ∧
     (∀ α, 2 * τ ≤ sinTilt α → fTauWeight τ α = 0) := by
+  have hη := etaHalf_props
   have hzero : ∀ α, 2 * τ ≤ sinTilt α → fTauWeight τ α = 0 := fun α h => by
-    unfold fTauWeight eta9
-    have h1 : 1 ≤ sinTilt α / (2 * τ) := (one_le_div (by positivity)).mpr h
-    simp only [show ¬ sinTilt α / (2 * τ) ≤ 1 / 2 by linarith only [h1], h1, ↓reduceIte, sub_self, zero_mul]
-  have hrat_bd : ∀ α, sinTilt α < 2 * τ → |signedSin α / cosTilt α| ≤ 3 * τ := fun α h => by
+    unfold fTauWeight
+    rw [hη.2.2.1 _ ((one_le_div (by positivity)).mpr h), sub_self, zero_mul]
+  have hrat_bd : ∀ α, sinTilt α < 2 * τ → |signedSin α / cosTilt α| ≤ (21 / 10 : ℝ) * τ := fun α h => by
     have hc := cosTilt_ge_of_sinTilt_le (α := α) (by linarith only [h, hτ1])
     rw [abs_div, abs_signedSin_eq, abs_of_pos (by linarith only [hc])]
-    calc sinTilt α / cosTilt α ≤ (2 * τ) / (15 / 16 : ℝ) := div_le_div₀ (by positivity) h.le (by norm_num) hc
-      _ ≤ 3 * τ := by linarith only [hτ0]
-  have hbd : ∀ α, |fTauWeight τ α| ≤ 3 * τ := fun α => by
+    calc sinTilt α / cosTilt α ≤ (2 * τ) / (998 / 1000 : ℝ) := div_le_div₀ (by positivity) h.le (by norm_num) hc
+      _ ≤ (21 / 10 : ℝ) * τ := by linarith only [hτ0]
+  have hbd : ∀ α, |fTauWeight τ α| ≤ (21 / 10 : ℝ) * τ := fun α => by
     by_cases h : 2 * τ ≤ sinTilt α
     · rw [hzero α h, abs_zero]; positivity
     · push Not at h
       unfold fTauWeight; rw [abs_mul]
-      have h1 : |1 - eta9 (sinTilt α / (2 * τ))| ≤ 1 := by
-        have hb := (eta9_bounds (sinTilt α / (2 * τ))).1; rw [abs_of_nonneg (by linarith only [hb.2])]; linarith only [hb.1]
+      have h1 : |1 - etaHalf (sinTilt α / (2 * τ))| ≤ 1 := by
+        have hb := hη.1 (sinTilt α / (2 * τ)); rw [abs_of_nonneg (by linarith only [hb.2])]; linarith only [hb.1]
       exact (mul_le_mul h1 (hrat_bd α h) (abs_nonneg _) zero_le_one).trans (by rw [one_mul])
-  have hη_lip : ∀ α β, |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))| ≤
-      (5 / (2 * τ)) * angleDistC4 α β := fun α β => by
-    calc |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))|
-        ≤ 5 * |sinTilt α / (2 * τ) - sinTilt β / (2 * τ)| := abs_eta9_sub_le _ _
-      _ = (5 / (2 * τ)) * |sinTilt α - sinTilt β| := by rw [← sub_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * τ)]; ring
-      _ ≤ (5 / (2 * τ)) * angleDistC4 α β := mul_le_mul_of_nonneg_left (abs_sinTilt_sub_le α β) (by positivity)
-  have hη1_of : ∀ α, 2 * τ ≤ sinTilt α → eta9 (sinTilt α / (2 * τ)) = 1 := fun α h => by
-    unfold eta9; have h1 : 1 ≤ sinTilt α / (2 * τ) := (one_le_div (by positivity)).mpr h
-    simp only [show ¬ sinTilt α / (2 * τ) ≤ 1 / 2 by linarith only [h1], h1, ↓reduceIte]
-  have hC4 : IsC4TiltWeight (fTauWeight τ) 12 := by
+  have hη_lip : ∀ α β, |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))| ≤
+      (1 / τ) * angleDistC4 α β := fun α β => by
+    calc |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))|
+        ≤ 2 * |sinTilt α / (2 * τ) - sinTilt β / (2 * τ)| := hη.2.2.2.2 _ _
+      _ = (1 / τ) * |sinTilt α - sinTilt β| := by rw [← sub_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * τ)]; ring
+      _ ≤ (1 / τ) * angleDistC4 α β := mul_le_mul_of_nonneg_left (abs_sinTilt_sub_le α β) (by positivity)
+  have hη1_of : ∀ α, 2 * τ ≤ sinTilt α → etaHalf (sinTilt α / (2 * τ)) = 1 := fun α h =>
+    hη.2.2.1 _ ((one_le_div (by positivity)).mpr h)
+  have hC4 : IsC4TiltWeight (fTauWeight τ) (16 / 5) := by
     refine ⟨by norm_num, ?_, fun α β => ?_⟩
     · unfold fTauWeight signedSin sinTilt; simp
     · by_cases hα : 2 * τ ≤ sinTilt α
@@ -184,23 +222,23 @@ theorem fTauWeight_isC4 {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32) :
         · rw [hzero α hα, hzero β hβ, sub_self, abs_zero]; exact mul_nonneg (by norm_num) (angleDistC4_nonneg _ _)
         · push Not at hβ
           rw [hzero α hα, zero_sub, abs_neg]; unfold fTauWeight; rw [abs_mul, ← hη1_of α hα]
-          calc |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))| * |signedSin β / cosTilt β|
-              ≤ ((5 / (2 * τ)) * angleDistC4 α β) * (3 * τ) :=
+          calc |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))| * |signedSin β / cosTilt β|
+              ≤ ((1 / τ) * angleDistC4 α β) * ((21 / 10 : ℝ) * τ) :=
                 mul_le_mul (hη_lip α β) (hrat_bd β hβ) (abs_nonneg _) (mul_nonneg (by positivity) (angleDistC4_nonneg _ _))
-            _ = (15 / 2 : ℝ) * angleDistC4 α β := by field_simp [hτ0.ne']; ring
-            _ ≤ 12 * angleDistC4 α β := by linarith only [angleDistC4_nonneg α β]
+            _ = (21 / 10 : ℝ) * angleDistC4 α β := by field_simp [hτ0.ne']
+            _ ≤ (16 / 5 : ℝ) * angleDistC4 α β := by linarith only [angleDistC4_nonneg α β]
       · push Not at hα
         by_cases hβ : 2 * τ ≤ sinTilt β
         · rw [hzero β hβ, sub_zero]; unfold fTauWeight; rw [abs_mul, ← hη1_of β hβ, abs_sub_comm]
-          calc |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))| * |signedSin α / cosTilt α|
-              ≤ ((5 / (2 * τ)) * angleDistC4 α β) * (3 * τ) :=
+          calc |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))| * |signedSin α / cosTilt α|
+              ≤ ((1 / τ) * angleDistC4 α β) * ((21 / 10 : ℝ) * τ) :=
                 mul_le_mul (hη_lip α β) (hrat_bd α hα) (abs_nonneg _) (mul_nonneg (by positivity) (angleDistC4_nonneg _ _))
-            _ = (15 / 2 : ℝ) * angleDistC4 α β := by field_simp [hτ0.ne']; ring
-            _ ≤ 12 * angleDistC4 α β := by linarith only [angleDistC4_nonneg α β]
+            _ = (21 / 10 : ℝ) * angleDistC4 α β := by field_simp [hτ0.ne']
+            _ ≤ (16 / 5 : ℝ) * angleDistC4 α β := by linarith only [angleDistC4_nonneg α β]
         · push Not at hβ
           have hcα := cosTilt_ge_of_sinTilt_le (α := α) (by linarith only [hα, hτ1])
           have hcβ := cosTilt_ge_of_sinTilt_le (α := β) (by linarith only [hβ, hτ1])
-          have htan_lip : |signedSin α / cosTilt α - signedSin β / cosTilt β| ≤ 2 * angleDistC4 α β := by
+          have htan_lip : |signedSin α / cosTilt α - signedSin β / cosTilt β| ≤ (11 / 10 : ℝ) * angleDistC4 α β := by
             rw [← (signedTilt_props α).2.1, ← (signedTilt_props α).2.2,
                 ← (signedTilt_props β).2.1, ← (signedTilt_props β).2.2]
             have hdiff : Real.sin (signedTilt α) / Real.cos (signedTilt α) -
@@ -211,83 +249,134 @@ theorem fTauWeight_isC4 {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32) :
             rw [hdiff, abs_div, abs_mul, (signedTilt_props α).2.2, (signedTilt_props β).2.2,
               abs_of_pos (by linarith only [hcα] : 0 < cosTilt α),
               abs_of_pos (by linarith only [hcβ] : 0 < cosTilt β)]
-            have hden : (15 / 16 : ℝ) * (15 / 16 : ℝ) ≤ cosTilt α * cosTilt β := mul_le_mul hcα hcβ (by norm_num) (by linarith only [hcα])
+            have hden : (998 / 1000 : ℝ) * (998 / 1000) ≤ cosTilt α * cosTilt β := mul_le_mul hcα hcβ (by norm_num) (by linarith only [hcα])
             have hnum : |Real.sin (signedTilt α - signedTilt β)| ≤ angleDistC4 α β := by
               rw [← abs_signedTilt_sub_eq_angleDistC4 (by linarith only [hα, hτ1]) (by linarith only [hβ, hτ1])]
               exact Real.abs_sin_le_abs
             calc |Real.sin (signedTilt α - signedTilt β)| / (cosTilt α * cosTilt β)
-                ≤ angleDistC4 α β / ((15 / 16 : ℝ) * (15 / 16 : ℝ)) :=
+                ≤ angleDistC4 α β / ((998 / 1000 : ℝ) * (998 / 1000)) :=
                   div_le_div₀ (angleDistC4_nonneg _ _) hnum (by norm_num) hden
-              _ = (256 / 225 : ℝ) * angleDistC4 α β := by ring
-              _ ≤ 2 * angleDistC4 α β := by linarith only [angleDistC4_nonneg α β]
+              _ ≤ (11 / 10 : ℝ) * angleDistC4 α β := by
+                  rw [div_le_iff₀ (by norm_num)]; nlinarith only [angleDistC4_nonneg α β]
           have hsplit : fTauWeight τ α - fTauWeight τ β =
-              (eta9 (sinTilt β / (2 * τ)) - eta9 (sinTilt α / (2 * τ))) * (signedSin α / cosTilt α) +
-              (1 - eta9 (sinTilt β / (2 * τ))) * (signedSin α / cosTilt α - signedSin β / cosTilt β) := by
+              (etaHalf (sinTilt β / (2 * τ)) - etaHalf (sinTilt α / (2 * τ))) * (signedSin α / cosTilt α) +
+              (1 - etaHalf (sinTilt β / (2 * τ))) * (signedSin α / cosTilt α - signedSin β / cosTilt β) := by
             unfold fTauWeight; ring
           rw [hsplit]
-          have ht1 : |(eta9 (sinTilt β / (2 * τ)) - eta9 (sinTilt α / (2 * τ))) * (signedSin α / cosTilt α)| ≤
-              (15 / 2 : ℝ) * angleDistC4 α β := by
+          have ht1 : |(etaHalf (sinTilt β / (2 * τ)) - etaHalf (sinTilt α / (2 * τ))) * (signedSin α / cosTilt α)| ≤
+              (21 / 10 : ℝ) * angleDistC4 α β := by
             rw [abs_mul, abs_sub_comm]
-            calc _ ≤ ((5 / (2 * τ)) * angleDistC4 α β) * (3 * τ) :=
+            calc _ ≤ ((1 / τ) * angleDistC4 α β) * ((21 / 10 : ℝ) * τ) :=
                   mul_le_mul (hη_lip α β) (hrat_bd α hα) (abs_nonneg _) (mul_nonneg (by positivity) (angleDistC4_nonneg _ _))
-              _ = (15 / 2 : ℝ) * angleDistC4 α β := by field_simp [hτ0.ne']; ring
-          have ht2 : |(1 - eta9 (sinTilt β / (2 * τ))) * (signedSin α / cosTilt α - signedSin β / cosTilt β)| ≤
-              2 * angleDistC4 α β := by
+              _ = (21 / 10 : ℝ) * angleDistC4 α β := by field_simp [hτ0.ne']
+          have ht2 : |(1 - etaHalf (sinTilt β / (2 * τ))) * (signedSin α / cosTilt α - signedSin β / cosTilt β)| ≤
+              (11 / 10 : ℝ) * angleDistC4 α β := by
             rw [abs_mul]
-            have h1 : |1 - eta9 (sinTilt β / (2 * τ))| ≤ 1 := by
-              have hb := (eta9_bounds (sinTilt β / (2 * τ))).1; rw [abs_of_nonneg (by linarith only [hb.2])]; linarith only [hb.1]
+            have h1 : |1 - etaHalf (sinTilt β / (2 * τ))| ≤ 1 := by
+              have hb := hη.1 (sinTilt β / (2 * τ)); rw [abs_of_nonneg (by linarith only [hb.2])]; linarith only [hb.1]
             exact (mul_le_mul h1 htan_lip (abs_nonneg _) zero_le_one).trans (by rw [one_mul])
           exact (abs_add_le _ _).trans (by linarith only [ht1, ht2, angleDistC4_nonneg α β])
   refine ⟨hC4, hbd, fun α hsin => ?_, hzero⟩
-  unfold fTauWeight eta9
-  simp only [(div_le_iff₀ (by positivity)).mpr (by linarith only [hsin] : sinTilt α ≤ (1 / 2 : ℝ) * (2 * τ)),
-    ↓reduceIte, sub_zero, one_mul]
+  unfold fTauWeight
+  rw [hη.2.1 _ ((div_le_iff₀ (by positivity)).mpr (by linarith only [hsin] : sinTilt α ≤ (1 / 2 : ℝ) * (2 * τ))), sub_zero, one_mul]
 
-/-- `hTauWeight τ` is a `(40 τ)`-Lipschitz `C₄` tilt weight bounded by `min (8 τ^2) (3 sinTilt^2)`. -/
+/-- `hTauWeight τ` is a `((41/10) τ)`-Lipschitz `C₄` tilt weight bounded by
+`min ((41/10) τ^2) ((101/100) sinTilt^2)`. -/
 theorem hTauWeight_isC4 {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32) :
-    IsC4TiltWeight (hTauWeight τ) (40 * τ) ∧
-    (∀ α, 0 ≤ hTauWeight τ α ∧ hTauWeight τ α ≤ 8 * τ ^ 2) ∧
-    (∀ α, hTauWeight τ α ≤ 3 * (sinTilt α) ^ 2) ∧
+    IsC4TiltWeight (hTauWeight τ) ((41 / 10 : ℝ) * τ) ∧
+    (∀ α, 0 ≤ hTauWeight τ α ∧ hTauWeight τ α ≤ (41 / 10 : ℝ) * τ ^ 2) ∧
+    (∀ α, hTauWeight τ α ≤ (101 / 100 : ℝ) * (sinTilt α) ^ 2) ∧
     (∀ α, sinTilt α ≤ τ → hTauWeight τ α = 2 * (1 / cosTilt α - 1)) ∧
     (∀ α, 2 * τ ≤ sinTilt α → hTauWeight τ α = 0) := by
+  have hη := etaHalf_props
   have hzero : ∀ α, 2 * τ ≤ sinTilt α → hTauWeight τ α = 0 := fun α h => by
-    unfold hTauWeight eta9
-    have h1 : 1 ≤ sinTilt α / (2 * τ) := (one_le_div (by positivity)).mpr h
-    simp only [show ¬ sinTilt α / (2 * τ) ≤ 1 / 2 by linarith only [h1], h1, ↓reduceIte, sub_self, zero_mul]
+    unfold hTauWeight
+    rw [hη.2.2.1 _ ((one_le_div (by positivity)).mpr h), sub_self, zero_mul]
   have hsec_bd : ∀ α, sinTilt α < 2 * τ →
-      0 ≤ 2 * (1 / cosTilt α - 1) ∧ 2 * (1 / cosTilt α - 1) ≤ 8 * τ ^ 2 ∧
-      2 * (1 / cosTilt α - 1) ≤ 3 * (sinTilt α) ^ 2 := fun α h => by
+      0 ≤ 2 * (1 / cosTilt α - 1) ∧ 2 * (1 / cosTilt α - 1) ≤ (41 / 10 : ℝ) * τ ^ 2 ∧
+      2 * (1 / cosTilt α - 1) ≤ (101 / 100 : ℝ) * (sinTilt α) ^ 2 := fun α h => by
     have hc := cosTilt_ge_of_sinTilt_le (α := α) (by linarith only [h, hτ1])
     have hsq := cosTilt_sq_add_sinTilt_sq α
     have hident : 1 / cosTilt α - 1 = (sinTilt α) ^ 2 / (cosTilt α * (1 + cosTilt α)) := by
       field_simp [show cosTilt α ≠ 0 by linarith only [hc], show 1 + cosTilt α ≠ 0 by linarith only [hc]]; nlinarith only [hsq]
-    have hden : (3 / 2 : ℝ) ≤ cosTilt α * (1 + cosTilt α) := by nlinarith only [hc]
+    have hden : (199 / 100 : ℝ) ≤ cosTilt α * (1 + cosTilt α) := by nlinarith only [hc]
     rw [hident]
     refine ⟨by positivity, ?_, ?_⟩
     · have hs2 : (sinTilt α) ^ 2 ≤ (2 * τ) ^ 2 := pow_le_pow_left₀ (sinTilt_bounds α).1 h.le 2
-      have hdiv := div_le_div₀ (by positivity) hs2 (by norm_num : (0 : ℝ) < 3 / 2) hden
-      linarith only [hdiv, show 2 * ((2 * τ) ^ 2 / (3 / 2 : ℝ)) = (16 / 3 : ℝ) * τ ^ 2 by ring, sq_nonneg τ]
-    · have hdiv := div_le_div_of_nonneg_left (sq_nonneg (sinTilt α)) (by norm_num : (0 : ℝ) < 3 / 2) hden
+      have hdiv := div_le_div₀ (by positivity) hs2 (by norm_num : (0 : ℝ) < 199 / 100) hden
+      linarith only [hdiv, show 2 * ((2 * τ) ^ 2 / (199 / 100 : ℝ)) = (800 / 199 : ℝ) * τ ^ 2 by ring, sq_nonneg τ]
+    · have hdiv := div_le_div_of_nonneg_left (sq_nonneg (sinTilt α)) (by norm_num : (0 : ℝ) < 199 / 100) hden
       linarith only [hdiv, sq_nonneg (sinTilt α)]
-  have hbd : ∀ α, 0 ≤ hTauWeight τ α ∧ hTauWeight τ α ≤ 8 * τ ^ 2 := fun α => by
+  have hbd : ∀ α, 0 ≤ hTauWeight τ α ∧ hTauWeight τ α ≤ (41 / 10 : ℝ) * τ ^ 2 := fun α => by
     by_cases h : 2 * τ ≤ sinTilt α
     · rw [hzero α h]; exact ⟨le_rfl, by positivity⟩
     · push Not at h
       unfold hTauWeight
-      have h1η := (eta9_bounds (sinTilt α / (2 * τ))).1
+      have h1η := hη.1 (sinTilt α / (2 * τ))
       have hs := hsec_bd α h
       exact ⟨mul_nonneg (by linarith only [h1η.2]) hs.1,
-        (mul_le_mul (by linarith only [h1η.1] : 1 - eta9 _ ≤ 1) hs.2.1 hs.1 zero_le_one).trans (by rw [one_mul])⟩
-  have hη_lip : ∀ α β, |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))| ≤
-      (5 / (2 * τ)) * angleDistC4 α β := fun α β => by
-    calc |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))|
-        ≤ 5 * |sinTilt α / (2 * τ) - sinTilt β / (2 * τ)| := abs_eta9_sub_le _ _
-      _ = (5 / (2 * τ)) * |sinTilt α - sinTilt β| := by rw [← sub_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * τ)]; ring
-      _ ≤ (5 / (2 * τ)) * angleDistC4 α β := mul_le_mul_of_nonneg_left (abs_sinTilt_sub_le α β) (by positivity)
-  have hη1_of : ∀ α, 2 * τ ≤ sinTilt α → eta9 (sinTilt α / (2 * τ)) = 1 := fun α h => by
-    unfold eta9; have h1 : 1 ≤ sinTilt α / (2 * τ) := (one_le_div (by positivity)).mpr h
-    simp only [show ¬ sinTilt α / (2 * τ) ≤ 1 / 2 by linarith only [h1], h1, ↓reduceIte]
-  have hC4 : IsC4TiltWeight (hTauWeight τ) (40 * τ) := by
+        (mul_le_mul (by linarith only [h1η.1] : 1 - etaHalf _ ≤ 1) hs.2.1 hs.1 zero_le_one).trans (by rw [one_mul])⟩
+  have hη_lip : ∀ α β, |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))| ≤
+      (1 / τ) * angleDistC4 α β := fun α β => by
+    calc |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))|
+        ≤ 2 * |sinTilt α / (2 * τ) - sinTilt β / (2 * τ)| := hη.2.2.2.2 _ _
+      _ = (1 / τ) * |sinTilt α - sinTilt β| := by rw [← sub_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * τ)]; ring
+      _ ≤ (1 / τ) * angleDistC4 α β := mul_le_mul_of_nonneg_left (abs_sinTilt_sub_le α β) (by positivity)
+  have hη1_of : ∀ α, 2 * τ ≤ sinTilt α → etaHalf (sinTilt α / (2 * τ)) = 1 := fun α h =>
+    hη.2.2.1 _ ((one_le_div (by positivity)).mpr h)
+  have hpair_ord : ∀ α β, sinTilt α < 2 * τ → sinTilt β < 2 * τ → sinTilt α ≤ sinTilt β →
+      |hTauWeight τ α - hTauWeight τ β| ≤ (41 / 10 : ℝ) * τ * angleDistC4 α β := fun α β hα hβ hab => by
+    have hcα := cosTilt_ge_of_sinTilt_le (α := α) (by linarith only [hα, hτ1])
+    have hcβ := cosTilt_ge_of_sinTilt_le (α := β) (by linarith only [hβ, hτ1])
+    have hsqα := cosTilt_sq_add_sinTilt_sq α
+    have hsqβ := cosTilt_sq_add_sinTilt_sq β
+    have hcos_ord : cosTilt β ≤ cosTilt α := by
+      have h1 := sinTilt_bounds α; have h2 := sinTilt_bounds β
+      nlinarith only [hsqα, hsqβ, hab, h1.1, h2.1, hcα, hcβ]
+    have hsec_ord : 2 * (1 / cosTilt α - 1) ≤ 2 * (1 / cosTilt β - 1) := by
+      have := one_div_le_one_div_of_le (by linarith only [hcβ] : 0 < cosTilt β) hcos_ord
+      linarith only [this]
+    have hη_ord : etaHalf (sinTilt α / (2 * τ)) ≤ etaHalf (sinTilt β / (2 * τ)) :=
+      hη.2.2.2.1 _ _ (div_le_div_of_nonneg_right hab (by positivity))
+    have hsec_lip : 2 * (1 / cosTilt β - 1) - 2 * (1 / cosTilt α - 1) ≤ (41 / 10 : ℝ) * τ * angleDistC4 α β := by
+      have hdiff : 2 * (1 / cosTilt β - 1) - 2 * (1 / cosTilt α - 1) =
+          2 * ((sinTilt β + sinTilt α) * (sinTilt β - sinTilt α)) /
+          (cosTilt α * cosTilt β * (cosTilt α + cosTilt β)) := by
+        field_simp [show cosTilt α ≠ 0 by linarith only [hcα], show cosTilt β ≠ 0 by linarith only [hcβ],
+          show cosTilt α + cosTilt β ≠ 0 by linarith only [hcα, hcβ]]
+        nlinarith only [hsqα, hsqβ]
+      rw [hdiff]
+      have hden : (198 / 100 : ℝ) ≤ cosTilt α * cosTilt β * (cosTilt α + cosTilt β) := by
+        have hp : (998 / 1000 : ℝ) * (998 / 1000) ≤ cosTilt α * cosTilt β := by nlinarith only [hcα, hcβ]
+        nlinarith only [hp, hcα, hcβ]
+      have hnum : 2 * ((sinTilt β + sinTilt α) * (sinTilt β - sinTilt α)) ≤ 8 * τ * angleDistC4 α β := by
+        have hsd : sinTilt β - sinTilt α ≤ angleDistC4 α β := by
+          rw [← abs_of_nonneg (by linarith only [hab] : 0 ≤ sinTilt β - sinTilt α), abs_sub_comm]
+          exact abs_sinTilt_sub_le α β
+        have h1 := mul_le_mul (by linarith only [hα, hβ] : sinTilt β + sinTilt α ≤ 4 * τ)
+          hsd (by linarith only [hab]) (by positivity)
+        linarith only [h1]
+      calc _ ≤ (8 * τ * angleDistC4 α β) / (198 / 100 : ℝ) :=
+            div_le_div₀ (by have := angleDistC4_nonneg α β; positivity) hnum (by norm_num) hden
+        _ ≤ (41 / 10 : ℝ) * τ * angleDistC4 α β := by
+            have := angleDistC4_nonneg α β; nlinarith only [hτ0, this]
+    let A : ℝ := (etaHalf (sinTilt β / (2 * τ)) - etaHalf (sinTilt α / (2 * τ))) * (2 * (1 / cosTilt α - 1))
+    let B : ℝ := (1 - etaHalf (sinTilt β / (2 * τ))) * (2 * (1 / cosTilt β - 1) - 2 * (1 / cosTilt α - 1))
+    have hsplit : hTauWeight τ α - hTauWeight τ β = A - B := by unfold hTauWeight; dsimp only [A, B]; ring
+    have hA_nn : 0 ≤ A := mul_nonneg (by linarith only [hη_ord]) (hsec_bd α hα).1
+    have hB_nn : 0 ≤ B := mul_nonneg (by linarith only [(hη.1 (sinTilt β / (2 * τ))).2]) (by linarith only [hsec_ord])
+    have hA_le : A ≤ (41 / 10 : ℝ) * τ * angleDistC4 α β := by
+      dsimp only [A]
+      rw [← abs_of_nonneg (by linarith only [hη_ord] : 0 ≤ etaHalf (sinTilt β / (2 * τ)) - etaHalf (sinTilt α / (2 * τ))), abs_sub_comm]
+      calc _ ≤ ((1 / τ) * angleDistC4 α β) * ((41 / 10 : ℝ) * τ ^ 2) :=
+            mul_le_mul (hη_lip α β) (hsec_bd α hα).2.1 (hsec_bd α hα).1 (mul_nonneg (by positivity) (angleDistC4_nonneg _ _))
+        _ = (41 / 10 : ℝ) * τ * angleDistC4 α β := by field_simp [hτ0.ne']
+    have hB_le : B ≤ (41 / 10 : ℝ) * τ * angleDistC4 α β := by
+      dsimp only [B]
+      have h1 : 1 - etaHalf (sinTilt β / (2 * τ)) ≤ 1 := by linarith only [(hη.1 (sinTilt β / (2 * τ))).1]
+      exact (mul_le_mul h1 hsec_lip (by linarith only [hsec_ord]) zero_le_one).trans (by rw [one_mul])
+    rw [hsplit, abs_le]; exact ⟨by linarith only [hA_nn, hB_le], by linarith only [hB_nn, hA_le]⟩
+  have hC4 : IsC4TiltWeight (hTauWeight τ) ((41 / 10 : ℝ) * τ) := by
     refine ⟨by positivity, ?_, fun α β => ?_⟩
     · unfold hTauWeight cosTilt sinTilt; simp
     · by_cases hα : 2 * τ ≤ sinTilt α
@@ -295,86 +384,41 @@ theorem hTauWeight_isC4 {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32) :
         · rw [hzero α hα, hzero β hβ, sub_self, abs_zero]; exact mul_nonneg (by positivity) (angleDistC4_nonneg _ _)
         · push Not at hβ
           rw [hzero α hα, zero_sub, abs_neg]; unfold hTauWeight
-          rw [abs_mul, show (1 : ℝ) - eta9 (sinTilt β / (2 * τ)) = eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ)) by rw [hη1_of α hα],
+          rw [abs_mul, show (1 : ℝ) - etaHalf (sinTilt β / (2 * τ)) = etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ)) by rw [hη1_of α hα],
             abs_of_nonneg (hsec_bd β hβ).1]
-          calc |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))| * (2 * (1 / cosTilt β - 1))
-              ≤ ((5 / (2 * τ)) * angleDistC4 α β) * (8 * τ ^ 2) :=
+          calc |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))| * (2 * (1 / cosTilt β - 1))
+              ≤ ((1 / τ) * angleDistC4 α β) * ((41 / 10 : ℝ) * τ ^ 2) :=
                 mul_le_mul (hη_lip α β) (hsec_bd β hβ).2.1 (hsec_bd β hβ).1 (mul_nonneg (by positivity) (angleDistC4_nonneg _ _))
-            _ = 20 * τ * angleDistC4 α β := by field_simp [hτ0.ne']; ring
-            _ ≤ 40 * τ * angleDistC4 α β := by nlinarith only [hτ0, angleDistC4_nonneg α β]
+            _ = (41 / 10 : ℝ) * τ * angleDistC4 α β := by field_simp [hτ0.ne']
       · push Not at hα
         by_cases hβ : 2 * τ ≤ sinTilt β
         · rw [hzero β hβ, sub_zero]; unfold hTauWeight
-          rw [abs_mul, show (1 : ℝ) - eta9 (sinTilt α / (2 * τ)) = eta9 (sinTilt β / (2 * τ)) - eta9 (sinTilt α / (2 * τ)) by rw [hη1_of β hβ],
+          rw [abs_mul, show (1 : ℝ) - etaHalf (sinTilt α / (2 * τ)) = etaHalf (sinTilt β / (2 * τ)) - etaHalf (sinTilt α / (2 * τ)) by rw [hη1_of β hβ],
             abs_sub_comm, abs_of_nonneg (hsec_bd α hα).1]
-          calc |eta9 (sinTilt α / (2 * τ)) - eta9 (sinTilt β / (2 * τ))| * (2 * (1 / cosTilt α - 1))
-              ≤ ((5 / (2 * τ)) * angleDistC4 α β) * (8 * τ ^ 2) :=
+          calc |etaHalf (sinTilt α / (2 * τ)) - etaHalf (sinTilt β / (2 * τ))| * (2 * (1 / cosTilt α - 1))
+              ≤ ((1 / τ) * angleDistC4 α β) * ((41 / 10 : ℝ) * τ ^ 2) :=
                 mul_le_mul (hη_lip α β) (hsec_bd α hα).2.1 (hsec_bd α hα).1 (mul_nonneg (by positivity) (angleDistC4_nonneg _ _))
-            _ = 20 * τ * angleDistC4 α β := by field_simp [hτ0.ne']; ring
-            _ ≤ 40 * τ * angleDistC4 α β := by nlinarith only [hτ0, angleDistC4_nonneg α β]
+            _ = (41 / 10 : ℝ) * τ * angleDistC4 α β := by field_simp [hτ0.ne']
         · push Not at hβ
-          have hcα := cosTilt_ge_of_sinTilt_le (α := α) (by linarith only [hα, hτ1])
-          have hcβ := cosTilt_ge_of_sinTilt_le (α := β) (by linarith only [hβ, hτ1])
-          have hsqα := cosTilt_sq_add_sinTilt_sq α
-          have hsqβ := cosTilt_sq_add_sinTilt_sq β
-          have hsec_lip : |2 * (1 / cosTilt α - 1) - 2 * (1 / cosTilt β - 1)| ≤ 10 * τ * angleDistC4 α β := by
-            have hdiff : 2 * (1 / cosTilt α - 1) - 2 * (1 / cosTilt β - 1) =
-                2 * ((sinTilt α + sinTilt β) * (sinTilt α - sinTilt β)) /
-                (cosTilt α * cosTilt β * (cosTilt α + cosTilt β)) := by
-              field_simp [show cosTilt α ≠ 0 by linarith only [hcα], show cosTilt β ≠ 0 by linarith only [hcβ],
-                show cosTilt α + cosTilt β ≠ 0 by linarith only [hcα, hcβ]]
-              nlinarith only [hsqα, hsqβ]
-            have hden_pos : 0 < cosTilt α * cosTilt β * (cosTilt α + cosTilt β) :=
-              mul_pos (mul_pos (by linarith only [hcα]) (by linarith only [hcβ])) (by linarith only [hcα, hcβ])
-            rw [hdiff, abs_div, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2),
-              abs_of_nonneg (add_nonneg (sinTilt_bounds α).1 (sinTilt_bounds β).1),
-              abs_of_pos hden_pos]
-            have hden : (3 / 2 : ℝ) ≤ cosTilt α * cosTilt β * (cosTilt α + cosTilt β) := by
-              have hp : (15 / 16 : ℝ) * (15 / 16) ≤ cosTilt α * cosTilt β := by nlinarith only [hcα, hcβ]
-              nlinarith only [hp, hcα, hcβ]
-            have hnum : 2 * ((sinTilt α + sinTilt β) * |sinTilt α - sinTilt β|) ≤ 8 * τ * angleDistC4 α β := by
-              have h1 := mul_le_mul (by linarith only [hα, hβ] : sinTilt α + sinTilt β ≤ 4 * τ)
-                (abs_sinTilt_sub_le α β) (abs_nonneg _) (by positivity)
-              linarith only [h1]
-            calc _ ≤ (8 * τ * angleDistC4 α β) / (3 / 2 : ℝ) :=
-                  div_le_div₀ (by have := angleDistC4_nonneg α β; positivity) hnum (by norm_num) hden
-              _ = (16 / 3 : ℝ) * τ * angleDistC4 α β := by ring
-              _ ≤ 10 * τ * angleDistC4 α β := by nlinarith only [hτ0, angleDistC4_nonneg α β]
-          have hsplit : hTauWeight τ α - hTauWeight τ β =
-              (eta9 (sinTilt β / (2 * τ)) - eta9 (sinTilt α / (2 * τ))) * (2 * (1 / cosTilt α - 1)) +
-              (1 - eta9 (sinTilt β / (2 * τ))) * (2 * (1 / cosTilt α - 1) - 2 * (1 / cosTilt β - 1)) := by
-            unfold hTauWeight; ring
-          rw [hsplit]
-          have ht1 : |(eta9 (sinTilt β / (2 * τ)) - eta9 (sinTilt α / (2 * τ))) * (2 * (1 / cosTilt α - 1))| ≤
-              20 * τ * angleDistC4 α β := by
-            rw [abs_mul, abs_sub_comm, abs_of_nonneg (hsec_bd α hα).1]
-            calc _ ≤ ((5 / (2 * τ)) * angleDistC4 α β) * (8 * τ ^ 2) :=
-                  mul_le_mul (hη_lip α β) (hsec_bd α hα).2.1 (hsec_bd α hα).1 (mul_nonneg (by positivity) (angleDistC4_nonneg _ _))
-              _ = 20 * τ * angleDistC4 α β := by field_simp [hτ0.ne']; ring
-          have ht2 : |(1 - eta9 (sinTilt β / (2 * τ))) * (2 * (1 / cosTilt α - 1) - 2 * (1 / cosTilt β - 1))| ≤
-              10 * τ * angleDistC4 α β := by
-            rw [abs_mul]
-            have h1 : |1 - eta9 (sinTilt β / (2 * τ))| ≤ 1 := by
-              have hb := (eta9_bounds (sinTilt β / (2 * τ))).1; rw [abs_of_nonneg (by linarith only [hb.2])]; linarith only [hb.1]
-            exact (mul_le_mul h1 hsec_lip (abs_nonneg _) zero_le_one).trans (by rw [one_mul])
-          exact (abs_add_le _ _).trans (by nlinarith only [ht1, ht2, hτ0, angleDistC4_nonneg α β])
+          rcases le_total (sinTilt α) (sinTilt β) with hab | hba
+          · exact hpair_ord α β hα hβ hab
+          · rw [abs_sub_comm, angleDistC4_symm]; exact hpair_ord β α hβ hα hba
   refine ⟨hC4, hbd, fun α => ?_, fun α hsin => ?_, hzero⟩
   · by_cases h : 2 * τ ≤ sinTilt α
     · rw [hzero α h]; positivity
     · push Not at h
       unfold hTauWeight
-      have h1η := (eta9_bounds (sinTilt α / (2 * τ))).1
+      have h1η := hη.1 (sinTilt α / (2 * τ))
       have hs := hsec_bd α h
-      exact (mul_le_mul (by linarith only [h1η.1] : 1 - eta9 _ ≤ 1) hs.2.2 hs.1 zero_le_one).trans (by rw [one_mul])
-  · unfold hTauWeight eta9
-    simp only [(div_le_iff₀ (by positivity)).mpr (by linarith only [hsin] : sinTilt α ≤ (1 / 2 : ℝ) * (2 * τ)),
-      ↓reduceIte, sub_zero, one_mul]
+      exact (mul_le_mul (by linarith only [h1η.1] : 1 - etaHalf _ ≤ 1) hs.2.2 hs.1 zero_le_one).trans (by rw [one_mul])
+  · unfold hTauWeight
+    rw [hη.2.1 _ ((div_le_iff₀ (by positivity)).mpr (by linarith only [hsin] : sinTilt α ≤ (1 / 2 : ℝ) * (2 * τ))), sub_zero, one_mul]
 
 /-! ## Section 2: General `C²` Bounds for `smoothTileField` and `vTauField` / `hTauField` -/
 
 /-- Second partial derivative of `smoothTileField P w`. -/
 def smoothTileField_d2 {L : ℝ} (P : Packing L) (w : ℝ → ℝ) (a b : Fin 2) (z : Fin 2 → ℝ) : ℝ :=
-  ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D_d2 (1 / 20) a b (z - y)
+  ∑ q ∈ P.squares, w q.angle * ∫ y in q.openRegion, mol2D_d2 (1 / 125) a b (z - y)
 
 /-- Smooth capped velocity field `v_τ := smoothTileField P (fTauWeight τ)` and its 1st/2nd derivatives. -/
 def vTauField {L : ℝ} (P : Packing L) (τ : ℝ) : (Fin 2 → ℝ) → ℝ :=
@@ -404,8 +448,8 @@ theorem smoothTileField_general_C2 {L M_w : ℝ} (_hL : 0 < L) (hMw : 0 ≤ M_w)
     ((∀ x, L + 1 ≤ max |x 0| |x 1| → smoothTileField P w x = 0) ∧
       (∀ a x, L + 1 ≤ max |x 0| |x 1| → smoothTileField_d1 P w a x = 0)) ∧
     ((∀ x, |smoothTileField P w x| ≤ M_w) ∧
-      (∀ a x, |smoothTileField_d1 P w a x| ≤ 20 * K1_mol2D * M_w) ∧
-      (∀ a b x, |smoothTileField_d2 P w a b x| ≤ 400 * K2_mol2D * M_w)) ∧
+      (∀ a x, |smoothTileField_d1 P w a x| ≤ 125 * K1_mol2D * M_w) ∧
+      (∀ a b x, |smoothTileField_d2 P w a b x| ≤ 15625 * K2_mol2D * M_w)) ∧
     ((∀ a x, HasDerivAt (fun s : ℝ => smoothTileField P w (x + s • stdBasis2 a)) (smoothTileField_d1 P w a x) 0) ∧
       (∀ a b x, HasDerivAt (fun s : ℝ => smoothTileField_d1 P w a (x + s • stdBasis2 b)) (smoothTileField_d2 P w a b x) 0)) ∧
     (∀ q ∈ P.squares, ∀ x ∈ q.innerBox, smoothTileField P w x = w q.angle) := by
@@ -424,17 +468,17 @@ theorem smoothTileField_general_C2 {L M_w : ℝ} (_hL : 0 < L) (hMw : 0 ≤ M_w)
       _ ≤ M_w * ∫ y : Fin 2 → ℝ, |K (x - y)| :=
           mul_le_mul_of_nonneg_left (setIntegral_le_integral hsub_int (Eventually.of_forall fun _ => abs_nonneg _)) hMw
       _ = M_w * ∫ z : Fin 2 → ℝ, |K z| := by rw [integral_sub_left_eq_self (fun z => |K z|) volume x]
-  have hmol_int : Integrable (mol2D (1 / 20)) volume := by
-    refine (mol2D_continuous (1 / 20)).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
-      (isCompact_univ_pi fun _ => isCompact_Icc (a := -(1 / 20 : ℝ)) (b := 1 / 20)) fun z hz => ?_)
+  have hmol_int : Integrable (mol2D (1 / 125)) volume := by
+    refine (mol2D_continuous (1 / 125)).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
+      (isCompact_univ_pi fun _ => isCompact_Icc (a := -(1 / 125 : ℝ)) (b := 1 / 125)) fun z hz => ?_)
     by_contra hnot; apply hz; rw [Set.mem_univ_pi] at hnot; push Not at hnot; rcases hnot with ⟨i, hi⟩
     rw [Set.mem_Icc, not_and_or, not_le, not_le] at hi
     refine mol2D_zero_of_normSq_ge (by norm_num) ?_
     fin_cases i
-    · change z 0 < -(1 / 20 : ℝ) ∨ 1 / 20 < z 0 at hi; rcases hi with h | h <;> nlinarith only [h, sq_nonneg (z 1)]
-    · change z 1 < -(1 / 20 : ℝ) ∨ 1 / 20 < z 1 at hi; rcases hi with h | h <;> nlinarith only [h, sq_nonneg (z 0)]
+    · change z 0 < -(1 / 125 : ℝ) ∨ 1 / 125 < z 0 at hi; rcases hi with h | h <;> nlinarith only [h, sq_nonneg (z 1)]
+    · change z 1 < -(1 / 125 : ℝ) ∨ 1 / 125 < z 1 at hi; rcases hi with h | h <;> nlinarith only [h, sq_nonneg (z 0)]
   have hfar : ∀ x : Fin 2 → ℝ, L + 1 ≤ max |x 0| |x 1| → ∀ q ∈ P.squares, ∀ y ∈ q.openRegion,
-      (1 / 20 : ℝ) ^ 2 ≤ (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := fun x hx q hq y hy => by
+      (1 / 125 : ℝ) ^ 2 ≤ (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := fun x hx q hq y hy => by
     rcases P.inBox q hq y hy with ⟨h0l, h0u, h1l, h1u⟩
     rcases le_max_iff.mp hx with hx0 | hx1
     · rcases le_abs.mp hx0 with h | h <;> nlinarith only [h, h0l, h0u, sq_nonneg (x 1 - y 1)]
@@ -442,7 +486,7 @@ theorem smoothTileField_general_C2 {L M_w : ℝ} (_hL : 0 < L) (hMw : 0 ≤ M_w)
   refine ⟨⟨hreg.1, hreg.2.1, fun a b => by
       unfold smoothTileField_d2
       refine continuous_finset_sum_real _ fun q _ => continuous_const.mul
-        (continuous_of_dominated (bound := fun _ => K2_mol2D / (Real.pi * (1 / 20 : ℝ) ^ 4))
+        (continuous_of_dominated (bound := fun _ => K2_mol2D_inf / (Real.pi * (1 / 125 : ℝ) ^ 4))
           (fun z => ((mol2D_d2_props (by norm_num) a b).1.comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
           (fun z => Eventually.of_forall fun y => by rw [Real.norm_eq_abs]; exact (mol2D_d2_props (by norm_num) a b).2.2.1 _)
           (integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top))
@@ -455,26 +499,26 @@ theorem smoothTileField_general_C2 {L M_w : ℝ} (_hL : 0 < L) (hMw : 0 ≤ M_w)
         rw [setIntegral_eq_zero_of_forall_eq_zero fun y hy => (mol2D_d1_props (by norm_num) a).2.1 _ (hfar x hx q hq y hy), mul_zero]⟩,
     ⟨fun x => by
         rw [smoothTileField_eq_sum]; have h := hdisj_bound _ hmol_int x
-        simp_rw [abs_of_nonneg (mol2D_nonneg (by norm_num : (0 : ℝ) < 1 / 20) _)] at h
-        rwa [integral_mol2D (by norm_num : (0 : ℝ) < 1 / 20), mul_one] at h,
+        simp_rw [abs_of_nonneg (mol2D_nonneg (by norm_num : (0 : ℝ) < 1 / 125) _)] at h
+        rwa [integral_mol2D (by norm_num : (0 : ℝ) < 1 / 125), mul_one] at h,
       fun a x => by
         unfold smoothTileField_d1
-        have h := hdisj_bound _ (mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 20) a).2.2.2.1 x
-        exact h.trans ((mul_le_mul_of_nonneg_left (mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 20) a).2.2.2.2 hMw).trans_eq (by ring)),
+        have h := hdisj_bound _ (mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 125) a).2.2.2.1 x
+        exact h.trans ((mul_le_mul_of_nonneg_left (mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 125) a).2.2.2.2 hMw).trans_eq (by ring)),
       fun a b x => by
         unfold smoothTileField_d2
-        have h := hdisj_bound _ (mol2D_d2_props (by norm_num : (0 : ℝ) < 1 / 20) a b).2.2.2.1 x
-        exact h.trans ((mul_le_mul_of_nonneg_left (mol2D_d2_props (by norm_num : (0 : ℝ) < 1 / 20) a b).2.2.2.2 hMw).trans_eq (by ring))⟩,
+        have h := hdisj_bound _ (mol2D_d2_props (by norm_num : (0 : ℝ) < 1 / 125) a b).2.2.2.1 x
+        exact h.trans ((mul_le_mul_of_nonneg_left (mol2D_d2_props (by norm_num : (0 : ℝ) < 1 / 125) a b).2.2.2.2 hMw).trans_eq (by ring))⟩,
     ⟨hreg.2.2.1, fun a b x => by
         unfold smoothTileField_d1 smoothTileField_d2
         refine HasDerivAt.fun_sum fun q _ => HasDerivAt.const_mul (w q.angle) ?_
-        have hp1 := mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 20) a
-        have hp2 := mol2D_d2_props (by norm_num : (0 : ℝ) < 1 / 20) a b
+        have hp1 := mol2D_d1_props (by norm_num : (0 : ℝ) < 1 / 125) a
+        have hp2 := mol2D_d2_props (by norm_num : (0 : ℝ) < 1 / 125) a b
         have hdom := hasDerivAt_integral_of_dominated_loc_of_deriv_le
           (μ := volume.restrict q.openRegion)
-          (F := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D_d1 (1 / 20) a (x + s • stdBasis2 b - y))
-          (F' := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D_d2 (1 / 20) a b (x + s • stdBasis2 b - y))
-          (bound := fun _ => K2_mol2D / (Real.pi * (1 / 20 : ℝ) ^ 4))
+          (F := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D_d1 (1 / 125) a (x + s • stdBasis2 b - y))
+          (F' := fun (s : ℝ) (y : Fin 2 → ℝ) => mol2D_d2 (1 / 125) a b (x + s • stdBasis2 b - y))
+          (bound := fun _ => K2_mol2D_inf / (Real.pi * (1 / 125 : ℝ) ^ 4))
           (Metric.ball_mem_nhds (0 : ℝ) one_pos)
           (Eventually.of_forall fun s => (hp1.1.comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
           ((hp1.1.comp (continuous_const.sub continuous_id)).continuousOn.integrableOn_compact q.closedRegion_isCompact
@@ -483,16 +527,16 @@ theorem smoothTileField_general_C2 {L M_w : ℝ} (_hL : 0 < L) (hMw : 0 ≤ M_w)
           (Eventually.of_forall fun y s _ => by rw [Real.norm_eq_abs]; exact hp2.2.2.1 _)
           (integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top))
           (Eventually.of_forall fun y s _ => by
-            have hd : HasDerivAt (fun s_1 : ℝ => mol2D_d1 (1 / 20) a (x + s • stdBasis2 b - y + s_1 • stdBasis2 b))
-                (mol2D_d2 (1 / 20) a b (x + s • stdBasis2 b - y)) (s - s) := by
-              simpa only [sub_self] using mol2D_d1_hasDerivAt_axis (by norm_num : (0 : ℝ) < 1 / 20) a b (x + s • stdBasis2 b - y)
+            have hd : HasDerivAt (fun s_1 : ℝ => mol2D_d1 (1 / 125) a (x + s • stdBasis2 b - y + s_1 • stdBasis2 b))
+                (mol2D_d2 (1 / 125) a b (x + s • stdBasis2 b - y)) (s - s) := by
+              simpa only [sub_self] using mol2D_d1_hasDerivAt_axis (by norm_num : (0 : ℝ) < 1 / 125) a b (x + s • stdBasis2 b - y)
             have hg : HasDerivAt (fun t : ℝ => t - s) 1 s := by simpa using (hasDerivAt_id' s).sub_const s
             have hcomp := HasDerivAt.comp (h := fun t : ℝ => t - s) s hd hg
-            have hfn : (fun t : ℝ => mol2D_d1 (1 / 20) a (x + s • stdBasis2 b - y + (t - s) • stdBasis2 b)) =
-                fun t => mol2D_d1 (1 / 20) a (x + t • stdBasis2 b - y) := by
+            have hfn : (fun t : ℝ => mol2D_d1 (1 / 125) a (x + s • stdBasis2 b - y + (t - s) • stdBasis2 b)) =
+                fun t => mol2D_d1 (1 / 125) a (x + t • stdBasis2 b - y) := by
               funext t; congr 1; ext i; simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, stdBasis2]
               by_cases h : i = b <;> simp [h]; ring
-            change HasDerivAt (fun t : ℝ => mol2D_d1 (1 / 20) a (x + s • stdBasis2 b - y + (t - s) • stdBasis2 b)) _ s at hcomp
+            change HasDerivAt (fun t : ℝ => mol2D_d1 (1 / 125) a (x + s • stdBasis2 b - y + (t - s) • stdBasis2 b)) _ s at hcomp
             rw [hfn] at hcomp
             exact hcomp.congr_deriv (mul_one _))
         simpa using hdom.2⟩,
@@ -507,36 +551,39 @@ theorem vTau_hTau_props {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤
         (∀ a b, Continuous (vTauField_d2 P τ a b))) ∧
       (∀ x, L + 1 ≤ max |x 0| |x 1| → vTauField P τ x = 0) ∧
       (∀ a x, L + 1 ≤ max |x 0| |x 1| → vTauField_d1 P τ a x = 0) ∧
-      (∀ x, |vTauField P τ x| ≤ 3 * τ) ∧
-      (∀ a x, |vTauField_d1 P τ a x| ≤ 60 * K1_mol2D * τ) ∧
-      (∀ a b x, |vTauField_d2 P τ a b x| ≤ 1200 * K2_mol2D * τ) ∧
+      (∀ x, |vTauField P τ x| ≤ (21 / 10 : ℝ) * τ) ∧
+      (∀ a x, |vTauField_d1 P τ a x| ≤ 265 * K1_mol2D * τ) ∧
+      (∀ a b x, |vTauField_d2 P τ a b x| ≤ 33000 * K2_mol2D * τ) ∧
       (∀ a x, HasDerivAt (fun s : ℝ => vTauField P τ (x + s • stdBasis2 a)) (vTauField_d1 P τ a x) 0) ∧
       (∀ a b x, HasDerivAt (fun s : ℝ => vTauField_d1 P τ a (x + s • stdBasis2 b)) (vTauField_d2 P τ a b x) 0) ∧
-      (∀ a, Integrable (vTauField_d1 P τ a) volume ∧ ∫ x, |vTauField_d1 P τ a x| ≤ 12 * C_con * D) ∧
+      (∀ a, Integrable (vTauField_d1 P τ a) volume ∧ ∫ x, |vTauField_d1 P τ a x| ≤ 3 * C_con * D) ∧
       (∀ q ∈ P.squares, sinTilt q.angle ≤ τ → ∀ x ∈ q.innerBox,
         vTauField P τ x = signedSin q.angle / cosTilt q.angle)) ∧
     ((Continuous (hTauField P τ) ∧ (∀ a, Continuous (hTauField_d1 P τ a))) ∧
       (∀ x, L + 1 ≤ max |x 0| |x 1| → hTauField P τ x = 0) ∧
       (∀ a x, L + 1 ≤ max |x 0| |x 1| → hTauField_d1 P τ a x = 0) ∧
-      (∀ x, 0 ≤ hTauField P τ x ∧ hTauField P τ x ≤ 8 * τ ^ 2) ∧
+      (∀ x, 0 ≤ hTauField P τ x ∧ hTauField P τ x ≤ (41 / 10 : ℝ) * τ ^ 2) ∧
       (∀ a x, HasDerivAt (fun s : ℝ => hTauField P τ (x + s • stdBasis2 a)) (hTauField_d1 P τ a x) 0) ∧
-      (∀ a, Integrable (hTauField_d1 P τ a) volume ∧ ∫ x, |hTauField_d1 P τ a x| ≤ 40 * C_con * τ * D) ∧
+      (∀ a, Integrable (hTauField_d1 P τ a) volume ∧ ∫ x, |hTauField_d1 P τ a x| ≤ 4 * C_con * τ * D) ∧
       (Integrable (hTauField P τ) volume ∧
-        ∫ x, hTauField P τ x ≤ 3 * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ 2 * τ),
+        ∫ x, hTauField P τ x ≤ (101 / 100 : ℝ) * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ 2 * τ),
           (sinTilt q.angle) ^ 2 ∧
-        ∫ x, hTauField P τ x ≤ 3 * C_sob * D ^ 2) ∧
+        ∫ x, hTauField P τ x ≤ (101 / 100 : ℝ) * C_sob * D ^ 2) ∧
       (∀ q ∈ P.squares, sinTilt q.angle ≤ τ → ∀ x ∈ q.innerBox,
         hTauField P τ x = 2 * (1 / cosTilt q.angle - 1))) := by
   intro D
   classical
   have hf := fTauWeight_isC4 hτ0 hτ1
   have hh := hTauWeight_isC4 hτ0 hτ1
-  have hv_gen := smoothTileField_general_C2 hL (by positivity : 0 ≤ 3 * τ) P (fTauWeight τ)
+  have hv_gen := smoothTileField_general_C2 hL (by positivity : 0 ≤ (21 / 10 : ℝ) * τ) P (fTauWeight τ)
     fun q _ => hf.2.1 q.angle
-  have hh_gen := smoothTileField_general_C2 hL (by positivity : 0 ≤ 8 * τ ^ 2) P (hTauWeight τ)
+  have hh_gen := smoothTileField_general_C2 hL (by positivity : 0 ≤ (41 / 10 : ℝ) * τ ^ 2) P (hTauWeight τ)
     fun q _ => by have hb := hh.2.1 q.angle; rw [abs_of_nonneg hb.1]; exact hb.2
-  have hv_cons := fun a => tilt_gradient_bound hL P (fTauWeight τ) hf.1 a
-  have hh_cons := fun a => tilt_gradient_bound hL P (hTauWeight τ) hh.1 a
+  have hv_cons := fun a => tilt_gradient_bound_mw hL P (fTauWeight τ)
+    (by positivity : 0 ≤ (21 / 10 : ℝ) * τ) hf.2.1 hf.1 a
+  have hh_cons := fun a => tilt_gradient_bound_mw hL P (hTauWeight τ)
+    (by positivity : 0 ≤ (41 / 10 : ℝ) * τ ^ 2)
+    (fun θ => by have hb := hh.2.1 θ; rw [abs_of_nonneg hb.1]; exact hb.2) hh.1 a
   have hh_nn : ∀ x, 0 ≤ hTauField P τ x := fun x => by
     unfold hTauField; rw [smoothTileField_eq_sum]
     exact Finset.sum_nonneg fun q _ => mul_nonneg (hh.2.1 q.angle).1
@@ -552,17 +599,17 @@ theorem vTau_hTau_props {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤
     · exact le_trans (by rcases hi with h | h; exact (le_neg.mp h.le).trans (neg_le_abs _); exact h.le.trans (le_abs_self _)) (le_max_right _ _)
   have hh_L1 : ∫ x, hTauField P τ x = ∑ q ∈ P.squares, hTauWeight τ q.angle := by
     have hterm_int : ∀ q ∈ P.squares,
-        Integrable (fun z : Fin 2 → ℝ => ∫ y in q.openRegion, mol2D (1 / 20) (z - y)) volume ∧
-        ∫ z : Fin 2 → ℝ, ∫ y in q.openRegion, mol2D (1 / 20) (z - y) = 1 := fun q hq => by
-      have hprod : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => mol2D (1 / 20) (p.1 - p.2))
+        Integrable (fun z : Fin 2 → ℝ => ∫ y in q.openRegion, mol2D (1 / 125) (z - y)) volume ∧
+        ∫ z : Fin 2 → ℝ, ∫ y in q.openRegion, mol2D (1 / 125) (z - y) = 1 := fun q hq => by
+      have hprod : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => mol2D (1 / 125) (p.1 - p.2))
           (volume.prod (volume.restrict q.openRegion)) := by
         let Sx := Set.pi Set.univ fun _ : Fin 2 => Set.Icc (-(L + 1)) (L + 1)
-        have hcont : Continuous (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => mol2D (1 / 20) (p.1 - p.2)) :=
-          (mol2D_continuous (1 / 20)).comp (continuous_fst.sub continuous_snd)
+        have hcont : Continuous (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => mol2D (1 / 125) (p.1 - p.2)) :=
+          (mol2D_continuous (1 / 125)).comp (continuous_fst.sub continuous_snd)
         have hcomp := (isCompact_univ_pi fun _ : Fin 2 => isCompact_Icc (a := -(L + 1)) (b := L + 1)).prod q.closedRegion_isCompact
         have hmeas : MeasurableSet (Sx ×ˢ q.openRegion) :=
           (MeasurableSet.univ_pi fun _ : Fin 2 => isClosed_Icc.measurableSet).prod q.openRegion_measurableSet
-        have hi_on : IntegrableOn (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => mol2D (1 / 20) (p.1 - p.2))
+        have hi_on : IntegrableOn (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => mol2D (1 / 125) (p.1 - p.2))
             (Sx ×ˢ q.openRegion) (volume.prod (volume.restrict q.openRegion)) :=
           (hcont.continuousOn.integrableOn_compact hcomp).mono_set (Set.prod_mono subset_rfl q.openRegion_subset_closedRegion)
         refine (hi_on.integrable_indicator hmeas).congr ?_
@@ -573,44 +620,49 @@ theorem vTau_hTau_props {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤
           dsimp only [Sx] at hpx; rw [Set.mem_univ_pi] at hpx; push Not at hpx; rcases hpx with ⟨a, ha⟩
           rw [Set.mem_Icc, not_and_or, not_le, not_le] at ha
           rcases P.inBox q hq p.2 hpy with ⟨h0l, h0u, h1l, h1u⟩
-          have hge : (1 / 20 : ℝ) ^ 2 ≤ (p.1 0 - p.2 0) ^ 2 + (p.1 1 - p.2 1) ^ 2 := by
+          have hge : (1 / 125 : ℝ) ^ 2 ≤ (p.1 0 - p.2 0) ^ 2 + (p.1 1 - p.2 1) ^ 2 := by
             fin_cases a
             · change p.1 0 < -(L + 1) ∨ L + 1 < p.1 0 at ha; rcases ha with h | h <;> nlinarith only [h, h0l, h0u, sq_nonneg (p.1 1 - p.2 1)]
             · change p.1 1 < -(L + 1) ∨ L + 1 < p.1 1 at ha; rcases ha with h | h <;> nlinarith only [h, h1l, h1u, sq_nonneg (p.1 0 - p.2 0)]
           exact (mol2D_zero_of_normSq_ge (by norm_num) hge).symm
       refine ⟨hprod.integral_prod_left, ?_⟩
       rw [integral_integral_swap hprod]
-      have hinner : ∀ y : Fin 2 → ℝ, ∫ z : Fin 2 → ℝ, mol2D (1 / 20) (z - y) = 1 := fun y => by
-        rw [integral_sub_right_eq_self (mol2D (1 / 20)) y, integral_mol2D (by norm_num)]
+      have hinner : ∀ y : Fin 2 → ℝ, ∫ z : Fin 2 → ℝ, mol2D (1 / 125) (z - y) = 1 := fun y => by
+        rw [integral_sub_right_eq_self (mol2D (1 / 125)) y, integral_mol2D (by norm_num)]
       simp_rw [hinner]
       rw [setIntegral_const, Measure.real, q.volume_openRegion, ENNReal.toReal_one, smul_eq_mul, mul_one]
     rw [show hTauField P τ = fun z => ∑ q ∈ P.squares, hTauWeight τ q.angle *
-        ∫ y in q.openRegion, mol2D (1 / 20) (z - y) from funext (smoothTileField_eq_sum P (hTauWeight τ)),
+        ∫ y in q.openRegion, mol2D (1 / 125) (z - y) from funext (smoothTileField_eq_sum P (hTauWeight τ)),
       integral_finset_sum_real P.squares (fun q hq => (hterm_int q hq).1.const_mul _)]
     refine Finset.sum_congr rfl fun q hq => by rw [integral_const_mul, (hterm_int q hq).2, mul_one]
   have hh_sum_le : ∑ q ∈ P.squares, hTauWeight τ q.angle ≤
-      3 * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ 2 * τ), (sinTilt q.angle) ^ 2 := by
+      (101 / 100 : ℝ) * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ 2 * τ), (sinTilt q.angle) ^ 2 := by
     rw [Finset.mul_sum, ← Finset.sum_filter_add_sum_filter_not P.squares (fun q => sinTilt q.angle ≤ 2 * τ)]
     have hzero : ∑ q ∈ P.squares.filter (fun q => ¬ sinTilt q.angle ≤ 2 * τ), hTauWeight τ q.angle = 0 :=
       Finset.sum_eq_zero fun q hq => hh.2.2.2.2 q.angle (le_of_lt (lt_of_not_ge (Finset.mem_filter.mp hq).2))
     rw [hzero, add_zero]
     exact Finset.sum_le_sum fun q _ => hh.2.2.1 q.angle
-  have hh_sob : 3 * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ 2 * τ), (sinTilt q.angle) ^ 2 ≤
-      3 * C_sob * D ^ 2 := by
+  have hh_sob : (101 / 100 : ℝ) * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ 2 * τ), (sinTilt q.angle) ^ 2 ≤
+      (101 / 100 : ℝ) * C_sob * D ^ 2 := by
     have hsub := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset (fun q : UnitSquare => sinTilt q.angle ≤ 2 * τ) P.squares)
       fun q _ _ => sq_nonneg (sinTilt q.angle)
     have hser := tilt_energy_bound hL P
     linarith only [hsub, hser]
+  have hD_nn : 0 ≤ D := wastedArea_nonneg P
+  have hv_coef : 2 * K1_mol2D * 125 * ((21 / 10 : ℝ) * τ) + C_pair * (16 / 5 : ℝ) ≤ 3 * C_con := by
+    unfold C_con C_pair K1_mol2D; linarith only [hτ0, hτ1]
+  have hh_coef : 2 * K1_mol2D * 125 * ((41 / 10 : ℝ) * τ ^ 2) + C_pair * ((41 / 10 : ℝ) * τ) ≤ 4 * C_con * τ := by
+    unfold C_con C_pair K1_mol2D; nlinarith only [hτ0, hτ1]
   refine ⟨⟨hv_gen.1, hv_gen.2.1.1, hv_gen.2.1.2, hv_gen.2.2.1.1,
-      fun a x => (hv_gen.2.2.1.2.1 a x).trans_eq (by ring),
-      fun a b x => (hv_gen.2.2.1.2.2 a b x).trans_eq (by ring),
+      fun a x => (hv_gen.2.2.1.2.1 a x).trans (by unfold K1_mol2D; linarith only [hτ0]),
+      fun a b x => (hv_gen.2.2.1.2.2 a b x).trans (by unfold K2_mol2D; linarith only [hτ0]),
       hv_gen.2.2.2.1.1, hv_gen.2.2.2.1.2,
-      fun a => ⟨(hv_cons a).2.1, (hv_cons a).2.2.trans_eq (by ring)⟩,
+      fun a => ⟨(hv_cons a).2.1, (hv_cons a).2.2.trans (mul_le_mul_of_nonneg_right hv_coef hD_nn)⟩,
       fun q hq hsin x hx => (hv_gen.2.2.2.2 q hq x hx).trans (hf.2.2.1 _ hsin)⟩,
     ⟨⟨hh_gen.1.1, hh_gen.1.2.1⟩, hh_gen.2.1.1, hh_gen.2.1.2,
       fun x => ⟨hh_nn x, (le_abs_self _).trans (hh_gen.2.2.1.1 x)⟩,
       hh_gen.2.2.2.1.1,
-      fun a => ⟨(hh_cons a).2.1, (hh_cons a).2.2.trans_eq (by ring)⟩,
+      fun a => ⟨(hh_cons a).2.1, (hh_cons a).2.2.trans ((mul_le_mul_of_nonneg_right hh_coef hD_nn).trans_eq (by ring))⟩,
       ⟨hh_int, hh_L1 ▸ hh_sum_le, (hh_L1 ▸ hh_sum_le).trans hh_sob⟩,
       fun q hq hsin x hx => (hh_gen.2.2.2.2 q hq x hx).trans (hh.2.2.2.1 _ hsin)⟩⟩
 

@@ -1051,4 +1051,279 @@ theorem packRightWall_of_oracle {T0 E_wall W C T : ℝ} (hO : WallOracle T0 E_wa
     refine ⟨by linarith [hp.2.2.2], by linarith [hp.2.2.1], by linarith [hp.1], by linarith [hp.2.1, hsub]⟩
   exact ⟨P0.rigidMap 0 1 (by norm_num) v hMap, by simpa [RegionPacking.rigidMap_card] using hP0⟩
 
+/-! ## Section 4: Affine Wall Oracles, Reciprocal Telescoping, and Abel Lower-Staircase Identity -/
+
+/-- Exact full-block trapezoid cut area identity valid without assuming `0 ≤ B.T'`
+(using automatic positivity `B.d' = B.d * (1 - B.q^2) > 0`). -/
+theorem trapCutArea_full_block_identity_general {T z χ C : ℝ} (hT0 : 0 < T) (hT1 : T ≤ 1 / 4)
+    (hz0 : 0 < z) (hz1 : z ≤ 1 / 4) (Y M P : ℕ) :
+    let B := mkBentCutParams hT0 hT1 hz0 hz1
+    let s : ℝ := C - T * (Y : ℝ)
+    let C' : ℝ := s + (P : ℝ) + B.c0 + B.T' * (Y : ℝ)
+    let η : ℝ := (χ - (Y : ℝ)) + z * s - (M : ℝ) * B.a * B.d - B.w
+    let eR : ℝ := z * ((P : ℝ) - (M : ℝ) * B.Z) + B.w + η + z * B.c0
+    let L_bot : ℝ := (Y : ℝ) * ((C' - C) - (1 / 2 : ℝ) * (B.T' - T) * (Y : ℝ))
+    trapCutArea χ z C' B.T' - trapCutArea χ z C T - L_bot =
+      (M : ℝ) * ((P : ℝ) + B.c0) + (1 / 2 : ℝ) * B.κ * (M : ℝ) ^ 2 -
+        ((M : ℝ) * B.q * B.d - B.w - η) ^ 2 / (2 * z * B.d) + eR ^ 2 / (2 * z * B.d') := by
+  intro B s C' η eR L_bot
+  have hid := bentCutParams_identities hT0 hT1 hz0 hz1
+  have haq := hid.2.1.2.2.2.2.2
+  have hκ_eq := hid.2.2.2.2.2.1
+  have hqad := hid.2.2.2.2.2.2.2.1
+  have hd_pos : 0 < B.d := by linarith [hid.2.2.2.1.1]
+  have hd'_pos : 0 < B.d' := (bentCutBlock_full_area_deficit_id hT0 hT1 hz0 hz1 M P (η := η)).1
+  have hC_eq : C = s + T * (Y : ℝ) := by dsimp only [s]; ring
+  have hC'_eq : C' = (s + (P : ℝ) + B.c0) + B.T' * (Y : ℝ) := rfl
+  rw [hC'_eq, trapCutArea_shift_Y χ z (Y : ℝ) (s + (P : ℝ) + B.c0) B.T' hd'_pos.ne',
+    hC_eq, trapCutArea_shift_Y χ z (Y : ℝ) s T hd_pos.ne']
+  have hL_eq : (Y : ℝ) * (s + (P : ℝ) + B.c0 + (1 / 2 : ℝ) * B.T' * (Y : ℝ)) -
+      (Y : ℝ) * (s + (1 / 2 : ℝ) * T * (Y : ℝ)) = L_bot := by
+    dsimp only [L_bot, C', s]; ring
+  have h1 : trapCutArea (χ - (Y : ℝ)) z (s + (P : ℝ) + B.c0) B.T' +
+      (Y : ℝ) * (s + (P : ℝ) + B.c0 + (1 / 2 : ℝ) * B.T' * (Y : ℝ)) -
+      (trapCutArea (χ - (Y : ℝ)) z s T + (Y : ℝ) * (s + (1 / 2 : ℝ) * T * (Y : ℝ))) - L_bot =
+      trapCutArea (χ - (Y : ℝ)) z (s + (P : ℝ) + B.c0) B.T' -
+      trapCutArea (χ - (Y : ℝ)) z s T := by linarith
+  rw [h1]
+  have hsq_form : ∀ (χt st Tt : ℝ), 1 + z * Tt ≠ 0 →
+      trapCutArea χt z st Tt = (χt + z * st) ^ 2 / (2 * z * (1 + z * Tt)) - χt ^ 2 / (2 * z) := by
+    intro χt st Tt hne
+    unfold trapCutArea
+    have h2z : 2 * z ≠ 0 := mul_ne_zero two_ne_zero hz0.ne'
+    have h2d : 2 * (1 + z * Tt) ≠ 0 := mul_ne_zero two_ne_zero hne
+    have h2zd : 2 * z * (1 + z * Tt) ≠ 0 := mul_ne_zero h2z hne
+    rw [div_sub_div _ _ h2zd h2z, div_eq_div_iff h2d (mul_ne_zero h2zd h2z)]
+    ring
+  rw [hsq_form (χ - (Y : ℝ)) (s + (P : ℝ) + B.c0) B.T' hd'_pos.ne',
+    hsq_form (χ - (Y : ℝ)) s T hd_pos.ne']
+  have ha_eq : B.a = 1 - B.q := by linarith only [haq]
+  have hzκ : z * B.κ = B.q ^ 2 * B.d := by rw [hκ_eq, mul_div_cancel₀ _ hz0.ne']
+  have hdd : B.d' = B.d - z * B.κ := by change 1 + z * (T - B.κ) = (1 + z * T) - z * B.κ; ring
+  have hzZ : z * B.Z = B.q * (1 - B.q) * B.d := by
+    change B.q * B.a * B.d = z * B.Z at hqad
+    rw [← ha_eq]; exact hqad.symm
+  have hL_num : (χ - (Y : ℝ)) + z * s = (M : ℝ) * B.d - ((M : ℝ) * B.q * B.d - B.w - η) := by
+    dsimp only [η]; rw [ha_eq]; ring
+  have hR_num : (χ - (Y : ℝ)) + z * (s + (P : ℝ) + B.c0) = (M : ℝ) * B.d' + eR := by
+    dsimp only [eR, η]
+    have hBd' : B.a * B.d + z * B.Z = B.d' := by rw [hdd, hzκ, hzZ, ha_eq]; ring
+    calc (χ - (Y : ℝ)) + z * (s + (P : ℝ) + B.c0)
+        = (M : ℝ) * (B.a * B.d + z * B.Z) +
+            (z * ((P : ℝ) - (M : ℝ) * B.Z) + B.w +
+              ((χ - (Y : ℝ)) + z * s - (M : ℝ) * B.a * B.d - B.w) + z * B.c0) := by ring
+      _ = (M : ℝ) * B.d' + _ := by rw [hBd']
+  have hdd' : (1 + z * B.T') = B.d' := rfl
+  have hdd0 : (1 + z * T) = B.d := rfl
+  rw [hdd', hdd0, hL_num, hR_num]
+  set A : ℝ := (M : ℝ) * B.q * B.d - B.w - η
+  have h2z : 2 * z ≠ 0 := mul_ne_zero two_ne_zero hz0.ne'
+  have h2zd' : 2 * z * B.d' ≠ 0 := mul_ne_zero h2z hd'_pos.ne'
+  have h2zd : 2 * z * B.d ≠ 0 := mul_ne_zero h2z hd_pos.ne'
+  have hR_exp : ((M : ℝ) * B.d' + eR) ^ 2 / (2 * z * B.d') =
+      (M : ℝ) ^ 2 * B.d' / (2 * z) + (M : ℝ) * eR / z + eR ^ 2 / (2 * z * B.d') := by
+    rw [div_eq_iff h2zd']
+    calc ((M : ℝ) * B.d' + eR) ^ 2
+        = ((M : ℝ) ^ 2 * B.d' / (2 * z)) * (2 * z) * B.d' +
+          ((M : ℝ) * eR / z) * z * (2 * B.d') +
+          (eR ^ 2 / (2 * z * B.d')) * (2 * z * B.d') := by
+            rw [div_mul_cancel₀ _ h2z, div_mul_cancel₀ _ hz0.ne', div_mul_cancel₀ _ h2zd']; ring
+      _ = ((M : ℝ) ^ 2 * B.d' / (2 * z) + (M : ℝ) * eR / z + eR ^ 2 / (2 * z * B.d')) * (2 * z * B.d') := by ring
+  have hL_exp : ((M : ℝ) * B.d - A) ^ 2 / (2 * z * B.d) =
+      (M : ℝ) ^ 2 * B.d / (2 * z) - (M : ℝ) * A / z + A ^ 2 / (2 * z * B.d) := by
+    rw [div_eq_iff h2zd]
+    calc ((M : ℝ) * B.d - A) ^ 2
+        = ((M : ℝ) ^ 2 * B.d / (2 * z)) * (2 * z) * B.d -
+          ((M : ℝ) * A / z) * z * (2 * B.d) +
+          (A ^ 2 / (2 * z * B.d)) * (2 * z * B.d) := by
+            rw [div_mul_cancel₀ _ h2z, div_mul_cancel₀ _ hz0.ne', div_mul_cancel₀ _ h2zd]; ring
+      _ = ((M : ℝ) ^ 2 * B.d / (2 * z) - (M : ℝ) * A / z + A ^ 2 / (2 * z * B.d)) * (2 * z * B.d) := by ring
+  have heA : eR + A = z * ((P : ℝ) + B.c0 + (M : ℝ) * B.κ) := by
+    dsimp only [eR, A]
+    have hqκ : (M : ℝ) * (B.q * B.d - z * B.Z) = z * ((M : ℝ) * B.κ) := by
+      calc (M : ℝ) * (B.q * B.d - z * B.Z)
+          = (M : ℝ) * (B.q * B.d - B.q * (1 - B.q) * B.d) := by rw [hzZ]
+        _ = (M : ℝ) * (B.q ^ 2 * B.d) := by ring
+        _ = (M : ℝ) * (z * B.κ) := by rw [← hzκ]
+        _ = z * ((M : ℝ) * B.κ) := by ring
+    linarith only [hqκ]
+  have hterm1 : (M : ℝ) ^ 2 * B.d' / (2 * z) - (M : ℝ) ^ 2 * B.d / (2 * z) =
+      -(1 / 2 : ℝ) * B.κ * (M : ℝ) ^ 2 := by
+    rw [← sub_div, ← mul_sub, hdd, show B.d - z * B.κ - B.d = -(z * B.κ) by ring]
+    rw [div_eq_iff h2z]; ring
+  have hterm2 : (M : ℝ) * eR / z + (M : ℝ) * A / z =
+      (M : ℝ) * ((P : ℝ) + B.c0) + B.κ * (M : ℝ) ^ 2 := by
+    rw [← add_div, ← mul_add, heA, show (M : ℝ) * (z * ((P : ℝ) + B.c0 + (M : ℝ) * B.κ)) =
+      ((M : ℝ) * ((P : ℝ) + B.c0) + B.κ * (M : ℝ) ^ 2) * z by ring,
+      mul_div_cancel_right₀ _ hz0.ne']
+  rw [hR_exp, hL_exp]
+  linarith only [hterm1, hterm2]
+
+/-- Affine wall-packing oracle for right trapezoids with slope `z_w ∈ [s_lo, s_hi]`, base height
+`χ_w ≥ χ_min` (`0 ≤ χ_w`), and arbitrary integer length `L_w : ℕ`. -/
+def WallOracleLin (s_lo s_hi χ_min c_w ov_w : ℝ) : Prop :=
+  ∀ (χ_w z_w : ℝ) (L_w : ℕ),
+    0 ≤ χ_w → χ_min ≤ χ_w → s_lo ≤ z_w → z_w ≤ s_hi →
+    ∃ P : RegionPacking (rightTrapezoid χ_w z_w (L_w : ℝ)),
+      rightTrapezoidArea χ_w z_w (L_w : ℝ) - (P.card : ℝ) ≤ c_w * (L_w : ℝ) + ov_w
+
+/-- Pack a left-slanted wall `{0 ≤ x ≤ C - T * y, Y0 ≤ y ≤ H_top}` via `-90°` rotation
+using an affine wall oracle `WallOracleLin`. -/
+theorem packLeftWall_of_oracleLin {s_lo s_hi χ_min c_w ov_w C T : ℝ}
+    (hO : WallOracleLin s_lo s_hi χ_min c_w ov_w)
+    (Y0 H_top : ℕ) (hYH : Y0 ≤ H_top)
+    (hχnn : 0 ≤ C - T * (H_top : ℝ)) (hχw : χ_min ≤ C - T * (H_top : ℝ))
+    (hTlo : s_lo ≤ T) (hThi : T ≤ s_hi) :
+    ∃ P : RegionPacking
+      {x : Fin 2 → ℝ | 0 ≤ x 0 ∧ x 0 ≤ C - T * x 1 ∧ (Y0 : ℝ) ≤ x 1 ∧ x 1 ≤ (H_top : ℝ)},
+      rightTrapezoidArea (C - T * (H_top : ℝ)) T ((H_top - Y0 : ℕ) : ℝ) - (P.card : ℝ) ≤
+        c_w * ((H_top - Y0 : ℕ) : ℝ) + ov_w := by
+  rcases hO (C - T * (H_top : ℝ)) T (H_top - Y0) hχnn hχw hTlo hThi with ⟨P0, hP0⟩
+  let v : Fin 2 → ℝ := vec2 0 (H_top : ℝ)
+  have hMap : ∀ p ∈ rightTrapezoid (C - T * (H_top : ℝ)) T ((H_top - Y0 : ℕ) : ℝ),
+      vec2 (v 0 + 0 * p 0 - (-1) * p 1) (v 1 + (-1) * p 0 + 0 * p 1) ∈
+        {x : Fin 2 → ℝ | 0 ≤ x 0 ∧ x 0 ≤ C - T * x 1 ∧ (Y0 : ℝ) ≤ x 1 ∧ x 1 ≤ (H_top : ℝ)} := by
+    intro p hp
+    have h0 : vec2 (v 0 + 0 * p 0 - (-1) * p 1) (v 1 + (-1) * p 0 + 0 * p 1) 0 = p 1 := by simp [v]
+    have h1 : vec2 (v 0 + 0 * p 0 - (-1) * p 1) (v 1 + (-1) * p 0 + 0 * p 1) 1 = (H_top : ℝ) - p 0 := by
+      simp [v]; ring
+    change 0 ≤ _ ∧ _ ∧ _ ∧ _
+    rw [h0, h1]
+    have hsub : ((H_top - Y0 : ℕ) : ℝ) = (H_top : ℝ) - (Y0 : ℝ) := Nat.cast_sub hYH
+    refine ⟨hp.2.2.1, ?_, by linarith [hp.2.1, hsub], by linarith [hp.1]⟩
+    linarith [hp.2.2.2]
+  exact ⟨P0.rigidMap 0 (-1) (by norm_num) v hMap, by simpa [RegionPacking.rigidMap_card] using hP0⟩
+
+/-- Pack a right-slanted wall `{C - T * y ≤ x ≤ W, Y0 ≤ y ≤ H_top}` via `+90°` rotation
+using an affine wall oracle `WallOracleLin`. -/
+theorem packRightWall_of_oracleLin {s_lo s_hi χ_min c_w ov_w W C T : ℝ}
+    (hO : WallOracleLin s_lo s_hi χ_min c_w ov_w)
+    (Y0 H_top : ℕ) (hYH : Y0 ≤ H_top)
+    (hχnn : 0 ≤ W - (C - T * (Y0 : ℝ))) (hχw : χ_min ≤ W - (C - T * (Y0 : ℝ)))
+    (hTlo : s_lo ≤ T) (hThi : T ≤ s_hi) :
+    ∃ P : RegionPacking
+      {x : Fin 2 → ℝ | C - T * x 1 ≤ x 0 ∧ x 0 ≤ W ∧ (Y0 : ℝ) ≤ x 1 ∧ x 1 ≤ (H_top : ℝ)},
+      rightTrapezoidArea (W - (C - T * (Y0 : ℝ))) T ((H_top - Y0 : ℕ) : ℝ) - (P.card : ℝ) ≤
+        c_w * ((H_top - Y0 : ℕ) : ℝ) + ov_w := by
+  rcases hO (W - (C - T * (Y0 : ℝ))) T (H_top - Y0) hχnn hχw hTlo hThi with ⟨P0, hP0⟩
+  let v : Fin 2 → ℝ := vec2 W (Y0 : ℝ)
+  have hMap : ∀ p ∈ rightTrapezoid (W - (C - T * (Y0 : ℝ))) T ((H_top - Y0 : ℕ) : ℝ),
+      vec2 (v 0 + 0 * p 0 - 1 * p 1) (v 1 + 1 * p 0 + 0 * p 1) ∈
+        {x : Fin 2 → ℝ | C - T * x 1 ≤ x 0 ∧ x 0 ≤ W ∧ (Y0 : ℝ) ≤ x 1 ∧ x 1 ≤ (H_top : ℝ)} := by
+    intro p hp
+    have h0 : vec2 (v 0 + 0 * p 0 - 1 * p 1) (v 1 + 1 * p 0 + 0 * p 1) 0 = W - p 1 := by simp [v]
+    have h1 : vec2 (v 0 + 0 * p 0 - 1 * p 1) (v 1 + 1 * p 0 + 0 * p 1) 1 = (Y0 : ℝ) + p 0 := by simp [v]
+    change _ ≤ _ ∧ _ ∧ _ ∧ _
+    rw [h0, h1]
+    have hsub : ((H_top - Y0 : ℕ) : ℝ) = (H_top : ℝ) - (Y0 : ℝ) := Nat.cast_sub hYH
+    refine ⟨by linarith [hp.2.2.2], by linarith [hp.2.2.1], by linarith [hp.1], by linarith [hp.2.1, hsub]⟩
+  exact ⟨P0.rigidMap 0 1 (by norm_num) v hMap, by simpa [RegionPacking.rigidMap_card] using hP0⟩
+
+/-- Pack a left-slanted wall `{0 ≤ x ≤ C - T * y, Y0 ≤ y ≤ H_top}` via `-90°` rotation of
+`gridRightTrapezoid_pack_bernoulli`. -/
+theorem packLeftWall_of_bernoulli {C T : ℝ} (hT0 : 0 < T) (hT1 : T ≤ 1)
+    (Y0 H_top : ℕ) (hYH : Y0 ≤ H_top) (hχnn : 0 ≤ C - T * (H_top : ℝ)) :
+    ∃ P : RegionPacking
+      {x : Fin 2 → ℝ | 0 ≤ x 0 ∧ x 0 ≤ C - T * x 1 ∧ (Y0 : ℝ) ≤ x 1 ∧ x 1 ≤ (H_top : ℝ)},
+      rightTrapezoidArea (C - T * (H_top : ℝ)) T ((H_top - Y0 : ℕ) : ℝ) - (P.card : ℝ) ≤
+        (1 / 2 + T) * ((H_top - Y0 : ℕ) : ℝ) + (1 + 1 / (8 * T)) := by
+  have hO : WallOracleLin T T 0 (1 / 2 + T) (1 + 1 / (8 * T)) := fun χ_w z_w L_w hχ _ hlo hhi => by
+    have hz : z_w = T := le_antisymm hhi hlo
+    subst hz
+    rcases gridRightTrapezoid_pack_bernoulli χ_w z_w L_w hχ hT0 hT1 with ⟨P, hP⟩
+    exact ⟨P, hP.trans ((min_le_right _ _).trans (by linarith))⟩
+  exact packLeftWall_of_oracleLin hO Y0 H_top hYH hχnn hχnn le_rfl le_rfl
+
+/-- Elementary reciprocal telescoping upper step: for `0 < a ≤ b` and `p ≥ 2`,
+`(b - a) / b^p ≤ (1 / a^(p - 1) - 1 / b^(p - 1)) / (p - 1)`. -/
+theorem reciprocal_step_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (p : ℕ) (hp : 2 ≤ p) :
+    (b - a) / b ^ p ≤ (1 / a ^ (p - 1) - 1 / b ^ (p - 1)) / ((p : ℝ) - 1) := by
+  have hb : 0 < b := lt_of_lt_of_le ha hab
+  let m : ℕ := p - 1
+  have hm1 : 1 ≤ m := by omega
+  have hp_eq : p = m + 1 := by omega
+  have hmR : (p : ℝ) - 1 = (m : ℝ) := by rw [hp_eq]; push_cast; ring
+  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  rw [hmR, hp_eq, Nat.add_sub_cancel]
+  have hge : (m : ℝ) * (b - a) * a ^ (m - 1) ≤ b ^ m - a ^ m := by
+    have hgeom : b ^ m - a ^ m = (b - a) * ∑ k ∈ Finset.range m, b ^ k * a ^ (m - 1 - k) := by
+      rw [mul_comm, geom_sum₂_mul]
+    rw [hgeom]
+    have hsum : (m : ℝ) * a ^ (m - 1) ≤ ∑ k ∈ Finset.range m, b ^ k * a ^ (m - 1 - k) := by
+      calc (m : ℝ) * a ^ (m - 1)
+          = ∑ _k ∈ Finset.range m, a ^ (m - 1) := by simp
+        _ ≤ ∑ k ∈ Finset.range m, b ^ k * a ^ (m - 1 - k) := by
+            refine Finset.sum_le_sum fun k hk => ?_
+            have hk_lt : k < m := Finset.mem_range.mp hk
+            have hpow : a ^ (m - 1) = a ^ k * a ^ (m - 1 - k) := by
+              rw [← pow_add]; congr 1; omega
+            rw [hpow]
+            exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ha.le hab k) (pow_nonneg ha.le _)
+    have hnn : 0 ≤ b - a := by linarith
+    nlinarith
+  have hkey : (m : ℝ) * (b - a) * a ^ m ≤ b * (b ^ m - a ^ m) := by
+    have ham : a ^ m = a * a ^ (m - 1) := by
+      conv_lhs => rw [show m = (m - 1) + 1 by omega, pow_succ']
+    have h1 : (m : ℝ) * (b - a) * a ^ m = a * ((m : ℝ) * (b - a) * a ^ (m - 1)) := by
+      rw [ham]; ring
+    have h2 : a * ((m : ℝ) * (b - a) * a ^ (m - 1)) ≤ a * (b ^ m - a ^ m) :=
+      mul_le_mul_of_nonneg_left hge ha.le
+    have h3 : a * (b ^ m - a ^ m) ≤ b * (b ^ m - a ^ m) :=
+      mul_le_mul_of_nonneg_right hab (by linarith [pow_le_pow_left₀ ha.le hab m])
+    linarith
+  have hden1 : 0 < b ^ (m + 1) := pow_pos hb _
+  have hden2 : 0 < a ^ m * b ^ m := mul_pos (pow_pos ha _) (pow_pos hb _)
+  rw [div_le_div_iff₀ hden1 hm_pos]
+  have hsub : 1 / a ^ m - 1 / b ^ m = (b ^ m - a ^ m) / (a ^ m * b ^ m) := by
+    field_simp [(pow_pos ha m).ne', (pow_pos hb m).ne']
+  rw [hsub, div_mul_eq_mul_div, le_div_iff₀ hden2]
+  have hbm : b ^ (m + 1) = b * b ^ m := pow_succ' b m
+  rw [hbm]
+  nlinarith [pow_pos hb m]
+
+/-- Exact reciprocal identity for `p = 4` and monotonicity of `3 s^3 / (1 + s + s^2)`. -/
+theorem reciprocal_step_ge4 {a b s_min : ℝ} (ha : 0 < a) (hab : a ≤ b)
+    (hs0 : 0 < s_min) (hs : s_min ≤ a / b) :
+    (3 * s_min ^ 3 / (1 + s_min + s_min ^ 2)) * ((1 / a ^ 3 - 1 / b ^ 3) / 3) ≤
+      (b - a) / b ^ 4 := by
+  have hb : 0 < b := lt_of_lt_of_le ha hab
+  let s : ℝ := a / b
+  have hs_pos : 0 < s := div_pos ha hb
+  have hid : (3 * s ^ 3 / (1 + s + s ^ 2)) * ((1 / a ^ 3 - 1 / b ^ 3) / 3) = (b - a) / b ^ 4 := by
+    dsimp only [s]
+    have hden_s : 1 + a / b + (a / b) ^ 2 ≠ 0 := by positivity
+    field_simp [ha.ne', hb.ne', hden_s]
+    ring
+  rw [← hid]
+  have hfac_nonneg : 0 ≤ (1 / a ^ 3 - 1 / b ^ 3) / 3 := by
+    have h1 : 1 / b ^ 3 ≤ 1 / a ^ 3 :=
+      div_le_div_of_nonneg_left zero_le_one (pow_pos ha 3) (pow_le_pow_left₀ ha.le hab 3)
+    linarith
+  refine mul_le_mul_of_nonneg_right ?_ hfac_nonneg
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  have hdiff : 3 * s ^ 3 * (1 + s_min + s_min ^ 2) - 3 * s_min ^ 3 * (1 + s + s ^ 2) =
+      3 * (s - s_min) * (s ^ 2 + s * s_min + s_min ^ 2 + s * s_min * (s + s_min) + s ^ 2 * s_min ^ 2) := by ring
+  have hge0 : 0 ≤ 3 * (s - s_min) * (s ^ 2 + s * s_min + s_min ^ 2 + s * s_min * (s + s_min) + s ^ 2 * s_min ^ 2) := by
+    have h1 : 0 ≤ s - s_min := by dsimp only [s]; linarith
+    have h2 : 0 ≤ s ^ 2 + s * s_min + s_min ^ 2 + s * s_min * (s + s_min) + s ^ 2 * s_min ^ 2 := by positivity
+    exact mul_nonneg (by linarith) h2
+  linarith
+
+/-- Exact Abel summation identity converting the lower block-base areas into the bottom integer
+rectangle `w * Y K` plus the `K` monotone horizontal seam bands `[Y (m + 1), Y m]`. -/
+theorem abel_lower_staircase_area (K : ℕ) (C T : ℕ → ℝ) (Y : ℕ → ℕ) (w : ℝ) :
+    (Y 0 : ℝ) * (C 0 - (1 / 2 : ℝ) * T 0 * (Y 0 : ℝ)) +
+      (∑ m ∈ Finset.range K,
+        (Y m : ℝ) * ((C (m + 1) - C m) - (1 / 2 : ℝ) * (T (m + 1) - T m) * (Y m : ℝ))) +
+      (Y K : ℝ) * ((w - C K) + (1 / 2 : ℝ) * T K * (Y K : ℝ)) =
+    w * (Y K : ℝ) +
+      ∑ m ∈ Finset.range K,
+        ((Y m : ℝ) - (Y (m + 1) : ℝ)) *
+          (C (m + 1) - (1 / 2 : ℝ) * T (m + 1) * ((Y m : ℝ) + (Y (m + 1) : ℝ))) := by
+  induction K with
+  | zero => simp; ring
+  | succ k ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ]
+    linarith [ih]
+
 end SquarePacking.UpperBound

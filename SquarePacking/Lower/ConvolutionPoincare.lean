@@ -1076,7 +1076,497 @@ theorem setIntegral_openRegion_convex_combo_le (q : UnitSquare) {t : ℝ} (ht0 :
       (integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top)) hQ_meas hinner
     simpa [setIntegral_const, Measure.real, hQ_vol] using hmono
 
-/-- Second-order `L¹` Poincaré inequality on any rotated unit square `q`. -/
+/-- 1D `L¹` Poincaré inequality on `(-1/2, 1/2)` with sharp constant `1/2`, for any Banach
+space `E` over `ℝ` (in particular `ℝ` and `ℂ`), via pure 1D integration by parts. -/
+private theorem poincare_1d_Ioo {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f f' : ℝ → E} (hfc : Continuous f) (hf'c : Continuous f')
+    (hderiv : ∀ t, HasDerivAt f (f' t) t) :
+    let I : Set ℝ := Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)
+    ∫ u in I, ‖f u - ∫ v in I, f v‖ ≤ (1 / 2 : ℝ) * ∫ w in I, ‖f' w‖ := by
+  intro I
+  have hle_half : (-(1 / 2 : ℝ)) ≤ 1 / 2 := by norm_num
+  have hbar_eq : ∫ v in I, f v = ∫ v in (-(1 / 2 : ℝ))..(1 / 2), f v := by
+    rw [show I = Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) from rfl, Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+      ← intervalIntegral.integral_of_le hle_half]
+  have hL_eq : ∫ u in I, ‖f u - ∫ v in I, f v‖ =
+      ∫ u in (-(1 / 2 : ℝ))..(1 / 2), ‖f u - ∫ v in (-(1 / 2 : ℝ))..(1 / 2), f v‖ := by
+    rw [hbar_eq, show I = Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) from rfl,
+      Measure.restrict_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le hle_half]
+  have hR_eq : ∫ w in I, ‖f' w‖ = ∫ w in (-(1 / 2 : ℝ))..(1 / 2), ‖f' w‖ := by
+    rw [show I = Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) from rfl,
+      Measure.restrict_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le hle_half]
+  rw [hL_eq, hR_eq]
+  -- Exact kernel identity for every `u ∈ [-1/2, 1/2]` by 1D integration by parts on `[-1/2, u]` and `[u, 1/2]`
+  have hkern : ∀ u : ℝ,
+      f u - ∫ v in (-(1 / 2 : ℝ))..(1 / 2), f v =
+        (∫ w in (-(1 / 2 : ℝ))..u, (w + 1 / 2) • f' w) +
+        (∫ w in u..(1 / 2 : ℝ), (w - 1 / 2) • f' w) := fun u => by
+    have hL : (u + 1 / 2) • f u =
+        (∫ w in (-(1 / 2 : ℝ))..u, f w) + ∫ w in (-(1 / 2 : ℝ))..u, (w + 1 / 2) • f' w := by
+      have hd : ∀ w ∈ Set.uIcc (-(1 / 2 : ℝ)) u,
+          HasDerivAt (fun t : ℝ => (t + 1 / 2) • f t) (f w + (w + 1 / 2) • f' w) w := fun w _ => by
+        have h : HasDerivAt (fun t : ℝ => (t + 1 / 2) • f t) ((w + 1 / 2) • f' w + (1 : ℝ) • f w) w :=
+          ((hasDerivAt_id' w).add_const (1 / 2 : ℝ)).smul (hderiv w)
+        exact h.congr_deriv (by rw [one_smul, add_comm])
+      have hi1 : IntervalIntegrable f volume (-(1 / 2 : ℝ)) u := hfc.intervalIntegrable _ _
+      have hi2 : IntervalIntegrable (fun w : ℝ => (w + 1 / 2) • f' w) volume (-(1 / 2 : ℝ)) u :=
+        ((continuous_id.add continuous_const).smul hf'c).intervalIntegrable _ _
+      have hI := intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hi1.add hi2)
+      rw [intervalIntegral.integral_add hi1 hi2] at hI
+      have h0 : (-(1 / 2 : ℝ) + 1 / 2) • f (-(1 / 2)) = 0 := by norm_num
+      rw [h0, sub_zero] at hI; exact hI.symm
+    have hR : -((u - 1 / 2) • f u) =
+        (∫ w in u..(1 / 2 : ℝ), f w) + ∫ w in u..(1 / 2 : ℝ), (w - 1 / 2) • f' w := by
+      have hd : ∀ w ∈ Set.uIcc u (1 / 2 : ℝ),
+          HasDerivAt (fun t : ℝ => (t - 1 / 2) • f t) (f w + (w - 1 / 2) • f' w) w := fun w _ => by
+        have h : HasDerivAt (fun t : ℝ => (t - 1 / 2) • f t) ((w - 1 / 2) • f' w + (1 : ℝ) • f w) w :=
+          ((hasDerivAt_id' w).sub_const (1 / 2 : ℝ)).smul (hderiv w)
+        exact h.congr_deriv (by rw [one_smul, add_comm])
+      have hi1 : IntervalIntegrable f volume u (1 / 2 : ℝ) := hfc.intervalIntegrable _ _
+      have hi2 : IntervalIntegrable (fun w : ℝ => (w - 1 / 2) • f' w) volume u (1 / 2 : ℝ) :=
+        ((continuous_id.sub continuous_const).smul hf'c).intervalIntegrable _ _
+      have hI := intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hi1.add hi2)
+      rw [intervalIntegral.integral_add hi1 hi2] at hI
+      have h0 : ((1 / 2 : ℝ) - 1 / 2) • f (1 / 2) = 0 := by norm_num
+      rw [h0, zero_sub] at hI; exact hI.symm
+    have hsum_f : (∫ w in (-(1 / 2 : ℝ))..u, f w) + (∫ w in u..(1 / 2 : ℝ), f w) =
+        ∫ v in (-(1 / 2 : ℝ))..(1 / 2), f v :=
+      intervalIntegral.integral_add_adjacent_intervals (hfc.intervalIntegrable _ _) (hfc.intervalIntegrable _ _)
+    have hfu : (u + 1 / 2) • f u + -((u - 1 / 2) • f u) = f u := by
+      rw [← neg_smul, ← add_smul, show (u + 1 / 2) + -(u - 1 / 2) = (1 : ℝ) by ring, one_smul]
+    rw [← hfu, hL, hR, ← hsum_f]
+    abel
+  let A : ℝ → ℝ := fun u => ∫ w in (-(1 / 2 : ℝ))..u, (w + 1 / 2) * ‖f' w‖
+  let B : ℝ → ℝ := fun u => ∫ w in u..(1 / 2 : ℝ), (1 / 2 - w) * ‖f' w‖
+  have hpt : ∀ u ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2),
+      ‖f u - ∫ v in (-(1 / 2 : ℝ))..(1 / 2), f v‖ ≤ A u + B u := fun u hu => by
+    rw [hkern u]
+    have h1 : ‖∫ w in (-(1 / 2 : ℝ))..u, (w + 1 / 2) • f' w‖ ≤ A u := by
+      refine (intervalIntegral.norm_integral_le_integral_norm hu.1).trans_eq
+        (intervalIntegral.integral_congr fun w hw => ?_)
+      rw [Set.uIcc_of_le hu.1] at hw
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by linarith only [hw.1])]
+    have h2 : ‖∫ w in u..(1 / 2 : ℝ), (w - 1 / 2) • f' w‖ ≤ B u := by
+      refine (intervalIntegral.norm_integral_le_integral_norm hu.2).trans_eq
+        (intervalIntegral.integral_congr fun w hw => ?_)
+      rw [Set.uIcc_of_le hu.2] at hw
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (by linarith only [hw.2])]; ring
+    exact (norm_add_le _ _).trans (add_le_add h1 h2)
+  have hAc : Continuous A :=
+    intervalIntegral.continuous_primitive (μ := volume)
+      (fun a b => ((continuous_id.add continuous_const).mul hf'c.norm).intervalIntegrable a b) _
+  have hBc : Continuous B := by
+    have hg : Continuous (fun w : ℝ => (1 / 2 - w) * ‖f' w‖) :=
+      (continuous_const.sub continuous_id).mul hf'c.norm
+    have hB_eq : B = fun u => (∫ w in (-(1 / 2 : ℝ))..(1 / 2), (1 / 2 - w) * ‖f' w‖) -
+        ∫ w in (-(1 / 2 : ℝ))..u, (1 / 2 - w) * ‖f' w‖ := by
+      funext u; dsimp only [B]
+      have h := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
+        (hg.intervalIntegrable (-(1 / 2 : ℝ)) u) (hg.intervalIntegrable u (1 / 2 : ℝ))
+      linarith only [h]
+    rw [hB_eq]
+    exact continuous_const.sub (intervalIntegral.continuous_primitive (μ := volume)
+      (fun a b => hg.intervalIntegrable a b) _)
+  have hIA : ∫ u in (-(1 / 2 : ℝ))..(1 / 2), A u =
+      ∫ u in (-(1 / 2 : ℝ))..(1 / 2), (1 / 4 - u ^ 2) * ‖f' u‖ := by
+    have hAd : ∀ u : ℝ, HasDerivAt A ((u + 1 / 2) * ‖f' u‖) u := fun u =>
+      intervalIntegral.integral_hasDerivAt_right
+        (((continuous_id.add continuous_const).mul hf'c.norm).intervalIntegrable _ _)
+        (((continuous_id.add continuous_const).mul hf'c.norm).stronglyMeasurableAtFilter _ _)
+        (((continuous_id.add continuous_const).mul hf'c.norm).continuousAt)
+    have hd : ∀ u ∈ Set.uIcc (-(1 / 2 : ℝ)) (1 / 2),
+        HasDerivAt (fun t : ℝ => (t - 1 / 2) * A t) (A u - (1 / 4 - u ^ 2) * ‖f' u‖) u := fun u _ =>
+      (((hasDerivAt_id' u).sub_const (1 / 2 : ℝ)).mul (hAd u)).congr_deriv (by ring)
+    have hiA : IntervalIntegrable A volume (-(1 / 2 : ℝ)) (1 / 2) := hAc.intervalIntegrable _ _
+    have hiQ : IntervalIntegrable (fun u : ℝ => (1 / 4 - u ^ 2) * ‖f' u‖) volume (-(1 / 2 : ℝ)) (1 / 2) :=
+      (((continuous_const.sub (continuous_pow 2)).mul hf'c.norm)).intervalIntegrable _ _
+    have hI := intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hiA.sub hiQ)
+    rw [intervalIntegral.integral_sub hiA hiQ] at hI
+    have hA0 : A (-(1 / 2 : ℝ)) = 0 := intervalIntegral.integral_same
+    rw [hA0] at hI; norm_num at hI; linarith only [hI]
+  have hIB : ∫ u in (-(1 / 2 : ℝ))..(1 / 2), B u =
+      ∫ u in (-(1 / 2 : ℝ))..(1 / 2), (1 / 4 - u ^ 2) * ‖f' u‖ := by
+    have hBd : ∀ u : ℝ, HasDerivAt B (-((1 / 2 - u) * ‖f' u‖)) u := fun u =>
+      intervalIntegral.integral_hasDerivAt_left
+        (((continuous_const.sub continuous_id).mul hf'c.norm).intervalIntegrable _ _)
+        (((continuous_const.sub continuous_id).mul hf'c.norm).stronglyMeasurableAtFilter _ _)
+        (((continuous_const.sub continuous_id).mul hf'c.norm).continuousAt)
+    have hd : ∀ u ∈ Set.uIcc (-(1 / 2 : ℝ)) (1 / 2),
+        HasDerivAt (fun t : ℝ => (t + 1 / 2) * B t) (B u - (1 / 4 - u ^ 2) * ‖f' u‖) u := fun u _ =>
+      (((hasDerivAt_id' u).add_const (1 / 2 : ℝ)).mul (hBd u)).congr_deriv (by ring)
+    have hiB : IntervalIntegrable B volume (-(1 / 2 : ℝ)) (1 / 2) := hBc.intervalIntegrable _ _
+    have hiQ : IntervalIntegrable (fun u : ℝ => (1 / 4 - u ^ 2) * ‖f' u‖) volume (-(1 / 2 : ℝ)) (1 / 2) :=
+      (((continuous_const.sub (continuous_pow 2)).mul hf'c.norm)).intervalIntegrable _ _
+    have hI := intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hiB.sub hiQ)
+    rw [intervalIntegral.integral_sub hiB hiQ] at hI
+    have hB0 : B (1 / 2 : ℝ) = 0 := intervalIntegral.integral_same
+    rw [hB0] at hI; norm_num at hI; linarith only [hI]
+  calc ∫ u in (-(1 / 2 : ℝ))..(1 / 2), ‖f u - ∫ v in (-(1 / 2 : ℝ))..(1 / 2), f v‖
+      ≤ ∫ u in (-(1 / 2 : ℝ))..(1 / 2), (A u + B u) :=
+        intervalIntegral.integral_mono_on hle_half
+          ((hfc.sub continuous_const).norm.intervalIntegrable _ _)
+          ((hAc.add hBc).intervalIntegrable _ _) hpt
+    _ = ∫ u in (-(1 / 2 : ℝ))..(1 / 2), 2 * (1 / 4 - u ^ 2) * ‖f' u‖ := by
+        rw [intervalIntegral.integral_add (hAc.intervalIntegrable _ _) (hBc.intervalIntegrable _ _),
+          hIA, hIB, ← two_mul, ← intervalIntegral.integral_const_mul]
+        exact intervalIntegral.integral_congr fun u _ => by ring
+    _ ≤ ∫ u in (-(1 / 2 : ℝ))..(1 / 2), (1 / 2 : ℝ) * ‖f' u‖ :=
+        intervalIntegral.integral_mono_on hle_half
+          (((continuous_const.mul (continuous_const.sub (continuous_pow 2))).mul hf'c.norm).intervalIntegrable _ _)
+          ((continuous_const.mul hf'c.norm).intervalIntegrable _ _) fun u _ =>
+            mul_le_mul_of_nonneg_right (by nlinarith only [sq_nonneg u]) (norm_nonneg _)
+    _ = (1 / 2 : ℝ) * ∫ w in (-(1 / 2 : ℝ))..(1 / 2), ‖f' w‖ := intervalIntegral.integral_const_mul _ _
+
+/-- 2D `L¹` Poincaré inequality on `(-1/2, 1/2)²` with sharp constant `1/2`, for any Banach
+space `E` over `ℝ` (in particular `ℝ` and `ℂ`). -/
+private theorem poincare_2d_Ioo {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {F F0 F1 : ℝ × ℝ → E} (hFc : Continuous F) (hF0c : Continuous F0) (hF1c : Continuous F1)
+    (hF0 : ∀ u v, HasDerivAt (fun s : ℝ => F (s, v)) (F0 (u, v)) u)
+    (hF1 : ∀ u v, HasDerivAt (fun s : ℝ => F (u, s)) (F1 (u, v)) v) :
+    let I : Set ℝ := Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)
+    ∫ p in I ×ˢ I, ‖F p - ∫ r in I ×ˢ I, F r‖ ≤
+      (1 / 2 : ℝ) * ∫ p in I ×ˢ I, (‖F0 p‖ + ‖F1 p‖) := by
+  intro I
+  have hI_meas : MeasurableSet I := measurableSet_Ioo
+  have hF_int : IntegrableOn F (I ×ˢ I) (volume.prod volume) := by
+    rw [← Measure.volume_eq_prod]
+    exact (hFc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hF0n_int : IntegrableOn (fun p => ‖F0 p‖) (I ×ˢ I) (volume.prod volume) := by
+    rw [← Measure.volume_eq_prod]
+    exact (hF0c.norm.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hF1n_int : IntegrableOn (fun p => ‖F1 p‖) (I ×ˢ I) (volume.prod volume) := by
+    rw [← Measure.volume_eq_prod]
+    exact (hF1c.norm.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  let Fbar : E := ∫ r in I ×ˢ I, F r
+  let Fbar0 : ℝ → E := fun v => ∫ u in I, F (u, v)
+  let Fbar1 : ℝ → E := fun u => ∫ v in I, F (u, v)
+  have hF_prod : Integrable F ((volume.restrict I).prod (volume.restrict I)) := by
+    rw [Measure.prod_restrict]; exact hF_int
+  have hFbar_eq_u : Fbar = ∫ u in I, Fbar1 u := by
+    dsimp only [Fbar, Fbar1]; rw [Measure.volume_eq_prod, ← Measure.prod_restrict]; exact integral_prod F hF_prod
+  have hFbar0_c : ContinuousOn Fbar0 (Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) := by
+    let K : Set (ℝ × ℝ) := Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)
+    have hKc : IsCompact K := isCompact_Icc.prod isCompact_Icc
+    rcases hKc.exists_bound_of_continuousOn hFc.continuousOn with ⟨M, hM⟩
+    refine continuousOn_of_dominated (bound := fun _ => max M 0)
+      (fun v _ => (hFc.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable)
+      (fun v hv => by
+        filter_upwards [ae_restrict_mem hI_meas] with u hu
+        exact (hM (u, v) ⟨Set.Ioo_subset_Icc_self hu, hv⟩).trans (le_max_left _ _))
+      (integrableOn_const (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_ne_top))
+      (Eventually.of_forall fun u => (hFc.comp (continuous_const.prodMk continuous_id)).continuousOn)
+  have hFbar1_c : ContinuousOn Fbar1 (Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) := by
+    let K : Set (ℝ × ℝ) := Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)
+    have hKc : IsCompact K := isCompact_Icc.prod isCompact_Icc
+    rcases hKc.exists_bound_of_continuousOn hFc.continuousOn with ⟨M, hM⟩
+    refine continuousOn_of_dominated (bound := fun _ => max M 0)
+      (fun u _ => (hFc.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable)
+      (fun u hu => by
+        filter_upwards [ae_restrict_mem hI_meas] with v hv
+        exact (hM (u, v) ⟨hu, Set.Ioo_subset_Icc_self hv⟩).trans (le_max_left _ _))
+      (integrableOn_const (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_ne_top))
+      (Eventually.of_forall fun v => (hFc.comp (continuous_id.prodMk continuous_const)).continuousOn)
+  have hL_int : Integrable (fun p : ℝ × ℝ => ‖F p - Fbar‖) ((volume.restrict I).prod (volume.restrict I)) := by
+    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+    exact ((hFc.sub continuous_const).norm.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hA_int : Integrable (fun p : ℝ × ℝ => ‖F p - Fbar0 p.2‖) ((volume.restrict I).prod (volume.restrict I)) := by
+    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+    have hcont : ContinuousOn (fun p : ℝ × ℝ => ‖F p - Fbar0 p.2‖)
+        (Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) :=
+      (hFc.continuousOn.sub (hFbar0_c.comp continuous_snd.continuousOn
+        (fun p (hp : p ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) => hp.2))).norm
+    exact (hcont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hB_int : Integrable (fun p : ℝ × ℝ => ‖Fbar0 p.2 - Fbar‖) ((volume.restrict I).prod (volume.restrict I)) := by
+    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+    have hcont : ContinuousOn (fun p : ℝ × ℝ => ‖Fbar0 p.2 - Fbar‖)
+        (Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) :=
+      ((hFbar0_c.comp continuous_snd.continuousOn
+        (fun p (hp : p ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) => hp.2)).sub continuousOn_const).norm
+    exact (hcont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hC_int : Integrable (fun p : ℝ × ℝ => ‖F p - Fbar1 p.1‖) ((volume.restrict I).prod (volume.restrict I)) := by
+    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+    have hcont : ContinuousOn (fun p : ℝ × ℝ => ‖F p - Fbar1 p.1‖)
+        (Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) :=
+      (hFc.continuousOn.sub (hFbar1_c.comp continuous_fst.continuousOn
+        (fun p (hp : p ∈ Set.Icc (-(1 / 2 : ℝ)) (1 / 2) ×ˢ Set.Icc (-(1 / 2 : ℝ)) (1 / 2)) => hp.1))).norm
+    exact (hcont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hF0_prod : Integrable (fun p : ℝ × ℝ => ‖F0 p‖) ((volume.restrict I).prod (volume.restrict I)) := by
+    rw [Measure.prod_restrict]; exact hF0n_int
+  have hF1_prod : Integrable (fun p : ℝ × ℝ => ‖F1 p‖) ((volume.restrict I).prod (volume.restrict I)) := by
+    rw [Measure.prod_restrict]; exact hF1n_int
+  have hsplit : ∫ p in I ×ˢ I, ‖F p - Fbar‖ ≤
+      (∫ p in I ×ˢ I, ‖F p - Fbar0 p.2‖) + (∫ p in I ×ˢ I, ‖Fbar0 p.2 - Fbar‖) := by
+    rw [Measure.volume_eq_prod (α := ℝ) (β := ℝ), ← Measure.prod_restrict, ← integral_add hA_int hB_int]
+    exact integral_mono hL_int (hA_int.add hB_int) fun p => by
+      have h : F p - Fbar = (F p - Fbar0 p.2) + (Fbar0 p.2 - Fbar) := by abel
+      rw [h]; exact norm_add_le _ _
+  have hT1 : ∫ p in I ×ˢ I, ‖F p - Fbar0 p.2‖ ≤ (1 / 2 : ℝ) * ∫ p in I ×ˢ I, ‖F0 p‖ := by
+    rw [Measure.volume_eq_prod (α := ℝ) (β := ℝ), ← Measure.prod_restrict,
+      integral_prod_symm _ hA_int, integral_prod_symm _ hF0_prod,
+      ← integral_const_mul]
+    refine setIntegral_mono_on hA_int.integral_prod_right
+      (hF0_prod.integral_prod_right.const_mul _)
+      hI_meas fun v _ => poincare_1d_Ioo (hFc.comp (continuous_id.prodMk continuous_const))
+        (hF0c.comp (continuous_id.prodMk continuous_const)) fun u => hF0 u v
+  have hT2 : ∫ p in I ×ˢ I, ‖Fbar0 p.2 - Fbar‖ ≤ (1 / 2 : ℝ) * ∫ p in I ×ˢ I, ‖F1 p‖ := by
+    have hI_vol : (volume I).toReal = 1 := by
+      rw [Real.volume_Ioo, show (1 / 2 : ℝ) - -(1 / 2) = 1 by norm_num, ENNReal.toReal_ofReal zero_le_one]
+    have hpt_v : ∀ v ∈ I, ‖Fbar0 v - Fbar‖ ≤ ∫ u in I, ‖F (u, v) - Fbar1 u‖ := fun v _ => by
+      have hdiff : Fbar0 v - Fbar = ∫ u in I, (F (u, v) - Fbar1 u) := by
+        rw [hFbar_eq_u]
+        have hi1 : IntegrableOn (fun u => F (u, v)) I volume :=
+          ((hFc.comp (continuous_id.prodMk continuous_const)).continuousOn.integrableOn_compact isCompact_Icc).mono_set Set.Ioo_subset_Icc_self
+        have hi2 : IntegrableOn Fbar1 I volume := (hFbar1_c.integrableOn_compact isCompact_Icc).mono_set Set.Ioo_subset_Icc_self
+        exact (integral_sub hi1 hi2).symm
+      rw [hdiff]; exact norm_integral_le_integral_norm _
+    rw [Measure.volume_eq_prod (α := ℝ) (β := ℝ), ← Measure.prod_restrict,
+      integral_prod_symm _ hB_int, integral_prod _ hF1_prod]
+    have hB_simp : ∫ v in I, ∫ _u in I, ‖Fbar0 v - Fbar‖ = ∫ v in I, ‖Fbar0 v - Fbar‖ := by
+      refine setIntegral_congr_fun hI_meas fun v _ => ?_
+      rw [setIntegral_const, Measure.real, hI_vol, smul_eq_mul, one_mul]
+    rw [hB_simp]
+    calc ∫ v in I, ‖Fbar0 v - Fbar‖
+        ≤ ∫ v in I, ∫ u in I, ‖F (u, v) - Fbar1 u‖ :=
+          setIntegral_mono_on
+            (((hFbar0_c.sub continuousOn_const).norm.integrableOn_compact isCompact_Icc).mono_set Set.Ioo_subset_Icc_self)
+            hC_int.integral_prod_right hI_meas hpt_v
+      _ = ∫ u in I, ∫ v in I, ‖F (u, v) - Fbar1 u‖ := (integral_integral_swap hC_int).symm
+      _ ≤ ∫ u in I, (1 / 2 : ℝ) * ∫ v in I, ‖F1 (u, v)‖ :=
+          setIntegral_mono_on hC_int.integral_prod_left
+            (hF1_prod.integral_prod_left.const_mul _)
+            hI_meas fun u _ => poincare_1d_Ioo (hFc.comp (continuous_const.prodMk continuous_id))
+              (hF1c.comp (continuous_const.prodMk continuous_id)) fun v => hF1 u v
+      _ = (1 / 2 : ℝ) * ∫ u in I, ∫ v in I, ‖F1 (u, v)‖ := integral_const_mul _ _
+  have hR_add : ∫ p in I ×ˢ I, (‖F0 p‖ + ‖F1 p‖) =
+      (∫ p in I ×ˢ I, ‖F0 p‖) + (∫ p in I ×ˢ I, ‖F1 p‖) := by
+    rw [Measure.volume_eq_prod]; exact integral_add hF0n_int hF1n_int
+  linarith only [hsplit, hT1, hT2, hR_add]
+
+/-- First-order `L¹` Poincaré inequality on any rotated unit square `q` for `C¹` real functions,
+with sharp constant `√2 / 2`. -/
+theorem poincare1_L1_openRegion (q : UnitSquare) {f d0 d1 : (Fin 2 → ℝ) → ℝ}
+    (hf_c : Continuous f) (hd0_c : Continuous d0) (hd1_c : Continuous d1)
+    (hd0 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 0)) (d0 x) 0)
+    (hd1 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 1)) (d1 x) 0) :
+    ∫ x in q.openRegion, |f x - ∫ y in q.openRegion, f y| ≤
+      (Real.sqrt 2 / 2) * ∫ z in q.openRegion, (|d0 z| + |d1 z|) := by
+  let e := rigidEquiv q.center q.angle
+  have he_mp := rigidEquiv_measurePreserving q.center q.angle
+  let I : Set ℝ := Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)
+  have hpre_std : fin2EquivProd ⁻¹' (I ×ˢ I) = stdOpenSquare := by
+    ext u; simp only [Set.mem_preimage, Set.mem_prod, I, stdOpenSquare, Set.mem_pi, Set.mem_univ, forall_true_left]
+    exact ⟨fun ⟨h0, h1⟩ a => by fin_cases a; exact h0; exact h1, fun h => ⟨h 0, h 1⟩⟩
+  have hchg : ∀ (g : (Fin 2 → ℝ) → ℝ), ∫ x in q.openRegion, g x = ∫ p in I ×ˢ I, g (e (vec2 p.1 p.2)) := fun g => by
+    have h1 := he_mp.setIntegral_preimage_emb e.measurableEmbedding g q.openRegion
+    rw [q.preimage_openRegion] at h1
+    have h2 := fin2EquivProd_measurePreserving.setIntegral_preimage_emb fin2EquivProd.measurableEmbedding
+      (fun p : ℝ × ℝ => g (e (vec2 p.1 p.2))) (I ×ˢ I)
+    rw [hpre_std] at h2
+    rw [← h1, ← h2]
+    exact setIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Ioo) fun u _ => by rw [vec2_fin2EquivProd]
+  have he_c : Continuous (fun p : ℝ × ℝ => e (vec2 p.1 p.2)) := by
+    have hfn : (fun p : ℝ × ℝ => e (vec2 p.1 p.2)) = fun p => q.center +
+        vec2 (Real.cos q.angle * p.1 - Real.sin q.angle * p.2) (Real.sin q.angle * p.1 + Real.cos q.angle * p.2) := by
+      funext p; simp [e, rigidEquiv_apply]
+    rw [hfn]
+    exact continuous_const.add (continuous_pi fun i => by
+      fin_cases i
+      · exact (continuous_const.mul continuous_fst).sub (continuous_const.mul continuous_snd)
+      · exact (continuous_const.mul continuous_fst).add (continuous_const.mul continuous_snd))
+  let F : ℝ × ℝ → ℝ := fun p => f (e (vec2 p.1 p.2))
+  let F0 : ℝ × ℝ → ℝ := fun p => Real.cos q.angle * d0 (e (vec2 p.1 p.2)) + Real.sin q.angle * d1 (e (vec2 p.1 p.2))
+  let F1 : ℝ × ℝ → ℝ := fun p => (-Real.sin q.angle) * d0 (e (vec2 p.1 p.2)) + Real.cos q.angle * d1 (e (vec2 p.1 p.2))
+  have hF0 : ∀ u v, HasDerivAt (fun s : ℝ => F (s, v)) (F0 (u, v)) u := fun u v => by
+    let a0 := e (vec2 0 v); let b0 := e (vec2 1 v)
+    have hseg : (fun s : ℝ => F (s, v)) = fun s => f ((1 - s) • a0 + s • b0) := by
+      funext s; dsimp only [F, a0, b0]; congr 1; ext i; fin_cases i <;> simp [e, rigidEquiv_apply, vec2] <;> ring
+    rw [hseg]
+    have h := hasDerivAt_segment_2D hd0_c hd1_c hd0 hd1 a0 b0 u
+    have hpt : (1 - u) • a0 + u • b0 = e (vec2 u v) := by
+      ext i; fin_cases i <;> simp [a0, b0, e, rigidEquiv_apply, vec2] <;> ring
+    have hd0_val : b0 0 - a0 0 = Real.cos q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    have hd1_val : b0 1 - a0 1 = Real.sin q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    rw [hpt, hd0_val, hd1_val] at h; exact h
+  have hF1 : ∀ u v, HasDerivAt (fun s : ℝ => F (u, s)) (F1 (u, v)) v := fun u v => by
+    let a0 := e (vec2 u 0); let b0 := e (vec2 u 1)
+    have hseg : (fun s : ℝ => F (u, s)) = fun s => f ((1 - s) • a0 + s • b0) := by
+      funext s; dsimp only [F, a0, b0]; congr 1; ext i; fin_cases i <;> simp [e, rigidEquiv_apply, vec2] <;> ring
+    rw [hseg]
+    have h := hasDerivAt_segment_2D hd0_c hd1_c hd0 hd1 a0 b0 v
+    have hpt : (1 - v) • a0 + v • b0 = e (vec2 u v) := by
+      ext i; fin_cases i <;> simp [a0, b0, e, rigidEquiv_apply, vec2] <;> ring
+    have hd0_val : b0 0 - a0 0 = -Real.sin q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    have hd1_val : b0 1 - a0 1 = Real.cos q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    rw [hpt, hd0_val, hd1_val] at h; exact h
+  have hFc : Continuous F := hf_c.comp he_c
+  have hF0c : Continuous F0 := (continuous_const.mul (hd0_c.comp he_c)).add (continuous_const.mul (hd1_c.comp he_c))
+  have hF1c : Continuous F1 := (continuous_const.mul (hd0_c.comp he_c)).add (continuous_const.mul (hd1_c.comp he_c))
+  have h2d := poincare_2d_Ioo (F := F) (F0 := F0) (F1 := F1) hFc hF0c hF1c hF0 hF1
+  have hcs_le : |Real.cos q.angle| + |Real.sin q.angle| ≤ Real.sqrt 2 := by
+    have hsq : (|Real.cos q.angle| + |Real.sin q.angle|) ^ 2 ≤ (Real.sqrt 2) ^ 2 := by
+      rw [Real.sq_sqrt (by norm_num)]
+      have hsc := Real.sin_sq_add_cos_sq q.angle
+      have h1 : |Real.cos q.angle| ^ 2 = (Real.cos q.angle) ^ 2 := sq_abs _
+      have h2 : |Real.sin q.angle| ^ 2 = (Real.sin q.angle) ^ 2 := sq_abs _
+      nlinarith only [hsc, h1, h2, sq_nonneg (|Real.cos q.angle| - |Real.sin q.angle|)]
+    nlinarith only [hsq, Real.sqrt_nonneg 2, abs_nonneg (Real.cos q.angle), abs_nonneg (Real.sin q.angle)]
+  have hpt_grad : ∀ p : ℝ × ℝ, ‖F0 p‖ + ‖F1 p‖ ≤
+      Real.sqrt 2 * (|d0 (e (vec2 p.1 p.2))| + |d1 (e (vec2 p.1 p.2))|) := fun p => by
+    simp only [Real.norm_eq_abs, F0, F1]
+    have t0 := abs_add_le (Real.cos q.angle * d0 (e (vec2 p.1 p.2))) (Real.sin q.angle * d1 (e (vec2 p.1 p.2)))
+    have t1 := abs_add_le ((-Real.sin q.angle) * d0 (e (vec2 p.1 p.2))) (Real.cos q.angle * d1 (e (vec2 p.1 p.2)))
+    rw [abs_mul, abs_mul] at t0; rw [abs_mul, abs_mul, abs_neg] at t1
+    have h0 := mul_le_mul_of_nonneg_right hcs_le (abs_nonneg (d0 (e (vec2 p.1 p.2))))
+    have h1 := mul_le_mul_of_nonneg_right hcs_le (abs_nonneg (d1 (e (vec2 p.1 p.2))))
+    linarith only [t0, t1, h0, h1]
+  rw [hchg (fun x => |f x - ∫ y in q.openRegion, f y|), hchg f, hchg (fun z => |d0 z| + |d1 z|)]
+  have hR_int : IntegrableOn (fun p : ℝ × ℝ => Real.sqrt 2 * (|d0 (e (vec2 p.1 p.2))| + |d1 (e (vec2 p.1 p.2))|))
+      (I ×ˢ I) volume :=
+    ((continuous_const.mul ((hd0_c.comp he_c).abs.add (hd1_c.comp he_c).abs)).continuousOn.integrableOn_compact
+      (isCompact_Icc.prod isCompact_Icc)).mono_set (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hL_int : IntegrableOn (fun p : ℝ × ℝ => ‖F0 p‖ + ‖F1 p‖) (I ×ˢ I) volume :=
+    ((hF0c.norm.add hF1c.norm).continuousOn.integrableOn_compact
+      (isCompact_Icc.prod isCompact_Icc)).mono_set (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hmono := setIntegral_mono_on hL_int hR_int (measurableSet_Ioo.prod measurableSet_Ioo) fun p _ => hpt_grad p
+  rw [integral_const_mul] at hmono
+  calc ∫ p in I ×ˢ I, |F p - ∫ r in I ×ˢ I, F r|
+      ≤ (1 / 2 : ℝ) * ∫ p in I ×ˢ I, (‖F0 p‖ + ‖F1 p‖) := by
+        simpa only [Real.norm_eq_abs] using h2d
+    _ ≤ (1 / 2 : ℝ) * (Real.sqrt 2 * ∫ p in I ×ˢ I, (|d0 (e (vec2 p.1 p.2))| + |d1 (e (vec2 p.1 p.2))|)) :=
+        mul_le_mul_of_nonneg_left hmono (by norm_num)
+    _ = (Real.sqrt 2 / 2) * ∫ p in I ×ˢ I, (|d0 (e (vec2 p.1 p.2))| + |d1 (e (vec2 p.1 p.2))|) := by ring
+
+/-- First-order `L¹` Poincaré inequality on any rotated unit square `q` for `C¹` complex functions,
+with sharp constant `√2 / 2`. -/
+theorem poincare1_L1_openRegion_complex (q : UnitSquare) {f d0 d1 : (Fin 2 → ℝ) → ℂ}
+    (hf_c : Continuous f) (hd0_c : Continuous d0) (hd1_c : Continuous d1)
+    (hd0 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 0)) (d0 x) 0)
+    (hd1 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 1)) (d1 x) 0) :
+    ∫ x in q.openRegion, ‖f x - ∫ y in q.openRegion, f y‖ ≤
+      (Real.sqrt 2 / 2) * ∫ z in q.openRegion, (‖d0 z‖ + ‖d1 z‖) := by
+  let e := rigidEquiv q.center q.angle
+  have he_mp := rigidEquiv_measurePreserving q.center q.angle
+  let I : Set ℝ := Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)
+  have hpre_std : fin2EquivProd ⁻¹' (I ×ˢ I) = stdOpenSquare := by
+    ext u; simp only [Set.mem_preimage, Set.mem_prod, I, stdOpenSquare, Set.mem_pi, Set.mem_univ, forall_true_left]
+    exact ⟨fun ⟨h0, h1⟩ a => by fin_cases a; exact h0; exact h1, fun h => ⟨h 0, h 1⟩⟩
+  have hchg_R : ∀ (g : (Fin 2 → ℝ) → ℝ), ∫ x in q.openRegion, g x = ∫ p in I ×ˢ I, g (e (vec2 p.1 p.2)) := fun g => by
+    have h1 := he_mp.setIntegral_preimage_emb e.measurableEmbedding g q.openRegion
+    rw [q.preimage_openRegion] at h1
+    have h2 := fin2EquivProd_measurePreserving.setIntegral_preimage_emb fin2EquivProd.measurableEmbedding
+      (fun p : ℝ × ℝ => g (e (vec2 p.1 p.2))) (I ×ˢ I)
+    rw [hpre_std] at h2; rw [← h1, ← h2]
+    exact setIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Ioo) fun u _ => by rw [vec2_fin2EquivProd]
+  have hchg_C : ∫ y in q.openRegion, f y = ∫ r in I ×ˢ I, f (e (vec2 r.1 r.2)) := by
+    have h1 := he_mp.setIntegral_preimage_emb e.measurableEmbedding f q.openRegion
+    rw [q.preimage_openRegion] at h1
+    have h2 := fin2EquivProd_measurePreserving.setIntegral_preimage_emb fin2EquivProd.measurableEmbedding
+      (fun p : ℝ × ℝ => f (e (vec2 p.1 p.2))) (I ×ˢ I)
+    rw [hpre_std] at h2; rw [← h1, ← h2]
+    exact setIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Ioo) fun u _ => by rw [vec2_fin2EquivProd]
+  have he_c : Continuous (fun p : ℝ × ℝ => e (vec2 p.1 p.2)) := by
+    have hfn : (fun p : ℝ × ℝ => e (vec2 p.1 p.2)) = fun p => q.center +
+        vec2 (Real.cos q.angle * p.1 - Real.sin q.angle * p.2) (Real.sin q.angle * p.1 + Real.cos q.angle * p.2) := by
+      funext p; simp [e, rigidEquiv_apply]
+    rw [hfn]
+    exact continuous_const.add (continuous_pi fun i => by
+      fin_cases i
+      · exact (continuous_const.mul continuous_fst).sub (continuous_const.mul continuous_snd)
+      · exact (continuous_const.mul continuous_fst).add (continuous_const.mul continuous_snd))
+  have hseg_C : ∀ (a0 b0 : Fin 2 → ℝ) (t : ℝ),
+      HasDerivAt (fun s : ℝ => f ((1 - s) • a0 + s • b0))
+        ((b0 0 - a0 0) • d0 ((1 - t) • a0 + t • b0) + (b0 1 - a0 1) • d1 ((1 - t) • a0 + t • b0)) t := fun a0 b0 t => by
+    have hre := hasDerivAt_segment_2D (f := fun z => (f z).re) (f0 := fun z => (d0 z).re) (f1 := fun z => (d1 z).re)
+      (Complex.continuous_re.comp hd0_c) (Complex.continuous_re.comp hd1_c)
+      (fun z => (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 (hd0 z)))
+      (fun z => (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 (hd1 z))) a0 b0 t
+    have him := hasDerivAt_segment_2D (f := fun z => (f z).im) (f0 := fun z => (d0 z).im) (f1 := fun z => (d1 z).im)
+      (Complex.continuous_im.comp hd0_c) (Complex.continuous_im.comp hd1_c)
+      (fun z => (Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 (hd0 z)))
+      (fun z => (Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 (hd1 z))) a0 b0 t
+    have hcomb : HasDerivAt (fun s : ℝ => ((f ((1 - s) • a0 + s • b0)).re : ℂ) + ((f ((1 - s) • a0 + s • b0)).im : ℂ) * Complex.I) _ t :=
+      (hre.ofReal_comp).add ((him.ofReal_comp).mul_const Complex.I)
+    have hfn : (fun s : ℝ => ((f ((1 - s) • a0 + s • b0)).re : ℂ) + ((f ((1 - s) • a0 + s • b0)).im : ℂ) * Complex.I) =
+        fun s => f ((1 - s) • a0 + s • b0) := funext fun s => Complex.re_add_im _
+    rw [hfn] at hcomb
+    refine hcomb.congr_deriv ?_
+    apply Complex.ext <;> simp [Complex.real_smul]
+  let F : ℝ × ℝ → ℂ := fun p => f (e (vec2 p.1 p.2))
+  let F0 : ℝ × ℝ → ℂ := fun p => Real.cos q.angle • d0 (e (vec2 p.1 p.2)) + Real.sin q.angle • d1 (e (vec2 p.1 p.2))
+  let F1 : ℝ × ℝ → ℂ := fun p => (-Real.sin q.angle) • d0 (e (vec2 p.1 p.2)) + Real.cos q.angle • d1 (e (vec2 p.1 p.2))
+  have hF0 : ∀ u v, HasDerivAt (fun s : ℝ => F (s, v)) (F0 (u, v)) u := fun u v => by
+    let a0 := e (vec2 0 v); let b0 := e (vec2 1 v)
+    have hseg : (fun s : ℝ => F (s, v)) = fun s => f ((1 - s) • a0 + s • b0) := by
+      funext s; dsimp only [F, a0, b0]; congr 1; ext i; fin_cases i <;> simp [e, rigidEquiv_apply, vec2] <;> ring
+    rw [hseg]
+    have h := hseg_C a0 b0 u
+    have hpt : (1 - u) • a0 + u • b0 = e (vec2 u v) := by
+      ext i; fin_cases i <;> simp [a0, b0, e, rigidEquiv_apply, vec2] <;> ring
+    have hd0_val : b0 0 - a0 0 = Real.cos q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    have hd1_val : b0 1 - a0 1 = Real.sin q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    rw [hpt, hd0_val, hd1_val] at h; exact h
+  have hF1 : ∀ u v, HasDerivAt (fun s : ℝ => F (u, s)) (F1 (u, v)) v := fun u v => by
+    let a0 := e (vec2 u 0); let b0 := e (vec2 u 1)
+    have hseg : (fun s : ℝ => F (u, s)) = fun s => f ((1 - s) • a0 + s • b0) := by
+      funext s; dsimp only [F, a0, b0]; congr 1; ext i; fin_cases i <;> simp [e, rigidEquiv_apply, vec2] <;> ring
+    rw [hseg]
+    have h := hseg_C a0 b0 v
+    have hpt : (1 - v) • a0 + v • b0 = e (vec2 u v) := by
+      ext i; fin_cases i <;> simp [a0, b0, e, rigidEquiv_apply, vec2] <;> ring
+    have hd0_val : b0 0 - a0 0 = -Real.sin q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    have hd1_val : b0 1 - a0 1 = Real.cos q.angle := by simp [a0, b0, e, rigidEquiv_apply, vec2]
+    rw [hpt, hd0_val, hd1_val] at h; exact h
+  have hFc : Continuous F := hf_c.comp he_c
+  have hF0c : Continuous F0 :=
+    ((continuous_const (y := Real.cos q.angle)).smul (hd0_c.comp he_c)).add
+      ((continuous_const (y := Real.sin q.angle)).smul (hd1_c.comp he_c))
+  have hF1c : Continuous F1 :=
+    ((continuous_const (y := -Real.sin q.angle)).smul (hd0_c.comp he_c)).add
+      ((continuous_const (y := Real.cos q.angle)).smul (hd1_c.comp he_c))
+  have h2d := poincare_2d_Ioo (F := F) (F0 := F0) (F1 := F1) hFc hF0c hF1c hF0 hF1
+  have hcs_le : |Real.cos q.angle| + |Real.sin q.angle| ≤ Real.sqrt 2 := by
+    have hsq : (|Real.cos q.angle| + |Real.sin q.angle|) ^ 2 ≤ (Real.sqrt 2) ^ 2 := by
+      rw [Real.sq_sqrt (by norm_num)]
+      have hsc := Real.sin_sq_add_cos_sq q.angle
+      have h1 : |Real.cos q.angle| ^ 2 = (Real.cos q.angle) ^ 2 := sq_abs _
+      have h2 : |Real.sin q.angle| ^ 2 = (Real.sin q.angle) ^ 2 := sq_abs _
+      nlinarith only [hsc, h1, h2, sq_nonneg (|Real.cos q.angle| - |Real.sin q.angle|)]
+    nlinarith only [hsq, Real.sqrt_nonneg 2, abs_nonneg (Real.cos q.angle), abs_nonneg (Real.sin q.angle)]
+  have hpt_grad : ∀ p : ℝ × ℝ, ‖F0 p‖ + ‖F1 p‖ ≤
+      Real.sqrt 2 * (‖d0 (e (vec2 p.1 p.2))‖ + ‖d1 (e (vec2 p.1 p.2))‖) := fun p => by
+    dsimp only [F0, F1]
+    have t0 := norm_add_le (Real.cos q.angle • d0 (e (vec2 p.1 p.2))) (Real.sin q.angle • d1 (e (vec2 p.1 p.2)))
+    have t1 := norm_add_le ((-Real.sin q.angle) • d0 (e (vec2 p.1 p.2))) (Real.cos q.angle • d1 (e (vec2 p.1 p.2)))
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs] at t0
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg] at t1
+    have h0 := mul_le_mul_of_nonneg_right hcs_le (norm_nonneg (d0 (e (vec2 p.1 p.2))))
+    have h1 := mul_le_mul_of_nonneg_right hcs_le (norm_nonneg (d1 (e (vec2 p.1 p.2))))
+    linarith only [t0, t1, h0, h1]
+  rw [hchg_R (fun x => ‖f x - ∫ y in q.openRegion, f y‖), hchg_C, hchg_R (fun z => ‖d0 z‖ + ‖d1 z‖)]
+  have hR_int : IntegrableOn (fun p : ℝ × ℝ => Real.sqrt 2 * (‖d0 (e (vec2 p.1 p.2))‖ + ‖d1 (e (vec2 p.1 p.2))‖))
+      (I ×ˢ I) volume :=
+    ((continuous_const.mul ((hd0_c.comp he_c).norm.add (hd1_c.comp he_c).norm)).continuousOn.integrableOn_compact
+      (isCompact_Icc.prod isCompact_Icc)).mono_set (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hL_int : IntegrableOn (fun p : ℝ × ℝ => ‖F0 p‖ + ‖F1 p‖) (I ×ˢ I) volume :=
+    ((hF0c.norm.add hF1c.norm).continuousOn.integrableOn_compact
+      (isCompact_Icc.prod isCompact_Icc)).mono_set (Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self)
+  have hmono := setIntegral_mono_on hL_int hR_int (measurableSet_Ioo.prod measurableSet_Ioo) fun p _ => hpt_grad p
+  rw [integral_const_mul] at hmono
+  calc ∫ p in I ×ˢ I, ‖F p - ∫ r in I ×ˢ I, F r‖
+      ≤ (1 / 2 : ℝ) * ∫ p in I ×ˢ I, (‖F0 p‖ + ‖F1 p‖) := h2d
+    _ ≤ (1 / 2 : ℝ) * (Real.sqrt 2 * ∫ p in I ×ˢ I, (‖d0 (e (vec2 p.1 p.2))‖ + ‖d1 (e (vec2 p.1 p.2))‖)) :=
+        mul_le_mul_of_nonneg_left hmono (by norm_num)
+    _ = (Real.sqrt 2 / 2) * ∫ p in I ×ˢ I, (‖d0 (e (vec2 p.1 p.2))‖ + ‖d1 (e (vec2 p.1 p.2))‖) := by ring
+
+/-- Second-order `L¹` Poincaré inequality on any rotated unit square `q`, with sharp constant `1/2`
+obtained by iterating `poincare1_L1_openRegion` on `g(x) - d0_avg (x₀ - c₀) - d1_avg (x₁ - c₁)`. -/
 theorem poincare2D_L1_openRegion (q : UnitSquare)
     {g d0 d1 d00 d01 d10 d11 : (Fin 2 → ℝ) → ℝ}
     (hg_c : Continuous g) (hd0_c : Continuous d0) (hd1_c : Continuous d1)
@@ -1091,10 +1581,8 @@ theorem poincare2D_L1_openRegion (q : UnitSquare)
     let d0_avg := ∫ y in q.openRegion, d0 y
     let d1_avg := ∫ y in q.openRegion, d1 y
     ∫ x in q.openRegion, |g x - (g_avg + d0_avg * (x 0 - q.center 0) + d1_avg * (x 1 - q.center 1))| ≤
-      10 * ∫ z in q.openRegion, (|d00 z| + |d01 z| + |d10 z| + |d11 z|) := by
+      (1 / 2 : ℝ) * ∫ z in q.openRegion, (|d00 z| + |d01 z| + |d10 z| + |d11 z|) := by
   intro g_avg d0_avg d1_avg
-  have hQ_meas := q.openRegion_measurableSet
-  have hQ_vol : (volume q.openRegion).toReal = 1 := by rw [q.volume_openRegion, ENNReal.toReal_one]
   have hzero_mean : ∀ a : Fin 2, ∫ y in q.openRegion, (y a - q.center a) = 0 := fun a => by
     let e := rigidEquiv q.center q.angle
     have he_mp := rigidEquiv_measurePreserving q.center q.angle
@@ -1117,405 +1605,84 @@ theorem poincare2D_L1_openRegion (q : UnitSquare)
     have heq : ∫ u in stdOpenSquare, (e (negE u) a - q.center a) = -(∫ u in stdOpenSquare, (e u a - q.center a)) := by
       simp_rw [hflip, integral_neg]
     linarith only [hsym, heq]
-  have hdist_Q : ∀ x ∈ q.openRegion, ∀ a : Fin 2, |x a - q.center a| ≤ 1 / Real.sqrt 2 := fun x hx a => by
-    have hnorm : (x 0 - q.center 0) ^ 2 + (x 1 - q.center 1) ^ 2 < 1 / 2 := by
-      have h := q.openRegion_subset_ball hx; unfold normSq2 at h; simpa [Pi.sub_apply] using h
-    have hsq : (x a - q.center a) ^ 2 ≤ 1 / 2 := by
-      fin_cases a
-      · change (x 0 - q.center 0) ^ 2 ≤ 1 / 2; nlinarith only [hnorm, sq_nonneg (x 1 - q.center 1)]
-      · change (x 1 - q.center 1) ^ 2 ≤ 1 / 2; nlinarith only [hnorm, sq_nonneg (x 0 - q.center 0)]
-    have hrt2 : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    have hinv : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
-    rw [← sq_abs (x a - q.center a)] at hsq; nlinarith only [hsq, hinv, abs_nonneg (x a - q.center a), div_nonneg zero_le_one hrt2.le]
-  have hdiam_Q : ∀ x ∈ q.openRegion, ∀ y ∈ q.openRegion, ∀ a : Fin 2, |x a - y a| ≤ Real.sqrt 2 := fun x hx y hy a => by
-    have h1 := hdist_Q x hx a; have h2 := hdist_Q y hy a
-    have hrt : 2 * (1 / Real.sqrt 2) = Real.sqrt 2 := by
-      have hp : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-      field_simp [hp.ne']; exact (Real.sq_sqrt (by norm_num)).symm
-    have htri : |x a - y a| ≤ |x a - q.center a| + |y a - q.center a| := by
-      have := abs_sub (x a - q.center a) (y a - q.center a); simpa [sub_sub_sub_cancel_right] using this
-    linarith only [htri, h1, h2, hrt]
-  let H : (Fin 2 → ℝ) → ℝ := fun z => |d00 z| + |d01 z| + |d10 z| + |d11 z|
-  have hHc : Continuous H := ((hd00_c.abs.add hd01_c.abs).add hd10_c.abs).add hd11_c.abs
-  have hHnn : ∀ z, 0 ≤ H z := fun z => by dsimp only [H]; positivity
-  have htaylor : ∀ x ∈ q.openRegion, ∀ y ∈ q.openRegion,
-      |g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1)| ≤
-        2 * ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) * H ((1 - u) • y + u • x) := fun x hx y hy => by
-    have hseg_c : Continuous (fun u : ℝ => (1 - u) • y + u • x) :=
-      ((continuous_const.sub continuous_id).smul continuous_const).add (continuous_id.smul continuous_const)
-    have hftc_g : g x - g y = ∫ t in (0 : ℝ)..1,
-        ((x 0 - y 0) * d0 ((1 - t) • y + t • x) + (x 1 - y 1) * d1 ((1 - t) • y + t • x)) := by
-      have hint : IntervalIntegrable (fun t => (x 0 - y 0) * d0 ((1 - t) • y + t • x) + (x 1 - y 1) * d1 ((1 - t) • y + t • x)) volume 0 1 :=
-        ((continuous_const.mul (hd0_c.comp hseg_c)).add (continuous_const.mul (hd1_c.comp hseg_c))).intervalIntegrable 0 1
-      have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun t _ => hasDerivAt_segment_2D hd0_c hd1_c hd0 hd1 y x t) hint
-      simp only [sub_self, zero_smul, one_smul, zero_add, sub_zero, add_zero] at h
-      exact h.symm
-    have hsub_eq : g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1) =
-        ∫ t in (0 : ℝ)..1, ((x 0 - y 0) * (d0 ((1 - t) • y + t • x) - d0 y) +
-          (x 1 - y 1) * (d1 ((1 - t) • y + t • x) - d1 y)) := by
-      have hconst_i : d0 y * (x 0 - y 0) + d1 y * (x 1 - y 1) =
-          ∫ _t in (0 : ℝ)..1, (d0 y * (x 0 - y 0) + d1 y * (x 1 - y 1)) := by
-        rw [intervalIntegral.integral_const]; norm_num
-      have hi_seg : IntervalIntegrable (fun t => (x 0 - y 0) * d0 ((1 - t) • y + t • x) + (x 1 - y 1) * d1 ((1 - t) • y + t • x)) volume 0 1 :=
-        ((continuous_const.mul (hd0_c.comp hseg_c)).add (continuous_const.mul (hd1_c.comp hseg_c))).intervalIntegrable 0 1
-      rw [sub_sub, hftc_g, hconst_i, ← intervalIntegral.integral_sub hi_seg intervalIntegrable_const]
-      refine intervalIntegral.integral_congr fun t _ => by ring
-    have hd_diff : ∀ t ∈ Set.Icc (0 : ℝ) 1,
-        |(x 0 - y 0) * (d0 ((1 - t) • y + t • x) - d0 y) +
-          (x 1 - y 1) * (d1 ((1 - t) • y + t • x) - d1 y)| ≤
-        2 * ∫ u in (0 : ℝ)..t, H ((1 - u) • y + u • x) := fun t ht => by
-      have h0 : d0 ((1 - t) • y + t • x) - d0 y =
-          ∫ u in (0 : ℝ)..t, ((x 0 - y 0) * d00 ((1 - u) • y + u • x) + (x 1 - y 1) * d01 ((1 - u) • y + u • x)) := by
-        have hint : IntervalIntegrable (fun u => (x 0 - y 0) * d00 ((1 - u) • y + u • x) + (x 1 - y 1) * d01 ((1 - u) • y + u • x)) volume 0 t :=
-          ((continuous_const.mul (hd00_c.comp hseg_c)).add (continuous_const.mul (hd01_c.comp hseg_c))).intervalIntegrable 0 t
-        have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (fun u _ => hasDerivAt_segment_2D hd00_c hd01_c hd00 hd01 y x u) hint
-        simp only [sub_zero, one_smul, zero_smul, add_zero] at h; exact h.symm
-      have h1 : d1 ((1 - t) • y + t • x) - d1 y =
-          ∫ u in (0 : ℝ)..t, ((x 0 - y 0) * d10 ((1 - u) • y + u • x) + (x 1 - y 1) * d11 ((1 - u) • y + u • x)) := by
-        have hint : IntervalIntegrable (fun u => (x 0 - y 0) * d10 ((1 - u) • y + u • x) + (x 1 - y 1) * d11 ((1 - u) • y + u • x)) volume 0 t :=
-          ((continuous_const.mul (hd10_c.comp hseg_c)).add (continuous_const.mul (hd11_c.comp hseg_c))).intervalIntegrable 0 t
-        have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (fun u _ => hasDerivAt_segment_2D hd10_c hd11_c hd10 hd11 y x u) hint
-        simp only [sub_zero, one_smul, zero_smul, add_zero] at h; exact h.symm
-      have hrt2 := hdiam_Q x hx y hy
-      have hrt2_sq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-      have h0b : |(x 0 - y 0) * (d0 ((1 - t) • y + t • x) - d0 y)| ≤
-          2 * ∫ u in (0 : ℝ)..t, (|d00 ((1 - u) • y + u • x)| + |d01 ((1 - u) • y + u • x)|) := by
-        rw [h0, abs_mul]
-        have hi : |∫ u in (0 : ℝ)..t, ((x 0 - y 0) * d00 ((1 - u) • y + u • x) + (x 1 - y 1) * d01 ((1 - u) • y + u • x))| ≤
-            Real.sqrt 2 * ∫ u in (0 : ℝ)..t, (|d00 ((1 - u) • y + u • x)| + |d01 ((1 - u) • y + u • x)|) := by
-          rw [← intervalIntegral.integral_const_mul]
-          refine (intervalIntegral.abs_integral_le_integral_abs ht.1).trans
-            (intervalIntegral.integral_mono_on ht.1
-              (((continuous_const.mul (hd00_c.comp hseg_c)).add (continuous_const.mul (hd01_c.comp hseg_c))).abs.intervalIntegrable 0 t)
-              ((continuous_const.mul ((hd00_c.abs.comp hseg_c).add (hd01_c.abs.comp hseg_c))).intervalIntegrable 0 t) fun u _ => ?_)
-          have htri := abs_add_le ((x 0 - y 0) * d00 ((1 - u) • y + u • x)) ((x 1 - y 1) * d01 ((1 - u) • y + u • x))
-          rw [abs_mul, abs_mul] at htri
-          have ha := mul_le_mul_of_nonneg_right (hrt2 0) (abs_nonneg (d00 ((1 - u) • y + u • x)))
-          have hb := mul_le_mul_of_nonneg_right (hrt2 1) (abs_nonneg (d01 ((1 - u) • y + u • x)))
-          linarith only [htri, ha, hb]
-        calc |x 0 - y 0| * _ ≤ Real.sqrt 2 * (Real.sqrt 2 * ∫ u in (0 : ℝ)..t, (|d00 _| + |d01 _|)) :=
-              mul_le_mul (hrt2 0) hi (abs_nonneg _) (Real.sqrt_nonneg _)
-          _ = 2 * ∫ u in (0 : ℝ)..t, (|d00 _| + |d01 _|) := by rw [← mul_assoc, hrt2_sq]
-      have h1b : |(x 1 - y 1) * (d1 ((1 - t) • y + t • x) - d1 y)| ≤
-          2 * ∫ u in (0 : ℝ)..t, (|d10 ((1 - u) • y + u • x)| + |d11 ((1 - u) • y + u • x)|) := by
-        rw [h1, abs_mul]
-        have hi : |∫ u in (0 : ℝ)..t, ((x 0 - y 0) * d10 ((1 - u) • y + u • x) + (x 1 - y 1) * d11 ((1 - u) • y + u • x))| ≤
-            Real.sqrt 2 * ∫ u in (0 : ℝ)..t, (|d10 ((1 - u) • y + u • x)| + |d11 ((1 - u) • y + u • x)|) := by
-          rw [← intervalIntegral.integral_const_mul]
-          refine (intervalIntegral.abs_integral_le_integral_abs ht.1).trans
-            (intervalIntegral.integral_mono_on ht.1
-              (((continuous_const.mul (hd10_c.comp hseg_c)).add (continuous_const.mul (hd11_c.comp hseg_c))).abs.intervalIntegrable 0 t)
-              ((continuous_const.mul ((hd10_c.abs.comp hseg_c).add (hd11_c.abs.comp hseg_c))).intervalIntegrable 0 t) fun u _ => ?_)
-          have htri := abs_add_le ((x 0 - y 0) * d10 ((1 - u) • y + u • x)) ((x 1 - y 1) * d11 ((1 - u) • y + u • x))
-          rw [abs_mul, abs_mul] at htri
-          have ha := mul_le_mul_of_nonneg_right (hrt2 0) (abs_nonneg (d10 ((1 - u) • y + u • x)))
-          have hb := mul_le_mul_of_nonneg_right (hrt2 1) (abs_nonneg (d11 ((1 - u) • y + u • x)))
-          linarith only [htri, ha, hb]
-        calc |x 1 - y 1| * _ ≤ Real.sqrt 2 * (Real.sqrt 2 * ∫ u in (0 : ℝ)..t, (|d10 _| + |d11 _|)) :=
-              mul_le_mul (hrt2 1) hi (abs_nonneg _) (Real.sqrt_nonneg _)
-          _ = 2 * ∫ u in (0 : ℝ)..t, (|d10 _| + |d11 _|) := by rw [← mul_assoc, hrt2_sq]
-      have hi_H0 : IntervalIntegrable (fun u => |d00 ((1 - u) • y + u • x)| + |d01 ((1 - u) • y + u • x)|) volume 0 t :=
-        ((hd00_c.abs.comp hseg_c).add (hd01_c.abs.comp hseg_c)).intervalIntegrable 0 t
-      have hi_H1 : IntervalIntegrable (fun u => |d10 ((1 - u) • y + u • x)| + |d11 ((1 - u) • y + u • x)|) volume 0 t :=
-        ((hd10_c.abs.comp hseg_c).add (hd11_c.abs.comp hseg_c)).intervalIntegrable 0 t
-      have hadd : ∫ u in (0 : ℝ)..t, H ((1 - u) • y + u • x) =
-          (∫ u in (0 : ℝ)..t, |d00 ((1 - u) • y + u • x)| + |d01 ((1 - u) • y + u • x)|) +
-          (∫ u in (0 : ℝ)..t, |d10 ((1 - u) • y + u • x)| + |d11 ((1 - u) • y + u • x)|) := by
-        rw [← intervalIntegral.integral_add hi_H0 hi_H1]; congr 1; funext u; dsimp only [H]; ring
-      have htri := abs_add_le ((x 0 - y 0) * (d0 ((1 - t) • y + t • x) - d0 y)) ((x 1 - y 1) * (d1 ((1 - t) • y + t • x) - d1 y))
-      linarith only [htri, h0b, h1b, hadd]
-    have hibp_1u : ∫ t in (0 : ℝ)..1, (∫ u in (0 : ℝ)..t, H ((1 - u) • y + u • x)) =
-        ∫ u in (0 : ℝ)..1, (1 - u) * H ((1 - u) • y + u • x) := by
-      let fH : ℝ → ℝ := fun u => H ((1 - u) • y + u • x)
-      have hfH_c : Continuous fH := hHc.comp hseg_c
-      have hI := ibp_1d_interval (a := (0 : ℝ)) (b := 1)
-        (u := fun t => -(1 - t)) (u' := fun _ => 1)
-        (v := fun t => ∫ u in (0 : ℝ)..t, fH u) (v' := fH)
-        (fun t _ => ((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_id' t)).neg.congr_deriv (by ring))
-        (fun t _ => intervalIntegral.integral_hasDerivAt_right (hfH_c.intervalIntegrable 0 t)
-          (hfH_c.stronglyMeasurableAtFilter _ _) hfH_c.continuousAt)
-        intervalIntegrable_const (hfH_c.intervalIntegrable 0 1)
-        (continuous_const.sub continuous_id).neg.continuousOn
-        (intervalIntegral.continuous_primitive (fun a b => hfH_c.intervalIntegrable a b) 0).continuousOn
-      simp only [sub_self, neg_zero, zero_mul, intervalIntegral.integral_same, mul_zero, sub_zero,
-        one_mul, neg_mul, intervalIntegral.integral_neg] at hI
-      linarith only [hI]
-    rw [hsub_eq]
-    have hcont_L : Continuous (fun t : ℝ => |(x 0 - y 0) * (d0 ((1 - t) • y + t • x) - d0 y) +
-        (x 1 - y 1) * (d1 ((1 - t) • y + t • x) - d1 y)|) :=
-      ((continuous_const.mul ((hd0_c.comp hseg_c).sub continuous_const)).add
-        (continuous_const.mul ((hd1_c.comp hseg_c).sub continuous_const))).abs
-    have hcont_R : Continuous (fun t : ℝ => 2 * ∫ u in (0 : ℝ)..t, H ((1 - u) • y + u • x)) :=
-      continuous_const.mul (intervalIntegral.continuous_primitive
-        (fun a b => (hHc.comp hseg_c).intervalIntegrable a b) 0)
-    calc |∫ t in (0 : ℝ)..1, _|
-        ≤ ∫ t in (0 : ℝ)..1, |(x 0 - y 0) * (d0 ((1 - t) • y + t • x) - d0 y) +
-            (x 1 - y 1) * (d1 ((1 - t) • y + t • x) - d1 y)| := intervalIntegral.abs_integral_le_integral_abs zero_le_one
-      _ ≤ ∫ t in (0 : ℝ)..1, (2 * ∫ u in (0 : ℝ)..t, H ((1 - u) • y + u • x)) :=
-          intervalIntegral.integral_mono_on zero_le_one (hcont_L.intervalIntegrable 0 1) (hcont_R.intervalIntegrable 0 1)
-            fun t ht => hd_diff t ht
-      _ = 2 * ∫ u in (0 : ℝ)..1, (1 - u) * H ((1 - u) • y + u • x) := by
-          rw [intervalIntegral.integral_const_mul, hibp_1u]
-      _ = 2 * ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) * H ((1 - u) • y + u • x) := by
-          rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
-  have hident : ∀ x : Fin 2 → ℝ,
-      g x - (g_avg + d0_avg * (x 0 - q.center 0) + d1_avg * (x 1 - q.center 1)) =
-      (∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))) -
-      (∫ y in q.openRegion, ((d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1))) := fun x => by
-    have hi_c : ∀ (f : (Fin 2 → ℝ) → ℝ), Continuous f → IntegrableOn f q.openRegion volume := fun f hfc =>
-      (hfc.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-    have hsplit_y : ∀ y : Fin 2 → ℝ,
-        (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1)) -
-        ((d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1)) =
-        (g x - g y) - (x 0 - q.center 0) * d0 y - (x 1 - q.center 1) * d1 y +
-        d0_avg * (y 0 - q.center 0) + d1_avg * (y 1 - q.center 1) := fun y => by ring
-    have hiA : IntegrableOn (fun y => g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1)) q.openRegion volume :=
-      hi_c _ (((continuous_const.sub hg_c).sub (hd0_c.mul (continuous_const.sub (continuous_apply 0)))).sub
-        (hd1_c.mul (continuous_const.sub (continuous_apply 1))))
-    have hiB : IntegrableOn (fun y => (d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1)) q.openRegion volume :=
-      hi_c _ (((hd0_c.sub continuous_const).mul ((continuous_apply 0).sub continuous_const)).add
-        ((hd1_c.sub continuous_const).mul ((continuous_apply 1).sub continuous_const)))
-    rw [← integral_sub hiA hiB]
-    simp_rw [hsplit_y]
-    rw [integral_add (hi_c (fun y => (g x - g y) - (x 0 - q.center 0) * d0 y - (x 1 - q.center 1) * d1 y + d0_avg * (y 0 - q.center 0))
-          ((((continuous_const.sub hg_c).sub (continuous_const.mul hd0_c)).sub (continuous_const.mul hd1_c)).add
-            (continuous_const.mul ((continuous_apply 0).sub continuous_const))))
-          (hi_c (fun y => d1_avg * (y 1 - q.center 1)) (continuous_const.mul ((continuous_apply 1).sub continuous_const))),
-      integral_add (hi_c (fun y => (g x - g y) - (x 0 - q.center 0) * d0 y - (x 1 - q.center 1) * d1 y)
-          (((continuous_const.sub hg_c).sub (continuous_const.mul hd0_c)).sub (continuous_const.mul hd1_c)))
-          (hi_c (fun y => d0_avg * (y 0 - q.center 0)) (continuous_const.mul ((continuous_apply 0).sub continuous_const))),
-      integral_sub (hi_c (fun y => (g x - g y) - (x 0 - q.center 0) * d0 y) ((continuous_const.sub hg_c).sub (continuous_const.mul hd0_c)))
-          (hi_c (fun y => (x 1 - q.center 1) * d1 y) (continuous_const.mul hd1_c)),
-      integral_sub (hi_c (fun y => g x - g y) (continuous_const.sub hg_c))
-          (hi_c (fun y => (x 0 - q.center 0) * d0 y) (continuous_const.mul hd0_c)),
-      integral_sub (hi_c (fun _ => g x) continuous_const) (hi_c g hg_c)]
-    simp only [setIntegral_const, Measure.real, hQ_vol, smul_eq_mul, one_mul,
-      integral_const_mul, hzero_mean 0, hzero_mean 1, mul_zero, add_zero]
-    dsimp only [g_avg, d0_avg, d1_avg]; ring
-  have hT1 : ∫ x in q.openRegion, |∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))| ≤
-      4 * ∫ z in q.openRegion, H z := by
-    have hpt1 : ∀ x ∈ q.openRegion,
-        |∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))| ≤
-        2 * ∫ y in q.openRegion, ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) * H ((1 - u) • y + u • x) := fun x hx => by
-      rw [← integral_const_mul]
-      have hi_abs_y : IntegrableOn (fun y => |g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1)|) q.openRegion volume :=
-        (((((continuous_const.sub hg_c).sub (hd0_c.mul (continuous_const.sub (continuous_apply 0)))).sub
-          (hd1_c.mul (continuous_const.sub (continuous_apply 1)))).abs).continuousOn.integrableOn_compact
-          q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-      refine abs_integral_le_integral_abs.trans (setIntegral_mono_on hi_abs_y ?_ hQ_meas fun y hy => htaylor x hx y hy)
-      have hprod_yu : Integrable (fun p : (Fin 2 → ℝ) × ℝ => 2 * ((1 - p.2) * H ((1 - p.2) • p.1 + p.2 • x)))
-          ((volume.restrict q.openRegion).prod (volume.restrict (Set.Icc (0 : ℝ) 1))) := by
-        rw [Measure.prod_restrict]
-        have hcont : Continuous (fun p : (Fin 2 → ℝ) × ℝ => 2 * ((1 - p.2) * H ((1 - p.2) • p.1 + p.2 • x))) :=
-          continuous_const.mul ((continuous_const.sub continuous_snd).mul
-            (hHc.comp (((continuous_const.sub continuous_snd).smul continuous_fst).add (continuous_snd.smul continuous_const))))
-        exact (hcont.continuousOn.integrableOn_compact (q.closedRegion_isCompact.prod isCompact_Icc)).mono_set
-          (Set.prod_mono q.openRegion_subset_closedRegion subset_rfl)
-      exact hprod_yu.integral_prod_left.congr (Eventually.of_forall fun y => by dsimp only; rw [integral_const_mul])
-    have hprod_xyu : Integrable (fun p : ((Fin 2 → ℝ) × (Fin 2 → ℝ)) × ℝ =>
-        (1 - p.2) * H ((1 - p.2) • p.1.2 + p.2 • p.1.1))
-        (((volume.restrict q.openRegion).prod (volume.restrict q.openRegion)).prod (volume.restrict (Set.Icc (0 : ℝ) 1))) := by
-      rw [Measure.prod_restrict, Measure.prod_restrict]
-      have hcont : Continuous (fun p : ((Fin 2 → ℝ) × (Fin 2 → ℝ)) × ℝ =>
-          (1 - p.2) * H ((1 - p.2) • p.1.2 + p.2 • p.1.1)) :=
-        (continuous_const.sub continuous_snd).mul (hHc.comp (((continuous_const.sub continuous_snd).smul (continuous_snd.comp continuous_fst)).add
-          (continuous_snd.smul (continuous_fst.comp continuous_fst))))
-      exact (hcont.continuousOn.integrableOn_compact ((q.closedRegion_isCompact.prod q.closedRegion_isCompact).prod isCompact_Icc)).mono_set
-        (Set.prod_mono (Set.prod_mono q.openRegion_subset_closedRegion q.openRegion_subset_closedRegion) subset_rfl)
-    have hcont_L1 : Continuous (fun x : Fin 2 → ℝ => |∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))|) := by
-      have heq : ∀ x : Fin 2 → ℝ, (∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))) =
-          (g x - (g_avg + d0_avg * (x 0 - q.center 0) + d1_avg * (x 1 - q.center 1))) +
-            (∫ y in q.openRegion, ((d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1))) := fun x => by
-        linarith only [hident x]
-      simp_rw [heq]
-      exact ((hg_c.sub ((continuous_const.add (continuous_const.mul ((continuous_apply 0).sub continuous_const))).add
-        (continuous_const.mul ((continuous_apply 1).sub continuous_const)))).add continuous_const).abs
-    have hR1_int : IntegrableOn (fun x => 2 * ∫ y in q.openRegion, ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) * H ((1 - u) • y + u • x)) q.openRegion volume := by
-      have h := hprod_xyu.integral_prod_left.integral_prod_left.const_mul 2
-      exact h.congr (Eventually.of_forall fun _ => rfl)
-    calc ∫ x in q.openRegion, |∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))|
-        ≤ ∫ x in q.openRegion, 2 * ∫ y in q.openRegion, ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) * H ((1 - u) • y + u • x) :=
-          setIntegral_mono_on ((hcont_L1.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
-            hR1_int hQ_meas hpt1
-      _ = 2 * ∫ u in Set.Icc (0 : ℝ) 1, ∫ x in q.openRegion, ∫ y in q.openRegion, (1 - u) * H ((1 - u) • y + u • x) := by
-          rw [integral_const_mul]; congr 1
-          rw [← integral_prod _ hprod_xyu.integral_prod_left, integral_integral_swap hprod_xyu]
-          congr 1; funext u
-          have hu_int : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => (1 - u) * H ((1 - u) • p.2 + u • p.1))
-              ((volume.restrict q.openRegion).prod (volume.restrict q.openRegion)) := by
-            rw [Measure.prod_restrict]
-            exact ((continuous_const.mul (hHc.comp ((continuous_snd.const_smul (1 - u)).add (continuous_fst.const_smul u)))).continuousOn.integrableOn_compact
-              (q.closedRegion_isCompact.prod q.closedRegion_isCompact)).mono_set (Set.prod_mono q.openRegion_subset_closedRegion q.openRegion_subset_closedRegion)
-          exact integral_prod _ hu_int
-      _ ≤ 2 * ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) * (4 * ∫ z in q.openRegion, H z) := by
-          refine mul_le_mul_of_nonneg_left (setIntegral_mono_on (hprod_xyu.integral_prod_right.congr
-            (Eventually.of_forall fun u => by
-              have hu_int : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => (1 - u) * H ((1 - u) • p.2 + u • p.1))
-                  ((volume.restrict q.openRegion).prod (volume.restrict q.openRegion)) := by
-                rw [Measure.prod_restrict]
-                exact ((continuous_const.mul (hHc.comp ((continuous_snd.const_smul (1 - u)).add (continuous_fst.const_smul u)))).continuousOn.integrableOn_compact
-                  (q.closedRegion_isCompact.prod q.closedRegion_isCompact)).mono_set (Set.prod_mono q.openRegion_subset_closedRegion q.openRegion_subset_closedRegion)
-              exact integral_prod _ hu_int))
-            (((continuous_const.sub continuous_id).mul continuous_const).continuousOn.integrableOn_compact isCompact_Icc)
-            isClosed_Icc.measurableSet fun u hu => ?_) (by norm_num)
-          simp_rw [integral_const_mul]
-          exact mul_le_mul_of_nonneg_left (setIntegral_openRegion_convex_combo_le q hu.1 hu.2 hHc hHnn) (by linarith only [hu.2])
-      _ = 4 * ∫ z in q.openRegion, H z := by
-          rw [integral_mul_const, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
-          have hI : ∫ u in (0 : ℝ)..1, (1 - u) = 1 / 2 := by
-            have hF : ∀ u ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt (fun s : ℝ => s - s ^ 2 / 2) (1 - u) u := fun u _ =>
-              ((hasDerivAt_id' u).sub (((hasDerivAt_id' u).pow 2).div_const 2)).congr_deriv (by ring)
-            rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF ((continuous_const.sub continuous_id).intervalIntegrable 0 1)]
-            norm_num
-          rw [hI]; ring
-  have hT2 : |∫ y in q.openRegion, ((d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1))| ≤
-      4 * ∫ z in q.openRegion, H z := by
-    have hgrad_dev : ∀ (f f0 f1 : (Fin 2 → ℝ) → ℝ), Continuous f → Continuous f0 → Continuous f1 →
-        (∀ z, HasDerivAt (fun s : ℝ => f (z + s • stdBasis2 0)) (f0 z) 0) →
-        (∀ z, HasDerivAt (fun s : ℝ => f (z + s • stdBasis2 1)) (f1 z) 0) →
-        ∫ y in q.openRegion, |f y - ∫ w in q.openRegion, f w| ≤
-          4 * Real.sqrt 2 * ∫ z in q.openRegion, (|f0 z| + |f1 z|) := by
-      intro f f0 f1 hfc hf0c hf1c hf0 hf1
-      let Ff : (Fin 2 → ℝ) → ℝ := fun z => |f0 z| + |f1 z|
-      have hFfc : Continuous Ff := hf0c.abs.add hf1c.abs
-      have hFfnn : ∀ z, 0 ≤ Ff z := fun z => by dsimp only [Ff]; positivity
-      have hpt : ∀ y ∈ q.openRegion, |f y - ∫ w in q.openRegion, f w| ≤
-          Real.sqrt 2 * ∫ w in q.openRegion, ∫ u in Set.Icc (0 : ℝ) 1, Ff ((1 - u) • w + u • y) := fun y hy => by
-        have hrew : f y - ∫ w in q.openRegion, f w = ∫ w in q.openRegion, (f y - f w) := by
-          rw [integral_sub (integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top))
-            ((hfc.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion),
-            setIntegral_const, Measure.real, hQ_vol, smul_eq_mul, one_mul]
-        rw [hrew, ← integral_const_mul]
-        have hprod_wu : Integrable (fun p : (Fin 2 → ℝ) × ℝ => Real.sqrt 2 * Ff ((1 - p.2) • p.1 + p.2 • y))
-            ((volume.restrict q.openRegion).prod (volume.restrict (Set.Icc (0 : ℝ) 1))) := by
-          rw [Measure.prod_restrict]
-          exact ((continuous_const.mul (hFfc.comp (((continuous_const.sub continuous_snd).smul continuous_fst).add (continuous_snd.smul continuous_const)))).continuousOn.integrableOn_compact
-            (q.closedRegion_isCompact.prod isCompact_Icc)).mono_set (Set.prod_mono q.openRegion_subset_closedRegion subset_rfl)
-        refine abs_integral_le_integral_abs.trans (setIntegral_mono_on
-          (((continuous_const.sub hfc).abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
-          (hprod_wu.integral_prod_left.congr (Eventually.of_forall fun w => by dsimp only; rw [integral_const_mul]))
-          hQ_meas fun w hw => ?_)
-        have hseg_wy : Continuous (fun u : ℝ => (1 - u) • w + u • y) :=
-          ((continuous_const.sub continuous_id).smul continuous_const).add (continuous_id.smul continuous_const)
-        have hftc : f y - f w = ∫ u in (0 : ℝ)..1,
-            ((y 0 - w 0) * f0 ((1 - u) • w + u • y) + (y 1 - w 1) * f1 ((1 - u) • w + u • y)) := by
-          have hint : IntervalIntegrable (fun u => (y 0 - w 0) * f0 ((1 - u) • w + u • y) + (y 1 - w 1) * f1 ((1 - u) • w + u • y)) volume 0 1 :=
-            ((continuous_const.mul (hf0c.comp hseg_wy)).add (continuous_const.mul (hf1c.comp hseg_wy))).intervalIntegrable 0 1
-          have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ => hasDerivAt_segment_2D hf0c hf1c hf0 hf1 w y u) hint
-          simp only [sub_self, zero_smul, one_smul, zero_add, sub_zero, add_zero] at h; exact h.symm
-        rw [hftc, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, ← intervalIntegral.integral_const_mul]
-        refine (intervalIntegral.abs_integral_le_integral_abs zero_le_one).trans
-          (intervalIntegral.integral_mono_on zero_le_one
-            (((continuous_const.mul (hf0c.comp hseg_wy)).add (continuous_const.mul (hf1c.comp hseg_wy))).abs.intervalIntegrable 0 1)
-            ((continuous_const.mul (hFfc.comp hseg_wy)).intervalIntegrable 0 1) fun u _ => ?_)
-        have htri := abs_add_le ((y 0 - w 0) * f0 ((1 - u) • w + u • y)) ((y 1 - w 1) * f1 ((1 - u) • w + u • y))
-        rw [abs_mul, abs_mul] at htri
-        have ha := mul_le_mul_of_nonneg_right (hdiam_Q y hy w hw 0) (abs_nonneg (f0 ((1 - u) • w + u • y)))
-        have hb := mul_le_mul_of_nonneg_right (hdiam_Q y hy w hw 1) (abs_nonneg (f1 ((1 - u) • w + u • y)))
-        dsimp only [Ff]; linarith only [htri, ha, hb]
-      have hprod_ywu : Integrable (fun p : ((Fin 2 → ℝ) × (Fin 2 → ℝ)) × ℝ => Ff ((1 - p.2) • p.1.2 + p.2 • p.1.1))
-          (((volume.restrict q.openRegion).prod (volume.restrict q.openRegion)).prod (volume.restrict (Set.Icc (0 : ℝ) 1))) := by
-        rw [Measure.prod_restrict, Measure.prod_restrict]
-        exact ((hFfc.comp (((continuous_const.sub continuous_snd).smul (continuous_snd.comp continuous_fst)).add
-          (continuous_snd.smul (continuous_fst.comp continuous_fst)))).continuousOn.integrableOn_compact
-          ((q.closedRegion_isCompact.prod q.closedRegion_isCompact).prod isCompact_Icc)).mono_set
-          (Set.prod_mono (Set.prod_mono q.openRegion_subset_closedRegion q.openRegion_subset_closedRegion) subset_rfl)
-      calc ∫ y in q.openRegion, |f y - ∫ w in q.openRegion, f w|
-          ≤ ∫ y in q.openRegion, Real.sqrt 2 * ∫ w in q.openRegion, ∫ u in Set.Icc (0 : ℝ) 1, Ff ((1 - u) • w + u • y) :=
-            setIntegral_mono_on (((hfc.sub continuous_const).abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
-              (hprod_ywu.integral_prod_left.integral_prod_left.const_mul (Real.sqrt 2)) hQ_meas hpt
-        _ = Real.sqrt 2 * ∫ u in Set.Icc (0 : ℝ) 1, ∫ y in q.openRegion, ∫ w in q.openRegion, Ff ((1 - u) • w + u • y) := by
-            rw [integral_const_mul]; congr 1
-            rw [← integral_prod _ hprod_ywu.integral_prod_left, integral_integral_swap hprod_ywu]
-            congr 1; funext u
-            have hu_int : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => Ff ((1 - u) • p.2 + u • p.1))
-                ((volume.restrict q.openRegion).prod (volume.restrict q.openRegion)) := by
-              rw [Measure.prod_restrict]
-              exact ((hFfc.comp ((continuous_snd.const_smul (1 - u)).add (continuous_fst.const_smul u))).continuousOn.integrableOn_compact
-                (q.closedRegion_isCompact.prod q.closedRegion_isCompact)).mono_set (Set.prod_mono q.openRegion_subset_closedRegion q.openRegion_subset_closedRegion)
-            exact integral_prod _ hu_int
-        _ ≤ Real.sqrt 2 * ∫ _u in Set.Icc (0 : ℝ) 1, (4 * ∫ z in q.openRegion, Ff z) := by
-            refine mul_le_mul_of_nonneg_left (setIntegral_mono_on
-              (hprod_ywu.integral_prod_right.congr (Eventually.of_forall fun u => by
-                have hu_int : Integrable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => Ff ((1 - u) • p.2 + u • p.1))
-                    ((volume.restrict q.openRegion).prod (volume.restrict q.openRegion)) := by
-                  rw [Measure.prod_restrict]
-                  exact ((hFfc.comp ((continuous_snd.const_smul (1 - u)).add (continuous_fst.const_smul u))).continuousOn.integrableOn_compact
-                    (q.closedRegion_isCompact.prod q.closedRegion_isCompact)).mono_set (Set.prod_mono q.openRegion_subset_closedRegion q.openRegion_subset_closedRegion)
-                exact integral_prod _ hu_int))
-              (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top))
-              isClosed_Icc.measurableSet fun u hu => setIntegral_openRegion_convex_combo_le q hu.1 hu.2 hFfc hFfnn)
-              (Real.sqrt_nonneg _)
-        _ = 4 * Real.sqrt 2 * ∫ z in q.openRegion, (|f0 z| + |f1 z|) := by
-            rw [setIntegral_const, Measure.real, Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal zero_le_one, smul_eq_mul, one_mul]; ring
-    have hd0_dev := hgrad_dev d0 d00 d01 hd0_c hd00_c hd01_c hd00 hd01
-    have hd1_dev := hgrad_dev d1 d10 d11 hd1_c hd10_c hd11_c hd10 hd11
-    have hpt2 : ∀ y ∈ q.openRegion,
-        |(d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1)| ≤
-        (1 / Real.sqrt 2) * (|d0 y - d0_avg| + |d1 y - d1_avg|) := fun y hy => by
-      have htri := abs_add_le ((d0 y - d0_avg) * (y 0 - q.center 0)) ((d1 y - d1_avg) * (y 1 - q.center 1))
-      rw [abs_mul, abs_mul] at htri
-      have ha := mul_le_mul_of_nonneg_left (hdist_Q y hy 0) (abs_nonneg (d0 y - d0_avg))
-      have hb := mul_le_mul_of_nonneg_left (hdist_Q y hy 1) (abs_nonneg (d1 y - d1_avg))
-      linarith only [htri, ha, hb]
-    have hi_abs : IntegrableOn (fun y => |(d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1)|) q.openRegion volume :=
-      ((((hd0_c.sub continuous_const).mul ((continuous_apply 0).sub continuous_const)).add
-        ((hd1_c.sub continuous_const).mul ((continuous_apply 1).sub continuous_const))).abs.continuousOn.integrableOn_compact
-        q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-    have hi_d0 : IntegrableOn (fun y => |d0 y - d0_avg|) q.openRegion volume :=
-      ((hd0_c.sub continuous_const).abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-    have hi_d1 : IntegrableOn (fun y => |d1 y - d1_avg|) q.openRegion volume :=
-      ((hd1_c.sub continuous_const).abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-    have hrt_pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    have hH_split : ∫ z in q.openRegion, H z =
-        (∫ z in q.openRegion, (|d00 z| + |d01 z|)) + (∫ z in q.openRegion, (|d10 z| + |d11 z|)) := by
-      have hi01 : IntegrableOn (fun z => |d00 z| + |d01 z|) q.openRegion volume :=
-        ((hd00_c.abs.add hd01_c.abs).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-      have hi10 : IntegrableOn (fun z => |d10 z| + |d11 z|) q.openRegion volume :=
-        ((hd10_c.abs.add hd11_c.abs).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-      rw [← integral_add hi01 hi10]
-      refine setIntegral_congr_fun hQ_meas fun z _ => by dsimp only [H]; ring
-    calc |∫ y in q.openRegion, ((d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1))|
-        ≤ ∫ y in q.openRegion, |(d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1)| :=
-          abs_integral_le_integral_abs
-      _ ≤ ∫ y in q.openRegion, (1 / Real.sqrt 2) * (|d0 y - d0_avg| + |d1 y - d1_avg|) :=
-          setIntegral_mono_on hi_abs ((hi_d0.add hi_d1).const_mul _) hQ_meas hpt2
-      _ = (1 / Real.sqrt 2) * ((∫ y in q.openRegion, |d0 y - d0_avg|) + (∫ y in q.openRegion, |d1 y - d1_avg|)) := by
-          rw [integral_const_mul, integral_add hi_d0 hi_d1]
-      _ ≤ (1 / Real.sqrt 2) * (4 * Real.sqrt 2 * (∫ z in q.openRegion, (|d00 z| + |d01 z|)) +
-            4 * Real.sqrt 2 * (∫ z in q.openRegion, (|d10 z| + |d11 z|))) :=
-          mul_le_mul_of_nonneg_left (add_le_add hd0_dev hd1_dev) (by positivity)
-      _ = 4 * ∫ z in q.openRegion, H z := by
-          rw [hH_split]; field_simp [hrt_pos.ne']
-  let C2 := |∫ y in q.openRegion, ((d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1))|
-  have hpt_tot : ∀ x ∈ q.openRegion,
-      |g x - (g_avg + d0_avg * (x 0 - q.center 0) + d1_avg * (x 1 - q.center 1))| ≤
-      |∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))| + C2 := fun x _ => by
-    rw [hident x]; exact abs_sub _ _
-  have hi_L : IntegrableOn (fun x => |g x - (g_avg + d0_avg * (x 0 - q.center 0) + d1_avg * (x 1 - q.center 1))|) q.openRegion volume :=
-    (((hg_c.sub ((continuous_const.add (continuous_const.mul ((continuous_apply 0).sub continuous_const))).add
-      (continuous_const.mul ((continuous_apply 1).sub continuous_const)))).abs).continuousOn.integrableOn_compact
-      q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-  have hi_T1 : IntegrableOn (fun x => |∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))|) q.openRegion volume := by
-    have heq : (fun x : Fin 2 → ℝ => |∫ y in q.openRegion, (g x - g y - d0 y * (x 0 - y 0) - d1 y * (x 1 - y 1))|) =
-        fun x => |(g x - (g_avg + d0_avg * (x 0 - q.center 0) + d1_avg * (x 1 - q.center 1))) +
-          (∫ y in q.openRegion, ((d0 y - d0_avg) * (y 0 - q.center 0) + (d1 y - d1_avg) * (y 1 - q.center 1)))| := by
-      funext x; congr 1; linarith only [hident x]
-    rw [heq]
-    exact ((((hg_c.sub ((continuous_const.add (continuous_const.mul ((continuous_apply 0).sub continuous_const))).add
-      (continuous_const.mul ((continuous_apply 1).sub continuous_const)))).add continuous_const).abs).continuousOn.integrableOn_compact
-      q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-  have hi_C2 : IntegrableOn (fun _ : Fin 2 → ℝ => C2) q.openRegion volume :=
-    integrableOn_const (by rw [q.volume_openRegion]; exact ENNReal.one_ne_top)
-  have hcomb := setIntegral_mono_on hi_L (hi_T1.add hi_C2) hQ_meas hpt_tot
-  simp only [Pi.add_apply] at hcomb
-  rw [integral_add hi_T1 hi_C2,
-    setIntegral_const, Measure.real, hQ_vol, smul_eq_mul, one_mul] at hcomb
-  have hH_nn : 0 ≤ ∫ z in q.openRegion, H z := setIntegral_nonneg hQ_meas fun z _ => hHnn z
-  linarith only [hcomb, hT1, hT2, hH_nn]
+  let h : (Fin 2 → ℝ) → ℝ := fun x => g x - d0_avg * (x 0 - q.center 0) - d1_avg * (x 1 - q.center 1)
+  have hi_c : ∀ (f : (Fin 2 → ℝ) → ℝ), Continuous f → IntegrableOn f q.openRegion volume := fun f hfc =>
+    (hfc.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
+  have hh_avg : ∫ y in q.openRegion, h y = g_avg := by
+    dsimp only [h]
+    rw [integral_sub
+          (hi_c (fun y => g y - d0_avg * (y 0 - q.center 0))
+            (hg_c.sub (continuous_const.mul ((continuous_apply 0).sub continuous_const))))
+          (hi_c (fun y => d1_avg * (y 1 - q.center 1))
+            (continuous_const.mul ((continuous_apply 1).sub continuous_const))),
+      integral_sub (hi_c g hg_c)
+          (hi_c (fun y => d0_avg * (y 0 - q.center 0))
+            (continuous_const.mul ((continuous_apply 0).sub continuous_const))),
+      integral_const_mul, integral_const_mul, hzero_mean 0, hzero_mean 1]
+    simp [g_avg]
+  have hhd0 : ∀ x, HasDerivAt (fun s : ℝ => h (x + s • stdBasis2 0)) (d0 x - d0_avg) 0 := fun x => by
+    have hlin0 : HasDerivAt (fun s : ℝ => d0_avg * ((x + s • stdBasis2 0) 0 - q.center 0)) d0_avg 0 := by
+      have h1 : (fun s : ℝ => d0_avg * ((x + s • stdBasis2 0) 0 - q.center 0)) =
+          fun s => d0_avg * (x 0 - q.center 0) + d0_avg * s := funext fun s => by simp [stdBasis2]; ring
+      rw [h1]
+      have hd : HasDerivAt (fun s : ℝ => d0_avg * (x 0 - q.center 0) + d0_avg * s) (0 + d0_avg * 1) 0 :=
+        (hasDerivAt_const (0 : ℝ) _).add ((hasDerivAt_id' (0 : ℝ)).const_mul d0_avg)
+      exact hd.congr_deriv (by ring)
+    have hlin1 : HasDerivAt (fun s : ℝ => d1_avg * ((x + s • stdBasis2 0) 1 - q.center 1)) 0 0 := by
+      have h1 : (fun s : ℝ => d1_avg * ((x + s • stdBasis2 0) 1 - q.center 1)) =
+          fun _ => d1_avg * (x 1 - q.center 1) := funext fun s => by simp [stdBasis2]
+      rw [h1]; exact hasDerivAt_const 0 _
+    have hsub : HasDerivAt (fun s : ℝ => h (x + s • stdBasis2 0)) (d0 x - d0_avg - 0) 0 :=
+      ((hd0 x).sub hlin0).sub hlin1
+    exact hsub.congr_deriv (sub_zero _)
+  have hhd1 : ∀ x, HasDerivAt (fun s : ℝ => h (x + s • stdBasis2 1)) (d1 x - d1_avg) 0 := fun x => by
+    have hlin0 : HasDerivAt (fun s : ℝ => d0_avg * ((x + s • stdBasis2 1) 0 - q.center 0)) 0 0 := by
+      have h1 : (fun s : ℝ => d0_avg * ((x + s • stdBasis2 1) 0 - q.center 0)) =
+          fun _ => d0_avg * (x 0 - q.center 0) := funext fun s => by simp [stdBasis2]
+      rw [h1]; exact hasDerivAt_const 0 _
+    have hlin1 : HasDerivAt (fun s : ℝ => d1_avg * ((x + s • stdBasis2 1) 1 - q.center 1)) d1_avg 0 := by
+      have h1 : (fun s : ℝ => d1_avg * ((x + s • stdBasis2 1) 1 - q.center 1)) =
+          fun s => d1_avg * (x 1 - q.center 1) + d1_avg * s := funext fun s => by simp [stdBasis2]; ring
+      rw [h1]
+      have hd : HasDerivAt (fun s : ℝ => d1_avg * (x 1 - q.center 1) + d1_avg * s) (0 + d1_avg * 1) 0 :=
+        (hasDerivAt_const (0 : ℝ) _).add ((hasDerivAt_id' (0 : ℝ)).const_mul d1_avg)
+      exact hd.congr_deriv (by ring)
+    have hsub : HasDerivAt (fun s : ℝ => h (x + s • stdBasis2 1)) (d1 x - 0 - d1_avg) 0 :=
+      ((hd1 x).sub hlin0).sub hlin1
+    exact hsub.congr_deriv (by ring)
+  have hh_c : Continuous h :=
+    (hg_c.sub (continuous_const.mul ((continuous_apply 0).sub continuous_const))).sub
+      (continuous_const.mul ((continuous_apply 1).sub continuous_const))
+  have hhd0_c : Continuous (fun x => d0 x - d0_avg) := hd0_c.sub continuous_const
+  have hhd1_c : Continuous (fun x => d1 x - d1_avg) := hd1_c.sub continuous_const
+  have hp_h := poincare1_L1_openRegion q (f := h) (d0 := fun x => d0 x - d0_avg) (d1 := fun x => d1 x - d1_avg)
+    hh_c hhd0_c hhd1_c hhd0 hhd1
+  have hp_d0 := poincare1_L1_openRegion q hd0_c hd00_c hd01_c hd00 hd01
+  have hp_d1 := poincare1_L1_openRegion q hd1_c hd10_c hd11_c hd10 hd11
+  rw [hh_avg] at hp_h
+  have hrew : (fun x : Fin 2 → ℝ => |g x - (g_avg + d0_avg * (x 0 - q.center 0) + d1_avg * (x 1 - q.center 1))|) =
+      fun x => |h x - g_avg| := funext fun x => by dsimp only [h]; congr 1; ring
+  rw [hrew]
+  have hadd_d : ∫ z in q.openRegion, (|d0 z - d0_avg| + |d1 z - d1_avg|) =
+      (∫ z in q.openRegion, |d0 z - d0_avg|) + (∫ z in q.openRegion, |d1 z - d1_avg|) :=
+    integral_add (hi_c _ (hd0_c.sub continuous_const).abs) (hi_c _ (hd1_c.sub continuous_const).abs)
+  have hadd_H : ∫ z in q.openRegion, (|d00 z| + |d01 z| + |d10 z| + |d11 z|) =
+      (∫ z in q.openRegion, (|d00 z| + |d01 z|)) + (∫ z in q.openRegion, (|d10 z| + |d11 z|)) := by
+    have hi0 : IntegrableOn (fun z => |d00 z| + |d01 z|) q.openRegion volume := hi_c _ (hd00_c.abs.add hd01_c.abs)
+    have hi1 : IntegrableOn (fun z => |d10 z| + |d11 z|) q.openRegion volume := hi_c _ (hd10_c.abs.add hd11_c.abs)
+    rw [← integral_add hi0 hi1]
+    exact setIntegral_congr_fun q.openRegion_measurableSet fun z _ => by ring
+  have hrt2_sq : (Real.sqrt 2 / 2) * (Real.sqrt 2 / 2) = 1 / 2 := by
+    have := Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2); nlinarith only [this]
+  calc ∫ x in q.openRegion, |h x - g_avg|
+      ≤ (Real.sqrt 2 / 2) * ∫ z in q.openRegion, (|d0 z - d0_avg| + |d1 z - d1_avg|) := hp_h
+    _ = (Real.sqrt 2 / 2) * ((∫ z in q.openRegion, |d0 z - d0_avg|) + (∫ z in q.openRegion, |d1 z - d1_avg|)) := by
+        rw [hadd_d]
+    _ ≤ (Real.sqrt 2 / 2) * ((Real.sqrt 2 / 2) * (∫ z in q.openRegion, (|d00 z| + |d01 z|)) +
+          (Real.sqrt 2 / 2) * (∫ z in q.openRegion, (|d10 z| + |d11 z|))) :=
+        mul_le_mul_of_nonneg_left (add_le_add hp_d0 hp_d1) (by positivity)
+    _ = (1 / 2 : ℝ) * ∫ z in q.openRegion, (|d00 z| + |d01 z| + |d10 z| + |d11 z|) := by
+        rw [hadd_H, ← mul_add, ← mul_assoc, hrt2_sq]
 
 /-- Radial contraction collar bound on a rotated unit square `q`:
 if `f ∈ C¹(ℝ²)` vanishes on `q.innerBox`, then `∫_q |f| ≤ ∫_q (|∂₀ f| + |∂₁ f|)`. -/
@@ -1597,5 +1764,92 @@ theorem radial_contraction_openRegion_le (q : UnitSquare) {f d0 d1 : (Fin 2 → 
         rw [setIntegral_const, Measure.real, Real.volume_Icc, ENNReal.toReal_ofReal (by norm_num), smul_eq_mul]
         have hnn : 0 ≤ ∫ z in q.openRegion, G z := setIntegral_nonneg hQ_meas fun z _ => hGnn z
         nlinarith only [hnn]
+
+/-- Sharp radial contraction collar bound on `q.innerBox125` (`123/125` core):
+if `f ∈ C¹(ℝ²)` vanishes on `q.innerBox125`, then `∫_q |f| ≤ (1 / 60) * ∫_q (|∂₀ f| + |∂₁ f|)`. -/
+theorem radial_contraction_openRegion125_le (q : UnitSquare) {f d0 d1 : (Fin 2 → ℝ) → ℝ}
+    (hf_c : Continuous f) (hd0_c : Continuous d0) (hd1_c : Continuous d1)
+    (hd0 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 0)) (d0 x) 0)
+    (hd1 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 1)) (d1 x) 0)
+    (hzero : ∀ x ∈ q.innerBox125, f x = 0) :
+    ∫ x in q.openRegion, |f x| ≤ (1 / 60 : ℝ) * ∫ z in q.openRegion, (|d0 z| + |d1 z|) := by
+  have hQ_meas := q.openRegion_measurableSet
+  have hcenter_in : q.center ∈ q.openRegion := by
+    change |Real.cos q.angle * (q.center 0 - q.center 0) + Real.sin q.angle * (q.center 1 - q.center 1)| < 1 / 2 ∧
+      |-Real.sin q.angle * (q.center 0 - q.center 0) + Real.cos q.angle * (q.center 1 - q.center 1)| < 1 / 2
+    simp
+  have hdist_Q : ∀ x ∈ q.openRegion, ∀ a : Fin 2, |x a - q.center a| ≤ 1 / Real.sqrt 2 := fun x hx a => by
+    have hnorm : (x 0 - q.center 0) ^ 2 + (x 1 - q.center 1) ^ 2 < 1 / 2 := by
+      have h := q.openRegion_subset_ball hx; unfold normSq2 at h; simpa [Pi.sub_apply] using h
+    have hsq : (x a - q.center a) ^ 2 ≤ 1 / 2 := by
+      fin_cases a
+      · change (x 0 - q.center 0) ^ 2 ≤ 1 / 2; nlinarith only [hnorm, sq_nonneg (x 1 - q.center 1)]
+      · change (x 1 - q.center 1) ^ 2 ≤ 1 / 2; nlinarith only [hnorm, sq_nonneg (x 0 - q.center 0)]
+    have hrt2 : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+    have hinv : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
+    rw [← sq_abs (x a - q.center a)] at hsq; nlinarith only [hsq, hinv, abs_nonneg (x a - q.center a), div_nonneg zero_le_one hrt2.le]
+  have hp_in : ∀ x ∈ q.openRegion, (1 - (123 / 125 : ℝ)) • q.center + (123 / 125 : ℝ) • x ∈ q.innerBox125 := fun x hx => by
+    have hstd : (rigidEquiv q.center q.angle).symm x ∈ stdOpenSquare := by
+      rw [← q.preimage_openRegion, Set.mem_preimage, (rigidEquiv q.center q.angle).apply_symm_apply]; exact hx
+    intro a _
+    have hlin : (rigidEquiv q.center q.angle).symm ((1 - (123 / 125 : ℝ)) • q.center + (123 / 125 : ℝ) • x) a =
+        (123 / 125 : ℝ) * (rigidEquiv q.center q.angle).symm x a := by
+      fin_cases a <;> simp [rigidEquiv_symm_apply, vec2] <;> ring
+    rw [hlin]
+    have ha := hstd a (Set.mem_univ a); exact ⟨by linarith only [ha.1], by linarith only [ha.2]⟩
+  have hpt : ∀ x ∈ q.openRegion, |f x| ≤ (1 / Real.sqrt 2) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, (|d0 ((1 - t) • q.center + t • x)| + |d1 ((1 - t) • q.center + t • x)|) := fun x hx => by
+    let v : Fin 2 → ℝ := x - q.center
+    have hseg_cx : Continuous (fun t : ℝ => (1 - t) • q.center + t • x) :=
+      ((continuous_const.sub continuous_id).smul continuous_const).add (continuous_id.smul continuous_const)
+    have hftc : f x = ∫ t in (123 / 125 : ℝ)..1, (v 0 * d0 ((1 - t) • q.center + t • x) + v 1 * d1 ((1 - t) • q.center + t • x)) := by
+      have hint : IntervalIntegrable (fun t => (x 0 - q.center 0) * d0 ((1 - t) • q.center + t • x) + (x 1 - q.center 1) * d1 ((1 - t) • q.center + t • x)) volume (123 / 125) 1 :=
+        ((continuous_const.mul (hd0_c.comp hseg_cx)).add (continuous_const.mul (hd1_c.comp hseg_cx))).intervalIntegrable (123 / 125) 1
+      have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hasDerivAt_segment_2D hd0_c hd1_c hd0 hd1 q.center x t) hint
+      rw [hzero _ (hp_in x hx), sub_zero] at h
+      dsimp only [v]
+      simpa only [Pi.sub_apply, sub_self, zero_smul, one_smul, zero_add] using h.symm
+    rw [hftc, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num : (123 / 125 : ℝ) ≤ 1), ← intervalIntegral.integral_const_mul]
+    refine (intervalIntegral.abs_integral_le_integral_abs (by norm_num)).trans
+      (intervalIntegral.integral_mono_on (by norm_num)
+        (((continuous_const.mul (hd0_c.comp hseg_cx)).add (continuous_const.mul (hd1_c.comp hseg_cx))).abs.intervalIntegrable _ _)
+        ((continuous_const.mul ((hd0_c.abs.comp hseg_cx).add (hd1_c.abs.comp hseg_cx))).intervalIntegrable _ _) fun t _ => ?_)
+    have htri := abs_add_le (v 0 * d0 ((1 - t) • q.center + t • x)) (v 1 * d1 ((1 - t) • q.center + t • x))
+    rw [abs_mul, abs_mul] at htri
+    have h0 := mul_le_mul_of_nonneg_right (hdist_Q x hx 0) (abs_nonneg (d0 ((1 - t) • q.center + t • x)))
+    have h1 := mul_le_mul_of_nonneg_right (hdist_Q x hx 1) (abs_nonneg (d1 ((1 - t) • q.center + t • x)))
+    change |x 0 - q.center 0| * _ + |x 1 - q.center 1| * _ ≥ _ at htri
+    linarith only [htri, h0, h1]
+  let G : (Fin 2 → ℝ) → ℝ := fun z => |d0 z| + |d1 z|
+  have hGc : Continuous G := hd0_c.abs.add hd1_c.abs
+  have hGnn : ∀ z, 0 ≤ G z := fun z => by dsimp only [G]; positivity
+  have hprod : Integrable (fun p : (Fin 2 → ℝ) × ℝ => G ((1 - p.2) • q.center + p.2 • p.1))
+      ((volume.restrict q.openRegion).prod (volume.restrict (Set.Icc (123 / 125 : ℝ) 1))) := by
+    rw [Measure.prod_restrict]
+    have hcont : Continuous (fun p : (Fin 2 → ℝ) × ℝ => G ((1 - p.2) • q.center + p.2 • p.1)) :=
+      hGc.comp (((continuous_const.sub continuous_snd).smul continuous_const).add (continuous_snd.smul continuous_fst))
+    exact (hcont.continuousOn.integrableOn_compact (q.closedRegion_isCompact.prod isCompact_Icc)).mono_set
+      (Set.prod_mono q.openRegion_subset_closedRegion subset_rfl)
+  calc ∫ x in q.openRegion, |f x|
+      ≤ ∫ x in q.openRegion, (1 / Real.sqrt 2) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, G ((1 - t) • q.center + t • x) :=
+        setIntegral_mono_on ((hf_c.abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
+          (hprod.integral_prod_left.const_mul _) hQ_meas hpt
+    _ = (1 / Real.sqrt 2) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, ∫ x in q.openRegion, G ((1 - t) • q.center + t • x) := by
+        rw [integral_const_mul, integral_integral_swap hprod]
+    _ ≤ (1 / Real.sqrt 2) * ∫ _t in Set.Icc (123 / 125 : ℝ) 1, ((125 / 123 : ℝ) ^ 2 * ∫ z in q.openRegion, G z) := by
+        refine mul_le_mul_of_nonneg_left (setIntegral_mono_on hprod.integral_prod_right
+          (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top))
+          isClosed_Icc.measurableSet fun t ht => ?_) (by positivity)
+        have ht_pos : 0 < t := by linarith only [ht.1]
+        have h := setIntegral_openRegion_homothety_le q ht_pos ht.2 hcenter_in hGc hGnn
+        have hinv : 1 / t ^ 2 ≤ (125 / 123 : ℝ) ^ 2 := by rw [div_le_iff₀ (pow_pos ht_pos 2)]; nlinarith only [ht.1]
+        exact h.trans (mul_le_mul_of_nonneg_right hinv (setIntegral_nonneg hQ_meas fun z _ => hGnn z))
+    _ ≤ (1 / 60 : ℝ) * ∫ z in q.openRegion, G z := by
+        rw [setIntegral_const, Measure.real, Real.volume_Icc, ENNReal.toReal_ofReal (by norm_num), smul_eq_mul]
+        have hnn : 0 ≤ ∫ z in q.openRegion, G z := setIntegral_nonneg hQ_meas fun z _ => hGnn z
+        have hrt2 : (1 / Real.sqrt 2 : ℝ) ≤ 71 / 100 := by
+          rw [div_le_iff₀ (Real.sqrt_pos.mpr (by norm_num))]
+          have hsq : (1 : ℝ) ^ 2 ≤ ((71 / 100 : ℝ) * Real.sqrt 2) ^ 2 := by rw [mul_pow, Real.sq_sqrt (by norm_num)]; norm_num
+          nlinarith only [hsq, Real.sqrt_nonneg 2]
+        nlinarith only [hnn, hrt2]
 
 end SquarePacking

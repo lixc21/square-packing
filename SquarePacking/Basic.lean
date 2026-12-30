@@ -13,8 +13,9 @@ rotated open unit squares inside `[0, L]²`:
 - `UnitSquare` and `UnitSquare.openRegion`: an open unit square in `ℝ²` specified by its center
   and rotation angle;
 - `Packing L`: a finite family of pairwise disjoint open unit squares contained in `[0, L]²`;
-- `wastedArea`, `minWastedArea`, and `threePhaseEnvelope`;
-- Fundamental properties (`wastedArea_nonneg`, `minWastedArea_le`, `minWastedArea_nonneg`),
+- `wastedArea`, `minWastedArea`, `minBoxSide`, `standardDeficiency`, and `threePhaseEnvelope`;
+- Fundamental properties (`wastedArea_nonneg`, `minWastedArea_le`, `minWastedArea_nonneg`,
+  `Packing.mono`, `Packing.inBox_lt`, and characterizations of `minBoxSide` and `standardDeficiency`),
   empty and axis-aligned grid packings, and a rotated single-square packing example
   (`rotatedUnitSquarePacking`, using the Pythagorean rotation `(12/13, 5/13)`).
 -/
@@ -49,6 +50,15 @@ def wastedArea {L : ℝ} (P : Packing L) : ℝ :=
 /-- Minimum wasted area `W₂(L)` over all unrestricted packings of `[0, L]²`. -/
 noncomputable def minWastedArea (L : ℝ) : ℝ :=
   sInf (Set.range (fun P : Packing L => wastedArea P))
+
+/-- Minimum side length `s(n)` of a square `[0, L]²` that packs `n` pairwise disjoint
+freely rotated open unit squares. -/
+noncomputable def minBoxSide (n : ℕ) : ℝ :=
+  sInf {L : ℝ | 0 ≤ L ∧ ∃ P : Packing L, n ≤ P.squares.card}
+
+/-- Standard integer-grid deficiency `c*(k) = max {c ≤ k² : s(k² - c) = k}`. -/
+noncomputable def standardDeficiency (k : ℕ) : ℕ :=
+  sSup {c : ℕ | c ≤ k ^ 2 ∧ minBoxSide (k ^ 2 - c) = (k : ℝ)}
 
 /-- The three-phase scaling envelope `max(k^{3/8}, k^{6/11} δ^{3/11}, k^{3/5} δ^{2/5})`. -/
 noncomputable def threePhaseEnvelope (k : ℕ) (δ : ℝ) : ℝ :=
@@ -294,6 +304,147 @@ theorem wastedArea_axisAlignedGridPacking (n : ℕ) {L : ℝ} (hL : (n : ℝ) �
   rw [axisAlignedGridPacking_card n hL]
   push_cast
   rfl
+
+/-- Lift a packing inside `[0, L₁]²` to `[0, L₂]²` whenever `L₁ ≤ L₂`. -/
+def Packing.mono {L₁ L₂ : ℝ} (hL : L₁ ≤ L₂) (P : Packing L₁) : Packing L₂ where
+  squares := P.squares
+  inBox q hq x hx :=
+    let h := P.inBox q hq x hx
+    ⟨h.1, h.2.1.trans hL, h.2.2.1, h.2.2.2.trans hL⟩
+  pairwiseDisjoint := P.pairwiseDisjoint
+
+@[simp]
+theorem Packing.mono_card {L₁ L₂ : ℝ} (hL : L₁ ≤ L₂) (P : Packing L₁) :
+    (P.mono hL).squares.card = P.squares.card := rfl
+
+/-- Every point of an open unit square inside a packing of `[0, L]²` lies strictly inside
+`(0, L)²`. -/
+theorem Packing.inBox_lt {L : ℝ} (P : Packing L) {q : UnitSquare} (hq : q ∈ P.squares)
+    {x : Fin 2 → ℝ} (hx : x ∈ q.openRegion) :
+    0 < x 0 ∧ x 0 < L ∧ 0 < x 1 ∧ x 1 < L := by
+  rcases Metric.isOpen_iff.mp q.isOpen_openRegion x hx with ⟨r, hr0, hball⟩
+  have hmem : ∀ a b : ℝ, |a| < r → |b| < r → ![x 0 + a, x 1 + b] ∈ q.openRegion := by
+    intro a b ha hb
+    apply hball
+    rw [Metric.mem_ball, dist_pi_lt_iff hr0]
+    intro i; fin_cases i
+    · change |x 0 + a - x 0| < r; simpa using ha
+    · change |x 1 + b - x 1| < r; simpa using hb
+  have hr2 : |r / 2| < r := by rw [abs_of_pos (by linarith)]; linarith
+  have hnr2 : |-(r / 2)| < r := by rw [abs_neg, abs_of_pos (by linarith)]; linarith
+  have h0_lo := (P.inBox q hq _ (hmem (-(r / 2)) 0 hnr2 (by simpa using hr0))).1
+  have h0_hi := (P.inBox q hq _ (hmem (r / 2) 0 hr2 (by simpa using hr0))).2.1
+  have h1_lo := (P.inBox q hq _ (hmem 0 (-(r / 2)) (by simpa using hr0) hnr2)).2.2.1
+  have h1_hi := (P.inBox q hq _ (hmem 0 (r / 2) (by simpa using hr0) hr2)).2.2.2
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at h0_lo h0_hi h1_lo h1_hi
+  exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+/-! ## Minimum Box Side `s(n)` and Standard Deficiency `c*(k)` -/
+
+private theorem minBoxSide_set_nonempty (n : ℕ) :
+    {L : ℝ | 0 ≤ L ∧ ∃ P : Packing L, n ≤ P.squares.card}.Nonempty := by
+  refine ⟨(n : ℝ), Nat.cast_nonneg n, axisAlignedGridPacking n le_rfl, ?_⟩
+  rw [axisAlignedGridPacking_card, sq]
+  exact Nat.le_mul_self n
+
+private theorem minBoxSide_set_bddBelow (n : ℕ) :
+    BddBelow {L : ℝ | 0 ≤ L ∧ ∃ P : Packing L, n ≤ P.squares.card} :=
+  ⟨0, fun _ h => h.1⟩
+
+theorem minBoxSide_nonneg (n : ℕ) : 0 ≤ minBoxSide n :=
+  le_csInf (minBoxSide_set_nonempty n) (fun _ h => h.1)
+
+theorem minBoxSide_le_of_packing {L : ℝ} (hL : 0 ≤ L) (P : Packing L) {n : ℕ}
+    (hn : n ≤ P.squares.card) : minBoxSide n ≤ L :=
+  csInf_le (minBoxSide_set_bddBelow n) ⟨hL, P, hn⟩
+
+theorem sqrt_le_minBoxSide (n : ℕ) : Real.sqrt (n : ℝ) ≤ minBoxSide n := by
+  refine le_csInf (minBoxSide_set_nonempty n) ?_
+  rintro L ⟨hL, P, hn⟩
+  have hw := wastedArea_nonneg P
+  unfold wastedArea at hw
+  have hnR : (n : ℝ) ≤ (P.squares.card : ℝ) := by exact_mod_cast hn
+  have hsq : (n : ℝ) ≤ L ^ 2 := by linarith
+  calc Real.sqrt (n : ℝ) ≤ Real.sqrt (L ^ 2) := Real.sqrt_le_sqrt hsq
+    _ = L := Real.sqrt_sq hL
+
+theorem minBoxSide_mono {m n : ℕ} (hmn : m ≤ n) : minBoxSide m ≤ minBoxSide n :=
+  csInf_le_csInf (minBoxSide_set_bddBelow m) (minBoxSide_set_nonempty n)
+    fun _ ⟨hL, P, hn⟩ => ⟨hL, P, hmn.trans hn⟩
+
+theorem minBoxSide_zero : minBoxSide 0 = 0 :=
+  le_antisymm (minBoxSide_le_of_packing le_rfl (Packing.empty 0) (Nat.zero_le _))
+    (minBoxSide_nonneg 0)
+
+theorem minBoxSide_sq (k : ℕ) : minBoxSide (k ^ 2) = (k : ℝ) := by
+  apply le_antisymm
+  · exact minBoxSide_le_of_packing (Nat.cast_nonneg k) (axisAlignedGridPacking k le_rfl)
+      (by rw [axisAlignedGridPacking_card])
+  · have h := sqrt_le_minBoxSide (k ^ 2)
+    rw [Nat.cast_pow, Real.sqrt_sq (Nat.cast_nonneg k)] at h
+    exact h
+
+theorem minBoxSide_lt_iff {n : ℕ} {B : ℝ} :
+    minBoxSide n < B ↔ ∃ L : ℝ, 0 ≤ L ∧ L < B ∧ ∃ P : Packing L, n ≤ P.squares.card := by
+  constructor
+  · intro h
+    rcases (csInf_lt_iff (minBoxSide_set_bddBelow n) (minBoxSide_set_nonempty n)).mp h with
+      ⟨L, ⟨hL, P, hn⟩, hLB⟩
+    exact ⟨L, hL, hLB, P, hn⟩
+  · rintro ⟨L, hL, hLB, P, hn⟩
+    exact lt_of_le_of_lt (minBoxSide_le_of_packing hL P hn) hLB
+
+private theorem standardDeficiency_set_nonempty (k : ℕ) :
+    {c : ℕ | c ≤ k ^ 2 ∧ minBoxSide (k ^ 2 - c) = (k : ℝ)}.Nonempty :=
+  ⟨0, Nat.zero_le _, by simp [minBoxSide_sq]⟩
+
+private theorem standardDeficiency_set_bddAbove (k : ℕ) :
+    BddAbove {c : ℕ | c ≤ k ^ 2 ∧ minBoxSide (k ^ 2 - c) = (k : ℝ)} :=
+  ⟨k ^ 2, fun _ h => h.1⟩
+
+theorem standardDeficiency_mem (k : ℕ) :
+    standardDeficiency k ≤ k ^ 2 ∧ minBoxSide (k ^ 2 - standardDeficiency k) = (k : ℝ) :=
+  Nat.sSup_mem (standardDeficiency_set_nonempty k) (standardDeficiency_set_bddAbove k)
+
+theorem standardDeficiency_le_sq (k : ℕ) : standardDeficiency k ≤ k ^ 2 :=
+  (standardDeficiency_mem k).1
+
+theorem minBoxSide_sub_standardDeficiency (k : ℕ) :
+    minBoxSide (k ^ 2 - standardDeficiency k) = (k : ℝ) :=
+  (standardDeficiency_mem k).2
+
+theorem le_standardDeficiency {k c : ℕ} (hc : c ≤ k ^ 2)
+    (h : minBoxSide (k ^ 2 - c) = (k : ℝ)) : c ≤ standardDeficiency k :=
+  le_csSup (standardDeficiency_set_bddAbove k) ⟨hc, h⟩
+
+theorem standardDeficiency_lt_sq {k : ℕ} (hk : 1 ≤ k) : standardDeficiency k < k ^ 2 := by
+  refine lt_of_le_of_ne (standardDeficiency_le_sq k) fun heq => ?_
+  have h := minBoxSide_sub_standardDeficiency k
+  rw [heq, Nat.sub_self, minBoxSide_zero] at h
+  have hk0 : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
+  linarith
+
+theorem minBoxSide_sub_standardDeficiency_succ_lt {k : ℕ} (hk : 1 ≤ k) :
+    minBoxSide (k ^ 2 - (standardDeficiency k + 1)) < (k : ℝ) := by
+  have hle : minBoxSide (k ^ 2 - (standardDeficiency k + 1)) ≤ (k : ℝ) :=
+    (minBoxSide_mono (Nat.sub_le _ _)).trans (minBoxSide_sq k).le
+  refine lt_of_le_of_ne hle fun heq => ?_
+  have hge := le_standardDeficiency (Nat.succ_le_of_lt (standardDeficiency_lt_sq hk)) heq
+  omega
+
+theorem minBoxSide_sub_eq_iff {k c : ℕ} (hc : c ≤ k ^ 2) :
+    minBoxSide (k ^ 2 - c) = (k : ℝ) ↔ c ≤ standardDeficiency k := by
+  constructor
+  · exact le_standardDeficiency hc
+  · intro hcle
+    apply le_antisymm
+    · exact (minBoxSide_mono (Nat.sub_le _ _)).trans (minBoxSide_sq k).le
+    · rw [← minBoxSide_sub_standardDeficiency k]
+      exact minBoxSide_mono (Nat.sub_le_sub_left hcle _)
+
+theorem one_le_standardDeficiency_iff {k : ℕ} (hk : 1 ≤ k) :
+    1 ≤ standardDeficiency k ↔ minBoxSide (k ^ 2 - 1) = (k : ℝ) :=
+  (minBoxSide_sub_eq_iff (one_le_pow₀ hk)).symm
 
 /-! ## Rotated Packing Example -/
 

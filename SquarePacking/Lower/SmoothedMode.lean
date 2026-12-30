@@ -331,14 +331,14 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
       (∀ a p, HasDerivAt (fun s : ℝ => psiMode P τ (p + s • stdBasis2 a)) (psiMode_d1 P τ a p) 0) ∧
       (∀ a b p, HasDerivAt (fun s : ℝ => psiMode_d1 P τ a (p + s • stdBasis2 b)) (psiMode_d2 P τ a b p) 0)) ∧
     (Integrable (fun p => ‖psiMode_d2 P τ 0 1 p‖) volume ∧
-      ∫ p : Fin 2 → ℝ, ‖psiMode_d2 P τ 0 1 p‖ ≤ C_mode * (τ * D + τ * D ^ 2)) ∧
+      ∫ p : Fin 2 → ℝ, ‖psiMode_d2 P τ 0 1 p‖ ≤ C_mode1 * τ * D + C_mode * τ * D ^ 2) ∧
     (∀ a : Fin 2, Integrable (fun p => rhoLambda P Λ p * ‖psiMode_d1 P τ a p‖) volume ∧
       ∫ p : Fin 2 → ℝ, rhoLambda P Λ p * ‖psiMode_d1 P τ a p‖ ≤ C_mode * τ * D ^ 2) ∧
     (Integrable (fun p => (rhoLambda P Λ p) ^ 2 * ‖psiMode P τ p - uPred P τ p‖) volume ∧
       ∫ p : Fin 2 → ℝ, (rhoLambda P Λ p) ^ 2 * ‖psiMode P τ p - uPred P τ p‖ ≤ C_mode * τ * D ^ 2) ∧
     (∀ x, Integrable (fun y => ‖psiMode_d1 P τ 1 (vec2 x y)‖) volume) ∧
     (∀ a : Fin 2, Integrable (fun p => ‖psiMode_d1 P τ a p‖) (volume.restrict (box0L L)) ∧
-      ∫ p in box0L L, ‖psiMode_d1 P τ a p‖ ≤ C_mode * (L * τ * D + D ^ 2)) := by
+      ∫ p in box0L L, ‖psiMode_d1 P τ a p‖ ≤ C_mode1 * L * τ * D + C_mode * D ^ 2) := by
   intro D
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hder := phiHoriz_phiVert_derivs hL hτ0 hτ1 P
@@ -451,12 +451,12 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
       (∀ p, ‖psiMode P τ p‖ ≤ 1) ∧ (∀ a p, ‖psiMode_d1 P τ a p‖ ≤ K1_mol2D * τ) ∧
       (∀ a p, HasDerivAt (fun s : ℝ => psiMode P τ (p + s • stdBasis2 a)) (psiMode_d1 P τ a p) 0) ∧
       (∀ a b p, HasDerivAt (fun s : ℝ => psiMode_d1 P τ a (p + s • stdBasis2 b)) (psiMode_d2 P τ a b p) 0) := by
-    have h0 := fun a => hconvC (mol2D ρ) (mol2D_d1 ρ a) (7 / (Real.pi * ρ ^ 2)) (K1_mol2D / (Real.pi * ρ ^ 3)) a
-      (by positivity) (by unfold K1_mol2D; positivity) (mol2D_continuous ρ) (mol2D_d1_props hρ_pos a).1
+    have h0 := fun a => hconvC (mol2D ρ) (mol2D_d1 ρ a) (7 / (Real.pi * ρ ^ 2)) (K1_mol2D_inf / (Real.pi * ρ ^ 3)) a
+      (by positivity) (by unfold K1_mol2D_inf; positivity) (mol2D_continuous ρ) (mol2D_d1_props hρ_pos a).1
       (fun z hz => mol2D_zero_of_normSq_ge hρ_pos hz) (mol2D_d1_props hρ_pos a).2.1 hmol_bd
       (mol2D_d1_props hρ_pos a).2.2.1 (mol2D_hasDerivAt_axis hρ_pos a)
-    have h1 := fun a b => hconvC (mol2D_d1 ρ a) (mol2D_d2 ρ a b) (K1_mol2D / (Real.pi * ρ ^ 3)) (K2_mol2D / (Real.pi * ρ ^ 4)) b
-      (by unfold K1_mol2D; positivity) (by unfold K2_mol2D; positivity) (mol2D_d1_props hρ_pos a).1 (mol2D_d2_props hρ_pos a b).1
+    have h1 := fun a b => hconvC (mol2D_d1 ρ a) (mol2D_d2 ρ a b) (K1_mol2D_inf / (Real.pi * ρ ^ 3)) (K2_mol2D_inf / (Real.pi * ρ ^ 4)) b
+      (by unfold K1_mol2D_inf; positivity) (by unfold K2_mol2D_inf; positivity) (mol2D_d1_props hρ_pos a).1 (mol2D_d2_props hρ_pos a b).1
       (mol2D_d1_props hρ_pos a).2.1 (mol2D_d2_props hρ_pos a b).2.1 (mol2D_d1_props hρ_pos a).2.2.1
       (mol2D_d2_props hρ_pos a b).2.2.1 (mol2D_d1_hasDerivAt_axis hρ_pos a b)
     refine ⟨(h0 0).1, fun a => (h1 a 0).1, ?_, fun p => ?_, fun a p => ?_, fun a => (h0 a).2, fun a b => (h1 a b).2⟩
@@ -467,10 +467,10 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         simp only [sub_sub_cancel] at h; exact h
       rw [show psiMode_d2 P τ a b = _ from funext hsub]
       let boxρ : Set (Fin 2 → ℝ) := Set.pi Set.univ fun _ : Fin 2 => Set.Icc (-ρ) ρ
-      refine continuous_of_dominated (bound := boxρ.indicator fun _ => K2_mol2D / (Real.pi * ρ ^ 4))
+      refine continuous_of_dominated (bound := boxρ.indicator fun _ => K2_mol2D_inf / (Real.pi * ρ ^ 4))
         (fun p => ((Complex.continuous_ofReal.comp (mol2D_d2_props hρ_pos a b).1).mul (hu_c.comp (continuous_const.sub continuous_id))).aestronglyMeasurable)
         (fun p => Eventually.of_forall fun z => ?_)
-        ((integrableOn_const (C := K2_mol2D / (Real.pi * ρ ^ 4)) (isCompact_univ_pi fun _ => isCompact_Icc).measure_lt_top.ne).integrable_indicator (MeasurableSet.univ_pi fun _ => measurableSet_Icc))
+        ((integrableOn_const (C := K2_mol2D_inf / (Real.pi * ρ ^ 4)) (isCompact_univ_pi fun _ => isCompact_Icc).measure_lt_top.ne).integrable_indicator (MeasurableSet.univ_pi fun _ => measurableSet_Icc))
         (Eventually.of_forall fun z => continuous_const.mul (hu_c.comp (continuous_id.sub continuous_const)))
       by_cases hz : z ∈ boxρ
       · rw [Set.indicator_of_mem hz, norm_mul, Complex.norm_real, Real.norm_eq_abs, hu_norm, mul_one]; exact (mol2D_d2_props hρ_pos a b).2.2.1 z
@@ -501,7 +501,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
       have hboxP_m : MeasurableSet boxP := MeasurableSet.univ_pi fun _ => measurableSet_Icc
       have hboxP_c : IsCompact boxP := isCompact_univ_pi fun _ => isCompact_Icc
       rcases hboxP_c.exists_bound_of_continuousOn hu_d0_c.continuousOn with ⟨Mu, hMu⟩
-      let M : ℝ := (K1_mol2D / (Real.pi * ρ ^ 3)) * max Mu 0
+      let M : ℝ := (K1_mol2D_inf / (Real.pi * ρ ^ 3)) * max Mu 0
       have hc0 : Continuous (fun y => (mol2D ρ ((p + (0 : ℝ) • stdBasis2 1) - y) : ℂ) * uPred_d0 P τ y) :=
         (Complex.continuous_ofReal.comp ((mol2D_continuous ρ).comp (continuous_const.sub continuous_id))).mul hu_d0_c
       have hres := hasDerivAt_integral_of_dominated_loc_of_deriv_le
@@ -520,7 +520,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           have hs1 : |s| < 1 := by simpa [Metric.mem_ball, Real.dist_eq] using hs
           by_cases hy : y ∈ boxP
           · rw [Set.indicator_of_mem hy, norm_mul, Complex.norm_real, Real.norm_eq_abs]
-            exact mul_le_mul ((mol2D_d1_props hρ_pos 1).2.2.1 _) ((hMu y hy).trans (le_max_left _ _)) (norm_nonneg _) (by unfold K1_mol2D; positivity)
+            exact mul_le_mul ((mol2D_d1_props hρ_pos 1).2.2.1 _) ((hMu y hy).trans (le_max_left _ _)) (norm_nonneg _) (by unfold K1_mol2D_inf; positivity)
           · rw [Set.indicator_of_notMem hy]
             have hfar : ρ ^ 2 ≤ ((p + s • stdBasis2 1) - y) 0 ^ 2 + ((p + s • stdBasis2 1) - y) 1 ^ 2 := by
               simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, stdBasis2]
@@ -545,8 +545,8 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
     exact hd1.unique hd2
   -- Core Bound 1: `‖∂₀ ∂₁ ψ‖_{L¹} ≤ C_mode * (τ D + τ D²)` via 1D Lagrangian IBP
   have hmixed_L1 : Integrable (fun p => ‖psiMode_d2 P τ 0 1 p‖) volume ∧
-      ∫ p : Fin 2 → ℝ, ‖psiMode_d2 P τ 0 1 p‖ ≤ C_mode * (τ * D + τ * D ^ 2) := by
-    have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (60 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
+      ∫ p : Fin 2 → ℝ, ‖psiMode_d2 P τ 0 1 p‖ ≤ C_mode1 * τ * D + C_mode * τ * D ^ 2 := by
+    have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (265 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
       have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun x _ => (hV.2.2.2.1 t x).differentiableAt)
         (fun x _ => by rw [(hV.2.2.2.1 t x).deriv, Real.norm_eq_abs]; exact hV.2.2.2.2.1 t x)
         convex_univ (Set.mem_univ x₂) (Set.mem_univ x₁)
@@ -732,8 +732,8 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           rcases hs with ⟨h1, h2⟩; rw [abs_le]
           exact ⟨by linarith [neg_le_abs (p 1)], by linarith [le_abs_self (p 1)]⟩
         have hmv : |flowV P τ s x₀ - x₀| ≤ |p 1| + R0 + 2 := by
-          have h01 : 3 * τ ≤ 1 := by linarith
-          calc |flowV P τ s x₀ - x₀| ≤ (3 * τ) * |s - (-2)| := hlip
+          have h01 : (21 / 10 : ℝ) * τ ≤ 1 := by linarith
+          calc |flowV P τ s x₀ - x₀| ≤ ((21 / 10 : ℝ) * τ) * |s - (-2)| := hlip
             _ ≤ 1 * (|p 1| + R0 + 2) := mul_le_mul h01 hs_b (abs_nonneg _) zero_le_one
             _ = |p 1| + R0 + 2 := one_mul _
         rw [Pi.sub_apply, vec2_zero]
@@ -912,7 +912,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           ((Complex.continuous_ofReal.comp ((continuous_const.mul hvh.2.1.1).sub (hvh.1.1.1.mul hder.1.2.2.2.1))).mul hu_c)).const_mul _
       rw [integral_add hia hib, integral_const_mul, integral_const_mul, hlag_ibp p]
       have hg2_m : Integrable (fun y => |mol2D_d1 ρ 0 (p - y)| * g2 y) volume :=
-        (hg2_i.const_mul (K1_mol2D / (Real.pi * ρ ^ 3))).mono'
+        (hg2_i.const_mul (K1_mol2D_inf / (Real.pi * ρ ^ 3))).mono'
           (((mol2D_d1_props hρ_pos 0).1.comp (continuous_const.sub continuous_id)).abs.aestronglyMeasurable.mul hg2_i.aestronglyMeasurable)
           (Eventually.of_forall fun y => by
             have hg2nn : 0 ≤ g2 y := mul_nonneg (by positivity) (abs_nonneg _)
@@ -1008,7 +1008,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           _ = conv2D (fun z => |mol2D_d1 ρ 0 z|) g2 p + conv2D (mol2D ρ) g3 p := by
               unfold conv2D; exact integral_add hg2_m hg3_m
       have hg1_m : Integrable (fun y => |mol2D_d1 ρ 1 (p - y)| * g1 y) volume :=
-        (hg1_i.const_mul (K1_mol2D / (Real.pi * ρ ^ 3))).mono'
+        (hg1_i.const_mul (K1_mol2D_inf / (Real.pi * ρ ^ 3))).mono'
           (((mol2D_d1_props hρ_pos 1).1.comp (continuous_const.sub continuous_id)).abs.aestronglyMeasurable.mul hg1_i.aestronglyMeasurable)
           (Eventually.of_forall fun y => by
             have hg1nn : 0 ≤ g1 y := mul_nonneg (by positivity) (add_nonneg (mul_nonneg (by norm_num) (hvh.2.2.2.2.1 y).1) (abs_nonneg _))
@@ -1043,19 +1043,19 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
     rw [integral_add hy12 hy3.1, integral_add hy1.1 hy2.1, hy1.2, hy2.2, hy3.2, integral_mol2D hρ_pos, one_mul] at hle
     have hK1_le : ∀ a, ∫ z, |mol2D_d1 ρ a z| ≤ K1_mol2D * τ := fun a =>
       (mol2D_d1_props hρ_pos a).2.2.2.2.trans_eq (by dsimp only [ρ]; field_simp [hτ0.ne'])
-    have hg1_L1 : ∫ y, g1 y ≤ 7 * ((3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2) := by
+    have hg1_L1 : ∫ y, g1 y ≤ (63 / 10 : ℝ) * ((101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2) := by
       dsimp only [g1]; rw [integral_const_mul, integral_add (hvh.2.2.2.2.2.2.2.1.1.const_mul _) htr.2.2.2.1.1, integral_const_mul]
-      have hpi7 : 2 * Real.pi ≤ 7 := by linarith [Real.pi_lt_d2]
+      have hpi63 : 2 * Real.pi ≤ 63 / 10 := by linarith [Real.pi_lt_d2]
       have hnn : 0 ≤ (1 / 2 : ℝ) * (∫ y, hTauField P τ y) + (∫ y, |vTauField P τ y * phiHoriz_d1 P τ y|) :=
         add_nonneg (mul_nonneg (by norm_num) (integral_nonneg fun y => (hvh.2.2.2.2.1 y).1)) (integral_nonneg fun _ => abs_nonneg _)
       have hin : (1 / 2 : ℝ) * (∫ y, hTauField P τ y) + (∫ y, |vTauField P τ y * phiHoriz_d1 P τ y|) ≤
-          (3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2 := by linarith [hvh.2.2.2.2.2.2.2.1.2.2, htr.2.2.2.1.2]
-      exact mul_le_mul hpi7 hin hnn (by norm_num)
-    have hg2_L1 : ∫ y, g2 y ≤ 7 * (120 * C_con ^ 2 * τ * D ^ 2) := by
+          (101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2 := by linarith [hvh.2.2.2.2.2.2.2.1.2.2, htr.2.2.2.1.2]
+      exact mul_le_mul hpi63 hin hnn (by norm_num)
+    have hg2_L1 : ∫ y, g2 y ≤ (63 / 10 : ℝ) * (3 * C_con ^ 2 * τ * D ^ 2) := by
       dsimp only [g2]; rw [integral_const_mul]
-      have hpi7 : 2 * Real.pi ≤ 7 := by linarith [Real.pi_lt_d2]
-      exact mul_le_mul hpi7 htr.2.2.2.2.1.2 (integral_nonneg fun _ => abs_nonneg _) (by norm_num)
-    have hg3_L1 : ∫ y, g3 y ≤ 7 * (20 * C_con * τ * D + 7 * (2 * (20 * C_con * τ * D) ^ 2 + 400 * C_con ^ 2 * τ ^ 2 * D ^ 2)) := by
+      have hpi63 : 2 * Real.pi ≤ 63 / 10 := by linarith [Real.pi_lt_d2]
+      exact mul_le_mul hpi63 htr.2.2.2.2.1.2 (integral_nonneg fun _ => abs_nonneg _) (by norm_num)
+    have hg3_L1 : ∫ y, g3 y ≤ (63 / 10 : ℝ) * (2 * C_con * τ * D + (63 / 10 : ℝ) * (2 * (2 * C_con * τ * D) ^ 2 + 4 * C_con ^ 2 * τ ^ 2 * D ^ 2)) := by
       dsimp only [g3]
       have hi_a : Integrable (fun y => (1 / 2 : ℝ) * |hTauField_d1 P τ 0 y|) volume := (hvh.2.2.2.2.2.2.1 0).1.abs.const_mul _
       have hi_b1 : Integrable (fun y => 2 * (|phiVert_d0 P τ y| * |phiHoriz_d1 P τ y|)) volume := htr.2.2.1.1.const_mul 2
@@ -1064,7 +1064,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         (hi_b1.add hi_b2).const_mul (2 * Real.pi)
       rw [integral_const_mul, integral_add hi_a hi_b, integral_const_mul, integral_const_mul,
         integral_add hi_b1 hi_b2, integral_const_mul]
-      have hpi7 : 2 * Real.pi ≤ 7 := by linarith [Real.pi_lt_d2]
+      have hpi63 : 2 * Real.pi ≤ 63 / 10 := by linarith [Real.pi_lt_d2]
       have hnn1 : 0 ≤ 2 * (∫ y, |phiVert_d0 P τ y| * |phiHoriz_d1 P τ y|) + (∫ y, |phiVert_d0 P τ y| * hTauField P τ y) :=
         add_nonneg (mul_nonneg (by norm_num) (integral_nonneg fun _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)))
           (integral_nonneg fun y => mul_nonneg (abs_nonneg _) (hvh.2.2.2.2.1 y).1)
@@ -1072,30 +1072,38 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           (2 * Real.pi) * (2 * (∫ y, |phiVert_d0 P τ y| * |phiHoriz_d1 P τ y|) + (∫ y, |phiVert_d0 P τ y| * hTauField P τ y)) :=
         add_nonneg (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _)) (mul_nonneg (by positivity) hnn1)
       have hin1 : (2 * Real.pi) * (2 * (∫ y, |phiVert_d0 P τ y| * |phiHoriz_d1 P τ y|) + (∫ y, |phiVert_d0 P τ y| * hTauField P τ y)) ≤
-          7 * (2 * (20 * C_con * τ * D) ^ 2 + 400 * C_con ^ 2 * τ ^ 2 * D ^ 2) :=
-        mul_le_mul hpi7 (by linarith [htr.2.2.1.2, htr.2.2.2.2.2.2]) hnn1 (by norm_num)
-      exact mul_le_mul hpi7 (by linarith [(hvh.2.2.2.2.2.2.1 0).2, hin1]) hnn2 (by norm_num)
+          (63 / 10 : ℝ) * (2 * (2 * C_con * τ * D) ^ 2 + 4 * C_con ^ 2 * τ ^ 2 * D ^ 2) :=
+        mul_le_mul hpi63 (by linarith [htr.2.2.1.2, htr.2.2.2.2.2.2]) hnn1 (by norm_num)
+      exact mul_le_mul hpi63 (by linarith [(hvh.2.2.2.2.2.2.1 0).2, hin1]) hnn2 (by norm_num)
     have hK1_pos : (0 : ℝ) < K1_mol2D := by unfold K1_mol2D; norm_num
     have hCcon := C_con_pos; have hCsob := C_sob_pos
     have h1 := mul_le_mul (hK1_le 1) hg1_L1 (integral_nonneg fun y => mul_nonneg (by positivity) (add_nonneg (mul_nonneg (by norm_num) (hvh.2.2.2.2.1 y).1) (abs_nonneg _))) (by positivity)
     have h2 := mul_le_mul (hK1_le 0) hg2_L1 (integral_nonneg fun y => mul_nonneg (by positivity) (abs_nonneg _)) (by positivity)
-    have hC_step : (K1_mol2D * τ) * (7 * ((3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2)) +
-        (K1_mol2D * τ) * (7 * (120 * C_con ^ 2 * τ * D ^ 2)) +
-        7 * (20 * C_con * τ * D + 7 * (2 * (20 * C_con * τ * D) ^ 2 + 400 * C_con ^ 2 * τ ^ 2 * D ^ 2)) ≤
-        C_mode * (τ * D + τ * D ^ 2) := by
-      have hsq1 : (20 * C_con * τ * D) ^ 2 = 400 * C_con ^ 2 * τ ^ 2 * D ^ 2 := by ring
+    have hC_step : (K1_mol2D * τ) * ((63 / 10 : ℝ) * ((101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2)) +
+        (K1_mol2D * τ) * ((63 / 10 : ℝ) * (3 * C_con ^ 2 * τ * D ^ 2)) +
+        (63 / 10 : ℝ) * (2 * C_con * τ * D + (63 / 10 : ℝ) * (2 * (2 * C_con * τ * D) ^ 2 + 4 * C_con ^ 2 * τ ^ 2 * D ^ 2)) ≤
+        C_mode1 * τ * D + C_mode * τ * D ^ 2 := by
+      have hsq1 : (2 * C_con * τ * D) ^ 2 = 4 * C_con ^ 2 * τ ^ 2 * D ^ 2 := by ring
       rw [hsq1]
       have hτD2_nn : 0 ≤ C_con ^ 2 * τ * D ^ 2 := by positivity
       have hτ2_le : τ ^ 2 ≤ (1 / 32 : ℝ) * τ := by nlinarith [hτ0, hτ1]
       have hτ2D2_le : C_con ^ 2 * τ ^ 2 * D ^ 2 ≤ (1 / 32 : ℝ) * (C_con ^ 2 * τ * D ^ 2) := by
         have hnn : 0 ≤ C_con ^ 2 * D ^ 2 := by positivity
         nlinarith
-      have hc_D : 140 * C_con ≤ C_mode := by unfold C_mode K1_mol2D; nlinarith [sq_nonneg C_con]
-      have hc_D2 : (21 / 2 : ℝ) * K1_mol2D * C_sob + (1680 / 32 : ℝ) * K1_mol2D * C_con ^ 2 + (58800 / 32 : ℝ) * C_con ^ 2 ≤ C_mode := by
+      have hc_D : (63 / 5 : ℝ) * C_con ≤ C_mode1 := by unfold C_mode1; linarith
+      have hc_D2 : (63 / 10 : ℝ) * (101 / 200 : ℝ) * K1_mol2D * C_sob +
+          (63 / 10 : ℝ) * (6 / 32 : ℝ) * K1_mol2D * C_con ^ 2 +
+          (63 / 10 : ℝ) * (63 / 10 : ℝ) * (12 / 32 : ℝ) * C_con ^ 2 ≤ C_mode := by
         unfold C_mode K1_mol2D; nlinarith [sq_nonneg C_con]
-      have h1' : 140 * C_con * (τ * D) ≤ C_mode * (τ * D) := mul_le_mul_of_nonneg_right hc_D (by positivity)
-      have h2' : ((21 / 2 : ℝ) * K1_mol2D * C_sob + (1680 / 32 : ℝ) * K1_mol2D * C_con ^ 2 + (58800 / 32 : ℝ) * C_con ^ 2) * (τ * D ^ 2) ≤
-          C_mode * (τ * D ^ 2) := mul_le_mul_of_nonneg_right hc_D2 (by positivity)
+      have h1' : (63 / 5 : ℝ) * C_con * (τ * D) ≤ C_mode1 * τ * D := by
+        have hm := mul_le_mul_of_nonneg_right hc_D (by positivity : 0 ≤ τ * D)
+        linarith [show C_mode1 * (τ * D) = C_mode1 * τ * D by ring]
+      have h2' : ((63 / 10 : ℝ) * (101 / 200 : ℝ) * K1_mol2D * C_sob +
+          (63 / 10 : ℝ) * (6 / 32 : ℝ) * K1_mol2D * C_con ^ 2 +
+          (63 / 10 : ℝ) * (63 / 10 : ℝ) * (12 / 32 : ℝ) * C_con ^ 2) * (τ * D ^ 2) ≤
+          C_mode * τ * D ^ 2 := by
+        have hm := mul_le_mul_of_nonneg_right hc_D2 (by positivity : 0 ≤ τ * D ^ 2)
+        linarith [show C_mode * (τ * D ^ 2) = C_mode * τ * D ^ 2 by ring]
       have hK1_le_t : K1_mol2D * (C_con ^ 2 * τ ^ 2 * D ^ 2) ≤ K1_mol2D * ((1 / 32 : ℝ) * (C_con ^ 2 * τ * D ^ 2)) :=
         mul_le_mul_of_nonneg_left hτ2D2_le hK1_pos.le
       linarith
@@ -1112,16 +1120,16 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
   have hshift_grad : ∀ (a : Fin 2) (z : Fin 2 → ℝ),
       Integrable (fun p => rhoLambda P Λ p * ‖if a = 0 then uPred_d0 P τ (p - z) else uPred_d1 P τ (p - z)‖) volume ∧
       ∫ p : Fin 2 → ℝ, rhoLambda P Λ p * ‖if a = 0 then uPred_d0 P τ (p - z) else uPred_d1 P τ (p - z)‖ ≤
-        1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2 := by
+        (27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2 := by
     intro a z
-    have hpi7 : 2 * Real.pi ≤ 7 := by linarith [Real.pi_lt_d2]
+    have hpi63 : 2 * Real.pi ≤ 63 / 10 := by linarith [Real.pi_lt_d2]
     have hCcon := C_con_pos; have hCsob := C_sob_pos
     fin_cases a
     · simp only [Fin.zero_eta, Fin.isValue, ↓reduceIte]
       have hdom : ∀ p, rhoLambda P Λ p * ‖uPred_d0 P τ (p - z)‖ ≤
-          28 * (supY (p 1) * |phiVert_d0 P τ (p - z)|) +
-          14 * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|) := fun p => by
-        have h1 : ‖uPred_d0 P τ (p - z)‖ ≤ 7 * (|phiVert_d0 P τ (p - z)| +
+          (126 / 5 : ℝ) * (supY (p 1) * |phiVert_d0 P τ (p - z)|) +
+          (63 / 5 : ℝ) * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|) := fun p => by
+        have h1 : ‖uPred_d0 P τ (p - z)‖ ≤ (63 / 10 : ℝ) * (|phiVert_d0 P τ (p - z)| +
             ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|)) := by
           unfold uPred_d0 phiHoriz_d0
           simp only [norm_mul, hu_norm, mul_one, Complex.norm_I, Complex.norm_ofNat,
@@ -1141,7 +1149,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         have hb := mul_le_mul_of_nonneg_right hρ_le_τ (add_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) (hvh.2.2.2.2.1 (p - z)).1) (abs_nonneg (vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z))))
         linarith
       have hterm1 : Integrable (fun p : Fin 2 → ℝ => supY (p 1) * |phiVert_d0 P τ (p - z)|) volume ∧
-          ∫ p : Fin 2 → ℝ, supY (p 1) * |phiVert_d0 P τ (p - z)| ≤ ((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D) := by
+          ∫ p : Fin 2 → ℝ, supY (p 1) * |phiVert_d0 P τ (p - z)| ≤ ((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D) := by
         have hprod_i : Integrable (fun q : ℝ × ℝ => supY q.2 * |phiVert_d0 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|) volume := by
           rw [Measure.volume_eq_prod]
           have hm : AEStronglyMeasurable (fun q : ℝ × ℝ => supY q.2 * |phiVert_d0 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|) (volume.prod volume) :=
@@ -1150,9 +1158,9 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           refine ⟨hm, ?_⟩
           have hlin : ∫⁻ q : ℝ × ℝ, ENNReal.ofReal (supY q.2 * |phiVert_d0 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|) ∂(volume.prod volume) < ⊤ := by
             rw [lintegral_prod_symm (f := fun q : ℝ × ℝ => ENNReal.ofReal (supY q.2 * |phiVert_d0 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|)) (ENNReal.measurable_ofReal.comp_aemeasurable hm.aemeasurable)]
-            have h20 : 0 ≤ 20 * C_con * τ * D := by positivity
+            have h20 : 0 ≤ 2 * C_con * τ * D := by positivity
             have hslice : ∀ y : ℝ, ∫⁻ x : ℝ, ENNReal.ofReal (supY y * |phiVert_d0 P τ (vec2 (x - z 0) (y - z 1))|) ≤
-                ENNReal.ofReal (supY y * (20 * C_con * τ * D)) := fun y => by
+                ENNReal.ofReal (supY y * (2 * C_con * τ * D)) := fun y => by
               simp_rw [ENNReal.ofReal_mul (hsupY_nn y)]
               rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
               gcongr
@@ -1162,11 +1170,11 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
                 integral_sub_right_eq_self (fun x => |phiVert_d0 P τ (vec2 x (y - z 1))|) (z 0)]
               exact ENNReal.ofReal_le_ofReal (htr.2.1 (y - z 1)).2
             have htot : (∫⁻ y : ℝ, ∫⁻ x : ℝ, ENNReal.ofReal (supY y * |phiVert_d0 P τ (vec2 (x - z 0) (y - z 1))|)) ≤
-                ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D)) := by
-              calc _ ≤ ∫⁻ y : ℝ, ENNReal.ofReal (supY y * (20 * C_con * τ * D)) := lintegral_mono hslice
-                _ = ENNReal.ofReal (∫ y : ℝ, supY y * (20 * C_con * τ * D)) :=
+                ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D)) := by
+              calc _ ≤ ∫⁻ y : ℝ, ENNReal.ofReal (supY y * (2 * C_con * τ * D)) := lintegral_mono hslice
+                _ = ENNReal.ofReal (∫ y : ℝ, supY y * (2 * C_con * τ * D)) :=
                     (ofReal_integral_eq_lintegral_ofReal (hsupY_i.mul_const _) (Eventually.of_forall fun y => mul_nonneg (hsupY_nn y) h20)).symm
-                _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D)) := by
+                _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D)) := by
                     rw [integral_mul_const]; exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hsupY_L1 h20)
             exact lt_of_le_of_lt htot ENNReal.ofReal_lt_top
           refine lt_of_eq_of_lt ?_ hlin
@@ -1184,31 +1192,31 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           change supY (p 1) * |phiVert_d0 P τ (p - z)| = supY (p 1) * |phiVert_d0 P τ (vec2 (p 0 - z 0) (p 1 - z 1))|
           rw [show vec2 (p 0 - z 0) (p 1 - z 1) = p - z by ext i; fin_cases i <;> rfl]
         rw [hcomp, Measure.volume_eq_prod, integral_prod_symm _ (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_i)]
-        have h20 : 0 ≤ 20 * C_con * τ * D := by positivity
+        have h20 : 0 ≤ 2 * C_con * τ * D := by positivity
         calc ∫ y : ℝ, ∫ x : ℝ, supY y * |phiVert_d0 P τ (vec2 (x - z 0) (y - z 1))|
-            ≤ ∫ y : ℝ, supY y * (20 * C_con * τ * D) := by
+            ≤ ∫ y : ℝ, supY y * (2 * C_con * τ * D) := by
               refine integral_mono (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_i).integral_prod_right (hsupY_i.mul_const _) fun y => ?_
               rw [integral_const_mul, integral_sub_right_eq_self (fun x => |phiVert_d0 P τ (vec2 x (y - z 1))|) (z 0)]
               exact mul_le_mul_of_nonneg_left (htr.2.1 (y - z 1)).2 (hsupY_nn y)
-          _ = (∫ y : ℝ, supY y) * (20 * C_con * τ * D) := integral_mul_const _ _
-          _ ≤ ((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D) := mul_le_mul_of_nonneg_right hsupY_L1 h20
+          _ = (∫ y : ℝ, supY y) * (2 * C_con * τ * D) := integral_mul_const _ _
+          _ ≤ ((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D) := mul_le_mul_of_nonneg_right hsupY_L1 h20
       have hterm2_i : Integrable (fun p => (1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|) volume :=
         ((hvh.2.2.2.2.2.2.2.1.1.comp_sub_right z).const_mul (1 / 2 : ℝ)).add (htr.2.2.2.1.1.comp_sub_right z)
-      have hdom_i : Integrable (fun p => 28 * (supY (p 1) * |phiVert_d0 P τ (p - z)|) +
-          14 * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|)) volume :=
-        (hterm1.1.const_mul 28).add (hterm2_i.const_mul (14 * τ))
+      have hdom_i : Integrable (fun p => (126 / 5 : ℝ) * (supY (p 1) * |phiVert_d0 P τ (p - z)|) +
+          (63 / 5 : ℝ) * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|)) volume :=
+        (hterm1.1.const_mul (126 / 5 : ℝ)).add (hterm2_i.const_mul ((63 / 5 : ℝ) * τ))
       have hint : Integrable (fun p => rhoLambda P Λ p * ‖uPred_d0 P τ (p - z)‖) volume :=
         hdom_i.mono' (hrho_m.aestronglyMeasurable.mul (hu_d0_c.comp (continuous_id.sub continuous_const)).norm.aestronglyMeasurable)
           (Eventually.of_forall fun p => by rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hρ.1 p).1 (norm_nonneg _))]; exact hdom p)
       refine ⟨hint, (integral_mono hint hdom_i hdom).trans ?_⟩
-      rw [integral_add (hterm1.1.const_mul 28) (hterm2_i.const_mul (14 * τ)), integral_const_mul, integral_const_mul,
+      rw [integral_add (hterm1.1.const_mul (126 / 5 : ℝ)) (hterm2_i.const_mul ((63 / 5 : ℝ) * τ)), integral_const_mul, integral_const_mul,
         integral_add ((hvh.2.2.2.2.2.2.2.1.1.comp_sub_right z).const_mul _) (htr.2.2.2.1.1.comp_sub_right z), integral_const_mul,
         integral_sub_right_eq_self (hTauField P τ) z, integral_sub_right_eq_self (fun p => |vTauField P τ p * phiHoriz_d1 P τ p|) z]
       have h1 := hterm1.2
-      have h2 : ∫ x : Fin 2 → ℝ, hTauField P τ x ≤ 3 * C_sob * D ^ 2 := hvh.2.2.2.2.2.2.2.1.2.2
-      have h3 : ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiHoriz_d1 P τ p| ≤ 120 * C_con ^ 2 * τ * D ^ 2 := htr.2.2.2.1.2
-      have h2' := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 7 * τ)
-      have h3' := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 14 * τ)
+      have h2 : ∫ x : Fin 2 → ℝ, hTauField P τ x ≤ (101 / 100 : ℝ) * C_sob * D ^ 2 := hvh.2.2.2.2.2.2.2.1.2.2
+      have h3 : ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiHoriz_d1 P τ p| ≤ 3 * C_con ^ 2 * τ * D ^ 2 := htr.2.2.2.1.2
+      have h2' := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ (63 / 10 : ℝ) * τ)
+      have h3' := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ (63 / 5 : ℝ) * τ)
       have hτ_le : τ ^ 2 ≤ (1 / 32 : ℝ) * τ := by nlinarith [hτ0, hτ1]
       have hCD_nn : 0 ≤ C_con ^ 2 * D ^ 2 := by positivity
       have hτ2 : C_con ^ 2 * τ ^ 2 * D ^ 2 ≤ (1 / 32 : ℝ) * (C_con ^ 2 * τ * D ^ 2) := by nlinarith
@@ -1217,9 +1225,9 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
       linarith
     · simp only [Fin.mk_one, Fin.isValue, Fin.reduceEq, ↓reduceIte]
       have hdom : ∀ p, rhoLambda P Λ p * ‖uPred_d1 P τ (p - z)‖ ≤
-          28 * (supX (p 0) * |phiHoriz_d1 P τ (p - z)|) +
-          14 * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) := fun p => by
-        have h1 : ‖uPred_d1 P τ (p - z)‖ ≤ 7 * (|phiHoriz_d1 P τ (p - z)| +
+          (126 / 5 : ℝ) * (supX (p 0) * |phiHoriz_d1 P τ (p - z)|) +
+          (63 / 5 : ℝ) * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) := fun p => by
+        have h1 : ‖uPred_d1 P τ (p - z)‖ ≤ (63 / 10 : ℝ) * (|phiHoriz_d1 P τ (p - z)| +
             ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) := by
           unfold uPred_d1 phiVert_d1
           simp only [norm_mul, hu_norm, mul_one, Complex.norm_I, Complex.norm_ofNat,
@@ -1239,7 +1247,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         have hb := mul_le_mul_of_nonneg_right hρ_le_τ (add_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) (hvh.2.2.2.2.1 (p - z)).1) (abs_nonneg (vTauField P τ (p - z) * phiVert_d0 P τ (p - z))))
         linarith
       have hterm1 : Integrable (fun p : Fin 2 → ℝ => supX (p 0) * |phiHoriz_d1 P τ (p - z)|) volume ∧
-          ∫ p : Fin 2 → ℝ, supX (p 0) * |phiHoriz_d1 P τ (p - z)| ≤ ((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D) := by
+          ∫ p : Fin 2 → ℝ, supX (p 0) * |phiHoriz_d1 P τ (p - z)| ≤ ((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D) := by
         have hprod_i : Integrable (fun q : ℝ × ℝ => supX q.1 * |phiHoriz_d1 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|) volume := by
           rw [Measure.volume_eq_prod]
           have hm : AEStronglyMeasurable (fun q : ℝ × ℝ => supX q.1 * |phiHoriz_d1 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|) (volume.prod volume) :=
@@ -1248,9 +1256,9 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           refine ⟨hm, ?_⟩
           have hlin : ∫⁻ q : ℝ × ℝ, ENNReal.ofReal (supX q.1 * |phiHoriz_d1 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|) ∂(volume.prod volume) < ⊤ := by
             rw [lintegral_prod (f := fun q : ℝ × ℝ => ENNReal.ofReal (supX q.1 * |phiHoriz_d1 P τ (vec2 (q.1 - z 0) (q.2 - z 1))|)) (ENNReal.measurable_ofReal.comp_aemeasurable hm.aemeasurable)]
-            have h20 : 0 ≤ 20 * C_con * τ * D := by positivity
+            have h20 : 0 ≤ 2 * C_con * τ * D := by positivity
             have hslice : ∀ x : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal (supX x * |phiHoriz_d1 P τ (vec2 (x - z 0) (y - z 1))|) ≤
-                ENNReal.ofReal (supX x * (20 * C_con * τ * D)) := fun x => by
+                ENNReal.ofReal (supX x * (2 * C_con * τ * D)) := fun x => by
               simp_rw [ENNReal.ofReal_mul (hsupX_nn x)]
               rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
               gcongr
@@ -1260,11 +1268,11 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
                 integral_sub_right_eq_self (fun y => |phiHoriz_d1 P τ (vec2 (x - z 0) y)|) (z 1)]
               exact ENNReal.ofReal_le_ofReal (htr.1 (x - z 0)).2
             have htot : (∫⁻ x : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal (supX x * |phiHoriz_d1 P τ (vec2 (x - z 0) (y - z 1))|)) ≤
-                ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D)) := by
-              calc _ ≤ ∫⁻ x : ℝ, ENNReal.ofReal (supX x * (20 * C_con * τ * D)) := lintegral_mono hslice
-                _ = ENNReal.ofReal (∫ x : ℝ, supX x * (20 * C_con * τ * D)) :=
+                ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D)) := by
+              calc _ ≤ ∫⁻ x : ℝ, ENNReal.ofReal (supX x * (2 * C_con * τ * D)) := lintegral_mono hslice
+                _ = ENNReal.ofReal (∫ x : ℝ, supX x * (2 * C_con * τ * D)) :=
                     (ofReal_integral_eq_lintegral_ofReal (hsupX_i.mul_const _) (Eventually.of_forall fun x => mul_nonneg (hsupX_nn x) h20)).symm
-                _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D)) := by
+                _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D)) := by
                     rw [integral_mul_const]; exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hsupX_L1 h20)
             exact lt_of_le_of_lt htot ENNReal.ofReal_lt_top
           refine lt_of_eq_of_lt ?_ hlin
@@ -1282,31 +1290,31 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           change supX (p 0) * |phiHoriz_d1 P τ (p - z)| = supX (p 0) * |phiHoriz_d1 P τ (vec2 (p 0 - z 0) (p 1 - z 1))|
           rw [show vec2 (p 0 - z 0) (p 1 - z 1) = p - z by ext i; fin_cases i <;> rfl]
         rw [hcomp, Measure.volume_eq_prod, integral_prod _ (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_i)]
-        have h20 : 0 ≤ 20 * C_con * τ * D := by positivity
+        have h20 : 0 ≤ 2 * C_con * τ * D := by positivity
         calc ∫ x : ℝ, ∫ y : ℝ, supX x * |phiHoriz_d1 P τ (vec2 (x - z 0) (y - z 1))|
-            ≤ ∫ x : ℝ, supX x * (20 * C_con * τ * D) := by
+            ≤ ∫ x : ℝ, supX x * (2 * C_con * τ * D) := by
               refine integral_mono (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_i).integral_prod_left (hsupX_i.mul_const _) fun x => ?_
               rw [integral_const_mul, integral_sub_right_eq_self (fun y => |phiHoriz_d1 P τ (vec2 (x - z 0) y)|) (z 1)]
               exact mul_le_mul_of_nonneg_left (htr.1 (x - z 0)).2 (hsupX_nn x)
-          _ = (∫ x : ℝ, supX x) * (20 * C_con * τ * D) := integral_mul_const _ _
-          _ ≤ ((1 / 2 : ℝ) * C_con * D) * (20 * C_con * τ * D) := mul_le_mul_of_nonneg_right hsupX_L1 h20
+          _ = (∫ x : ℝ, supX x) * (2 * C_con * τ * D) := integral_mul_const _ _
+          _ ≤ ((1 / 2 : ℝ) * C_con * D) * (2 * C_con * τ * D) := mul_le_mul_of_nonneg_right hsupX_L1 h20
       have hterm2_i : Integrable (fun p => (1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) volume :=
         ((hvh.2.2.2.2.2.2.2.1.1.comp_sub_right z).const_mul (1 / 2 : ℝ)).add (htr.2.2.2.2.1.1.comp_sub_right z)
-      have hdom_i : Integrable (fun p => 28 * (supX (p 0) * |phiHoriz_d1 P τ (p - z)|) +
-          14 * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) volume :=
-        (hterm1.1.const_mul 28).add (hterm2_i.const_mul (14 * τ))
+      have hdom_i : Integrable (fun p => (126 / 5 : ℝ) * (supX (p 0) * |phiHoriz_d1 P τ (p - z)|) +
+          (63 / 5 : ℝ) * τ * ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) volume :=
+        (hterm1.1.const_mul (126 / 5 : ℝ)).add (hterm2_i.const_mul ((63 / 5 : ℝ) * τ))
       have hint : Integrable (fun p => rhoLambda P Λ p * ‖uPred_d1 P τ (p - z)‖) volume :=
         hdom_i.mono' (hrho_m.aestronglyMeasurable.mul (hu_d1_c.comp (continuous_id.sub continuous_const)).norm.aestronglyMeasurable)
           (Eventually.of_forall fun p => by rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hρ.1 p).1 (norm_nonneg _))]; exact hdom p)
       refine ⟨hint, (integral_mono hint hdom_i hdom).trans ?_⟩
-      rw [integral_add (hterm1.1.const_mul 28) (hterm2_i.const_mul (14 * τ)), integral_const_mul, integral_const_mul,
+      rw [integral_add (hterm1.1.const_mul (126 / 5 : ℝ)) (hterm2_i.const_mul ((63 / 5 : ℝ) * τ)), integral_const_mul, integral_const_mul,
         integral_add ((hvh.2.2.2.2.2.2.2.1.1.comp_sub_right z).const_mul _) (htr.2.2.2.2.1.1.comp_sub_right z), integral_const_mul,
         integral_sub_right_eq_self (hTauField P τ) z, integral_sub_right_eq_self (fun p => |vTauField P τ p * phiVert_d0 P τ p|) z]
       have h1 := hterm1.2
-      have h2 : ∫ x : Fin 2 → ℝ, hTauField P τ x ≤ 3 * C_sob * D ^ 2 := hvh.2.2.2.2.2.2.2.1.2.2
-      have h3 : ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiVert_d0 P τ p| ≤ 120 * C_con ^ 2 * τ * D ^ 2 := htr.2.2.2.2.1.2
-      have h2' := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 7 * τ)
-      have h3' := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 14 * τ)
+      have h2 : ∫ x : Fin 2 → ℝ, hTauField P τ x ≤ (101 / 100 : ℝ) * C_sob * D ^ 2 := hvh.2.2.2.2.2.2.2.1.2.2
+      have h3 : ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiVert_d0 P τ p| ≤ 3 * C_con ^ 2 * τ * D ^ 2 := htr.2.2.2.2.1.2
+      have h2' := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ (63 / 10 : ℝ) * τ)
+      have h3' := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ (63 / 5 : ℝ) * τ)
       have hτ_le : τ ^ 2 ≤ (1 / 32 : ℝ) * τ := by nlinarith [hτ0, hτ1]
       have hCD_nn : 0 ≤ C_con ^ 2 * D ^ 2 := by positivity
       have hτ2 : C_con ^ 2 * τ ^ 2 * D ^ 2 ≤ (1 / 32 : ℝ) * (C_con ^ 2 * τ * D ^ 2) := by nlinarith
@@ -1345,7 +1353,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
             ‖if a = 0 then uPred_d0 P τ (q.1 - q.2) else uPred_d1 P τ (q.1 - q.2)‖))) (ENNReal.measurable_ofReal.comp hm).aemeasurable]
         have hslice : ∀ z : Fin 2 → ℝ, ∫⁻ p, ENNReal.ofReal (mol2D ρ z * (rhoLambda P Λ p *
               ‖if a = 0 then uPred_d0 P τ (p - z) else uPred_d1 P τ (p - z)‖)) ≤
-            ENNReal.ofReal (mol2D ρ z * (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2)) := fun z => by
+            ENNReal.ofReal (mol2D ρ z * ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2)) := fun z => by
           simp_rw [ENNReal.ofReal_mul (mol2D_nonneg hρ_pos z)]
           rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
           gcongr
@@ -1353,11 +1361,11 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           exact ENNReal.ofReal_le_ofReal (hshift_grad a z).2
         have htot : (∫⁻ z, ∫⁻ p, ENNReal.ofReal (mol2D ρ z * (rhoLambda P Λ p *
               ‖if a = 0 then uPred_d0 P τ (p - z) else uPred_d1 P τ (p - z)‖))) ≤
-            ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) := by
-          calc _ ≤ ∫⁻ z, ENNReal.ofReal (mol2D ρ z * (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2)) := lintegral_mono hslice
-            _ = ENNReal.ofReal (∫ z, mol2D ρ z * (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2)) :=
+            ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) := by
+          calc _ ≤ ∫⁻ z, ENNReal.ofReal (mol2D ρ z * ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2)) := lintegral_mono hslice
+            _ = ENNReal.ofReal (∫ z, mol2D ρ z * ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2)) :=
                 (ofReal_integral_eq_lintegral_ofReal (hmol_i.mul_const _) (Eventually.of_forall fun z => mul_nonneg (mol2D_nonneg hρ_pos z) (by positivity))).symm
-            _ = ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) := by rw [integral_mul_const, integral_mol2D hρ_pos, one_mul]
+            _ = ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) := by rw [integral_mul_const, integral_mol2D hρ_pos, one_mul]
         exact lt_of_le_of_lt htot ENNReal.ofReal_lt_top
       refine lt_of_eq_of_lt ?_ hlin
       refine lintegral_congr fun q => Real.eNorm_eq_ofReal (mul_nonneg (mol2D_nonneg hρ_pos q.2) (mul_nonneg (hρ.1 q.1).1 (norm_nonneg _)))
@@ -1371,13 +1379,13 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           integral_mono hint (Measure.volume_eq_prod (α := Fin 2 → ℝ) (β := Fin 2 → ℝ) ▸ hprod_i).integral_prod_left hpt
       _ = ∫ z, ∫ p, mol2D ρ z * (rhoLambda P Λ p * ‖if a = 0 then uPred_d0 P τ (p - z) else uPred_d1 P τ (p - z)‖) :=
           integral_integral_swap (Measure.volume_eq_prod (α := Fin 2 → ℝ) (β := Fin 2 → ℝ) ▸ hprod_i)
-      _ ≤ ∫ z, mol2D ρ z * (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) :=
+      _ ≤ ∫ z, mol2D ρ z * ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) :=
           integral_mono (Measure.volume_eq_prod (α := Fin 2 → ℝ) (β := Fin 2 → ℝ) ▸ hprod_i).integral_prod_right (hmol_i.mul_const _) fun z => by
             rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left (hshift_grad a z).2 (mol2D_nonneg hρ_pos z)
-      _ = 1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2 := by rw [integral_mul_const, integral_mol2D hρ_pos, one_mul]
+      _ = (27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2 := by rw [integral_mul_const, integral_mol2D hρ_pos, one_mul]
       _ ≤ C_mode * τ * D ^ 2 := by
-          have hc : 1500 * (C_con ^ 2 + C_sob) ≤ C_mode := by
-            unfold C_mode K1_mol2D; nlinarith [sq_nonneg C_con]
+          have hc : (27 * C_con ^ 2 + 7 * C_sob) ≤ C_mode := by
+            unfold C_mode; nlinarith [sq_nonneg C_con]
           have hnn : 0 ≤ τ * D ^ 2 := by positivity
           nlinarith
   have hwt_approx : Integrable (fun p => (rhoLambda P Λ p) ^ 2 * ‖psiMode P τ p - uPred P τ p‖) volume ∧
@@ -1631,24 +1639,24 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
             · rw [lintegral_lintegral_swap hmA_z.aemeasurable]
             · rw [lintegral_lintegral_swap hmB_z.aemeasurable]
         _ ≤ ∫⁻ z, ENNReal.ofReal (2 * mol2D ρ z) *
-              (ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) +
-               ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2)) := by
+              (ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) +
+               ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2)) := by
             refine lintegral_mono fun z => mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) bot_le
             · calc ∫⁻ t in Set.Icc (0 : ℝ) 1, ∫⁻ p, ENNReal.ofReal (rhoLambda P Λ p * ‖uPred_d0 P τ (p - vec2 (t * z 0) 0)‖)
-                  ≤ ∫⁻ _t in Set.Icc (0 : ℝ) 1, ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) := by
+                  ≤ ∫⁻ _t in Set.Icc (0 : ℝ) 1, ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) := by
                     refine setLIntegral_mono' measurableSet_Icc fun t _ => ?_
                     have hsh := hshift_grad 0 (vec2 (t * z 0) 0); simp only [↓reduceIte] at hsh
                     rw [← ofReal_integral_eq_lintegral_ofReal hsh.1 (Eventually.of_forall fun p => mul_nonneg (hρ.1 p).1 (norm_nonneg _))]
                     exact ENNReal.ofReal_le_ofReal hsh.2
-                _ = ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) := by
+                _ = ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) := by
                     rw [setLIntegral_const, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
             · calc ∫⁻ t in Set.Icc (0 : ℝ) 1, ∫⁻ p, ENNReal.ofReal (rhoLambda P Λ p * ‖uPred_d1 P τ (p - vec2 (z 0) (t * z 1))‖)
-                  ≤ ∫⁻ _t in Set.Icc (0 : ℝ) 1, ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) := by
+                  ≤ ∫⁻ _t in Set.Icc (0 : ℝ) 1, ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) := by
                     refine setLIntegral_mono' measurableSet_Icc fun t _ => ?_
                     have hsh := hshift_grad 1 (vec2 (z 0) (t * z 1)); simp only [Fin.reduceEq, ↓reduceIte] at hsh
                     rw [← ofReal_integral_eq_lintegral_ofReal hsh.1 (Eventually.of_forall fun p => mul_nonneg (hρ.1 p).1 (norm_nonneg _))]
                     exact ENNReal.ofReal_le_ofReal hsh.2
-                _ = ENNReal.ofReal (1500 * (C_con ^ 2 + C_sob) * τ * D ^ 2) := by
+                _ = ENNReal.ofReal ((27 * C_con ^ 2 + 7 * C_sob) * τ * D ^ 2) := by
                     rw [setLIntegral_const, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
         _ ≤ ENNReal.ofReal (C_mode * τ * D ^ 2) := by
             rw [← ENNReal.ofReal_add (by positivity) (by positivity),
@@ -1656,8 +1664,8 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
               ← ofReal_integral_eq_lintegral_ofReal (hmol_i.const_mul 2) (Eventually.of_forall fun z => mul_nonneg (by norm_num) (mol2D_nonneg hρ_pos z)),
               integral_const_mul, integral_mol2D hρ_pos, mul_one, ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)]
             apply ENNReal.ofReal_le_ofReal
-            have hc : 2 * (1500 * (C_con ^ 2 + C_sob) + 1500 * (C_con ^ 2 + C_sob)) ≤ C_mode := by
-              unfold C_mode K1_mol2D; nlinarith [sq_nonneg C_con]
+            have hc : 2 * ((27 * C_con ^ 2 + 7 * C_sob) + (27 * C_con ^ 2 + 7 * C_sob)) ≤ C_mode := by
+              unfold C_mode; nlinarith [sq_nonneg C_con]
             have hnn : 0 ≤ τ * D ^ 2 := by positivity
             nlinarith
     have hint_ap : Integrable (fun p => (rhoLambda P Λ p) ^ 2 * ‖psiMode P τ p - uPred P τ p‖) volume := by
@@ -1676,17 +1684,17 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
   have hbox_comp : IsCompact (box0L L) := hbox_eq ▸ isCompact_univ_pi fun _ : Fin 2 => isCompact_Icc
   have hbox_meas : MeasurableSet (box0L L) := hbox_eq ▸ MeasurableSet.univ_pi fun _ : Fin 2 => measurableSet_Icc
   have hbox_grad : ∀ a : Fin 2, Integrable (fun p => ‖psiMode_d1 P τ a p‖) (volume.restrict (box0L L)) ∧
-      ∫ p in box0L L, ‖psiMode_d1 P τ a p‖ ≤ C_mode * (L * τ * D + D ^ 2) := fun a => by
+      ∫ p in box0L L, ‖psiMode_d1 P τ a p‖ ≤ C_mode1 * L * τ * D + C_mode * D ^ 2 := fun a => by
     have hbi : IntegrableOn (fun p => ‖psiMode_d1 P τ a p‖) (box0L L) volume :=
       (hpsi_reg.2.1 a).norm.continuousOn.integrableOn_compact hbox_comp
     refine ⟨hbi, ?_⟩
     have hCcon := C_con_pos; have hCsob := C_sob_pos
     have hshift_box : ∀ z : Fin 2 → ℝ, ∫ p in box0L L, ‖if a = 0 then uPred_d0 P τ (p - z) else uPred_d1 P τ (p - z)‖ ≤
-        7 * (20 * C_con * L * τ * D + (3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2) := fun z => by
-      have hpi7 : 2 * Real.pi ≤ 7 := by linarith [Real.pi_lt_d2]
+        (63 / 10 : ℝ) * (2 * C_con * L * τ * D + (101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2) := fun z => by
+      have hpi63 : 2 * Real.pi ≤ 63 / 10 := by linarith [Real.pi_lt_d2]
       fin_cases a
       · simp only [Fin.zero_eta, Fin.isValue, ↓reduceIte]
-        have hdom : ∀ p, ‖uPred_d0 P τ (p - z)‖ ≤ 7 * (|phiVert_d0 P τ (p - z)| + (1 / 2 : ℝ) * hTauField P τ (p - z) +
+        have hdom : ∀ p, ‖uPred_d0 P τ (p - z)‖ ≤ (63 / 10 : ℝ) * (|phiVert_d0 P τ (p - z)| + (1 / 2 : ℝ) * hTauField P τ (p - z) +
             |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|) := fun p => by
           unfold uPred_d0 phiHoriz_d0
           simp only [norm_mul, hu_norm, mul_one, Complex.norm_I, Complex.norm_ofNat,
@@ -1696,7 +1704,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), abs_of_nonneg (hvh.2.2.2.2.1 _).1] at htri2
           have hnn := abs_nonneg ((1 / 2 : ℝ) * hTauField P τ (p - z) - vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z) + phiVert_d0 P τ (p - z))
           nlinarith
-        have hbox_v : ∫ p in box0L L, |phiVert_d0 P τ (p - z)| ≤ 20 * C_con * L * τ * D := by
+        have hbox_v : ∫ p in box0L L, |phiVert_d0 P τ (p - z)| ≤ 2 * C_con * L * τ * D := by
           have hpre : fin2EquivProd ⁻¹' (Set.Icc (0 : ℝ) L ×ˢ Set.Icc (0 : ℝ) L) = box0L L := by
             ext p; simp only [Set.mem_preimage, Set.mem_prod, Set.mem_Icc, box0L, Set.mem_ofPred_eq, fin2EquivProd]
             tauto
@@ -1716,18 +1724,18 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
             rw [Measure.prod_restrict]; exact hcc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
           rw [integral_prod_symm _ hci]
           calc ∫ y in Set.Icc (0 : ℝ) L, ∫ x in Set.Icc (0 : ℝ) L, |phiVert_d0 P τ (vec2 (x - z 0) (y - z 1))|
-              ≤ ∫ _y in Set.Icc (0 : ℝ) L, (20 * C_con * τ * D) := by
+              ≤ ∫ _y in Set.Icc (0 : ℝ) L, (2 * C_con * τ * D) := by
                 refine setIntegral_mono_on hci.integral_prod_right (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top))
                   measurableSet_Icc fun y _ => ?_
                 calc ∫ x in Set.Icc (0 : ℝ) L, |phiVert_d0 P τ (vec2 (x - z 0) (y - z 1))|
                     ≤ ∫ x : ℝ, |phiVert_d0 P τ (vec2 (x - z 0) (y - z 1))| :=
                       setIntegral_le_integral ((htr.2.1 (y - z 1)).1.comp_sub_right (z 0)) (Eventually.of_forall fun _ => abs_nonneg _)
                   _ = ∫ x : ℝ, |phiVert_d0 P τ (vec2 x (y - z 1))| := integral_sub_right_eq_self (fun x => |phiVert_d0 P τ (vec2 x (y - z 1))|) (z 0)
-                  _ ≤ 20 * C_con * τ * D := (htr.2.1 (y - z 1)).2
-            _ = 20 * C_con * L * τ * D := by
+                  _ ≤ 2 * C_con * τ * D := (htr.2.1 (y - z 1)).2
+            _ = 2 * C_con * L * τ * D := by
                 rw [setIntegral_const, Measure.real, Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal hL.le, smul_eq_mul]; ring
         have hbox_h : ∫ p in box0L L, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|) ≤
-            (3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2 := by
+            (101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2 := by
           have hi := ((hvh.2.2.2.2.2.2.2.1.1.comp_sub_right z).const_mul (1 / 2 : ℝ)).add (htr.2.2.2.1.1.comp_sub_right z)
           calc _ ≤ ∫ p : Fin 2 → ℝ, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|) :=
                 setIntegral_le_integral hi (Eventually.of_forall fun p => add_nonneg (mul_nonneg (by norm_num) (hvh.2.2.2.2.1 _).1) (abs_nonneg _))
@@ -1743,16 +1751,16 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         have hi2 : IntegrableOn (fun p => (1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|) (box0L L) volume :=
           ((continuous_const.mul (hvh.2.1.1.comp (continuous_id.sub continuous_const))).add
             ((hvh.1.1.1.comp (continuous_id.sub continuous_const)).mul (hder.1.2.2.2.1.comp (continuous_id.sub continuous_const))).abs).continuousOn.integrableOn_compact hbox_comp
-        have hi_rhs : IntegrableOn (fun p => 7 * (|phiVert_d0 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|))) (box0L L) volume :=
-          (hi1.add hi2).const_mul 7
+        have hi_rhs : IntegrableOn (fun p => (63 / 10 : ℝ) * (|phiVert_d0 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|))) (box0L L) volume :=
+          (hi1.add hi2).const_mul (63 / 10 : ℝ)
         calc ∫ p in box0L L, ‖uPred_d0 P τ (p - z)‖
-            ≤ ∫ p in box0L L, 7 * (|phiVert_d0 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|)) :=
+            ≤ ∫ p in box0L L, (63 / 10 : ℝ) * (|phiVert_d0 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|)) :=
               setIntegral_mono_on hi_lhs hi_rhs hbox_meas fun p _ => by linarith [hdom p]
-          _ = 7 * ((∫ p in box0L L, |phiVert_d0 P τ (p - z)|) + (∫ p in box0L L, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|))) := by
+          _ = (63 / 10 : ℝ) * ((∫ p in box0L L, |phiVert_d0 P τ (p - z)|) + (∫ p in box0L L, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)|))) := by
               rw [integral_const_mul, integral_add hi1 hi2]
           _ ≤ _ := by linarith
       · simp only [Fin.mk_one, Fin.isValue, Fin.reduceEq, ↓reduceIte]
-        have hdom : ∀ p, ‖uPred_d1 P τ (p - z)‖ ≤ 7 * (|phiHoriz_d1 P τ (p - z)| + (1 / 2 : ℝ) * hTauField P τ (p - z) +
+        have hdom : ∀ p, ‖uPred_d1 P τ (p - z)‖ ≤ (63 / 10 : ℝ) * (|phiHoriz_d1 P τ (p - z)| + (1 / 2 : ℝ) * hTauField P τ (p - z) +
             |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) := fun p => by
           unfold uPred_d1 phiVert_d1
           simp only [norm_mul, hu_norm, mul_one, Complex.norm_I, Complex.norm_ofNat,
@@ -1762,7 +1770,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), abs_of_nonneg (hvh.2.2.2.2.1 _).1] at htri2
           have hnn := abs_nonneg (phiHoriz_d1 P τ (p - z) + ((1 / 2 : ℝ) * hTauField P τ (p - z) + vTauField P τ (p - z) * phiVert_d0 P τ (p - z)))
           nlinarith
-        have hbox_h1 : ∫ p in box0L L, |phiHoriz_d1 P τ (p - z)| ≤ 20 * C_con * L * τ * D := by
+        have hbox_h1 : ∫ p in box0L L, |phiHoriz_d1 P τ (p - z)| ≤ 2 * C_con * L * τ * D := by
           have hpre : fin2EquivProd ⁻¹' (Set.Icc (0 : ℝ) L ×ˢ Set.Icc (0 : ℝ) L) = box0L L := by
             ext p; simp only [Set.mem_preimage, Set.mem_prod, Set.mem_Icc, box0L, Set.mem_ofPred_eq, fin2EquivProd]
             tauto
@@ -1782,18 +1790,18 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
             rw [Measure.prod_restrict]; exact hcc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
           rw [integral_prod _ hci]
           calc ∫ x in Set.Icc (0 : ℝ) L, ∫ y in Set.Icc (0 : ℝ) L, |phiHoriz_d1 P τ (vec2 (x - z 0) (y - z 1))|
-              ≤ ∫ _x in Set.Icc (0 : ℝ) L, (20 * C_con * τ * D) := by
+              ≤ ∫ _x in Set.Icc (0 : ℝ) L, (2 * C_con * τ * D) := by
                 refine setIntegral_mono_on hci.integral_prod_left (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top))
                   measurableSet_Icc fun x _ => ?_
                 calc ∫ y in Set.Icc (0 : ℝ) L, |phiHoriz_d1 P τ (vec2 (x - z 0) (y - z 1))|
                     ≤ ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 (x - z 0) (y - z 1))| :=
                       setIntegral_le_integral ((htr.1 (x - z 0)).1.comp_sub_right (z 1)) (Eventually.of_forall fun _ => abs_nonneg _)
                   _ = ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 (x - z 0) y)| := integral_sub_right_eq_self (fun y => |phiHoriz_d1 P τ (vec2 (x - z 0) y)|) (z 1)
-                  _ ≤ 20 * C_con * τ * D := (htr.1 (x - z 0)).2
-            _ = 20 * C_con * L * τ * D := by
+                  _ ≤ 2 * C_con * τ * D := (htr.1 (x - z 0)).2
+            _ = 2 * C_con * L * τ * D := by
                 rw [setIntegral_const, Measure.real, Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal hL.le, smul_eq_mul]; ring
         have hbox_h : ∫ p in box0L L, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) ≤
-            (3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2 := by
+            (101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2 := by
           have hi := ((hvh.2.2.2.2.2.2.2.1.1.comp_sub_right z).const_mul (1 / 2 : ℝ)).add (htr.2.2.2.2.1.1.comp_sub_right z)
           calc _ ≤ ∫ p : Fin 2 → ℝ, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) :=
                 setIntegral_le_integral hi (Eventually.of_forall fun p => add_nonneg (mul_nonneg (by norm_num) (hvh.2.2.2.2.1 _).1) (abs_nonneg _))
@@ -1809,12 +1817,12 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         have hi2 : IntegrableOn (fun p => (1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) (box0L L) volume :=
           ((continuous_const.mul (hvh.2.1.1.comp (continuous_id.sub continuous_const))).add
             ((hvh.1.1.1.comp (continuous_id.sub continuous_const)).mul (hder.1.2.2.2.2.1.comp (continuous_id.sub continuous_const))).abs).continuousOn.integrableOn_compact hbox_comp
-        have hi_rhs : IntegrableOn (fun p => 7 * (|phiHoriz_d1 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|))) (box0L L) volume :=
-          (hi1.add hi2).const_mul 7
+        have hi_rhs : IntegrableOn (fun p => (63 / 10 : ℝ) * (|phiHoriz_d1 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|))) (box0L L) volume :=
+          (hi1.add hi2).const_mul (63 / 10 : ℝ)
         calc ∫ p in box0L L, ‖uPred_d1 P τ (p - z)‖
-            ≤ ∫ p in box0L L, 7 * (|phiHoriz_d1 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) :=
+            ≤ ∫ p in box0L L, (63 / 10 : ℝ) * (|phiHoriz_d1 P τ (p - z)| + ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) :=
               setIntegral_mono_on hi_lhs hi_rhs hbox_meas fun p _ => by linarith [hdom p]
-          _ = 7 * ((∫ p in box0L L, |phiHoriz_d1 P τ (p - z)|) + (∫ p in box0L L, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|))) := by
+          _ = (63 / 10 : ℝ) * ((∫ p in box0L L, |phiHoriz_d1 P τ (p - z)|) + (∫ p in box0L L, ((1 / 2 : ℝ) * hTauField P τ (p - z) + |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|))) := by
               rw [integral_const_mul, integral_add hi1 hi2]
           _ ≤ _ := by linarith
     have hpt_box : ∀ p, ‖psiMode_d1 P τ a p‖ ≤
@@ -1836,7 +1844,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         mol2D ρ q.2 * ‖if a = 0 then uPred_d0 P τ (q.1 - q.2) else uPred_d1 P τ (q.1 - q.2)‖)
         ((volume.restrict (box0L L)).prod volume) := by
       refine ⟨hdu_c.aestronglyMeasurable, ?_⟩
-      let C_box : ℝ := 7 * (20 * C_con * L * τ * D + (3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2)
+      let C_box : ℝ := (63 / 10 : ℝ) * (2 * C_con * L * τ * D + (101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2)
       have hCb_nn : 0 ≤ C_box := by dsimp only [C_box]; positivity
       have hlin : ∫⁻ q : (Fin 2 → ℝ) × (Fin 2 → ℝ), ENNReal.ofReal (mol2D ρ q.2 *
             ‖if a = 0 then uPred_d0 P τ (q.1 - q.2) else uPred_d1 P τ (q.1 - q.2)‖)
@@ -1872,15 +1880,16 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
           integral_mono hbi hprod_box.integral_prod_left hpt_box
       _ = ∫ z, ∫ p in box0L L, mol2D ρ z * ‖if a = 0 then uPred_d0 P τ (p - z) else uPred_d1 P τ (p - z)‖ :=
           integral_integral_swap hprod_box
-      _ ≤ ∫ z, mol2D ρ z * (7 * (20 * C_con * L * τ * D + (3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2)) :=
+      _ ≤ ∫ z, mol2D ρ z * ((63 / 10 : ℝ) * (2 * C_con * L * τ * D + (101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2)) :=
           integral_mono hprod_box.integral_prod_right (hmol_i.mul_const _) fun z => by
             rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left (hshift_box z) (mol2D_nonneg hρ_pos z)
-      _ = 7 * (20 * C_con * L * τ * D + (3 / 2 : ℝ) * C_sob * D ^ 2 + 120 * C_con ^ 2 * τ * D ^ 2) := by
+      _ = (63 / 10 : ℝ) * (2 * C_con * L * τ * D + (101 / 200 : ℝ) * C_sob * D ^ 2 + 3 * C_con ^ 2 * τ * D ^ 2) := by
           rw [integral_mul_const, integral_mol2D hρ_pos, one_mul]
-      _ ≤ C_mode * (L * τ * D + D ^ 2) := by
-          have hc1 : 140 * C_con ≤ C_mode := by unfold C_mode K1_mol2D; nlinarith [sq_nonneg C_con]
-          have hc2 : (21 / 2 : ℝ) * C_sob + 840 * C_con ^ 2 ≤ C_mode := by unfold C_mode K1_mol2D; nlinarith [sq_nonneg C_con]
-          have hτle : 840 * C_con ^ 2 * τ * D ^ 2 ≤ 840 * C_con ^ 2 * D ^ 2 := by nlinarith [sq_nonneg (C_con * D)]
+      _ ≤ C_mode1 * L * τ * D + C_mode * D ^ 2 := by
+          have hc1 : (63 / 5 : ℝ) * C_con ≤ C_mode1 := by unfold C_mode1; linarith
+          have hc2 : (63 / 10 : ℝ) * (101 / 200 : ℝ) * C_sob + (189 / 10 : ℝ) * C_con ^ 2 ≤ C_mode := by
+            unfold C_mode; nlinarith [sq_nonneg C_con]
+          have hτle : (189 / 10 : ℝ) * C_con ^ 2 * τ * D ^ 2 ≤ (189 / 10 : ℝ) * C_con ^ 2 * D ^ 2 := by nlinarith [sq_nonneg (C_con * D)]
           have hnn1 : 0 ≤ L * τ * D := by positivity
           have hnn2 : 0 ≤ D ^ 2 := sq_nonneg D
           nlinarith
@@ -1905,7 +1914,7 @@ theorem smoothed_mode_bounds {L τ Λ : ℝ} (hL : 0 < L)
         (continuous_const.mul hvh.2.1.1).add (hvh.1.1.1.mul hder.1.2.2.2.2.1).abs
       rcases (isCompact_univ_pi fun i : Fin 2 => by split_ifs <;> exact isCompact_Icc : IsCompact boxX).exists_bound_of_continuousOn
         hMx_c.continuousOn with ⟨Mx, hMx⟩
-      let M_tot : ℝ := 7 * (20 * C_con * τ * D + (2 * (L + 1)) * max Mx 0)
+      let M_tot : ℝ := 7 * (2 * C_con * τ * D + (2 * (L + 1)) * max Mx 0)
       have hM_nn : 0 ≤ M_tot := by dsimp only [M_tot]; have := C_con_pos; positivity
       have hslice_z : ∀ z : Fin 2 → ℝ, z 0 ^ 2 + z 1 ^ 2 < ρ ^ 2 →
           ∫⁻ y : ℝ, ENNReal.ofReal (mol2D ρ z * ‖uPred_d1 P τ (vec2 (x - z 0) (y - z 1))‖) ≤

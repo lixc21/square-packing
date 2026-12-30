@@ -128,12 +128,20 @@ def rhoLambda {L : ℝ} (P : Packing L) (Λ : ℝ) (x : Fin 2 → ℝ) : ℝ :=
 def sTildeAlpha {L : ℝ} (P : Packing L) (α : ℝ) (x : Fin 2 → ℝ) : ℝ :=
   smoothTileField P (truncSinWeight α) x
 
-/-- Explicit universal constant for the smoothed predicted mode estimates. -/
+/-- Explicit linear-in-waste constant for the smoothed predicted mode estimates. -/
+def C_mode1 : ℝ :=
+  13 * C_con
+
+theorem C_mode1_pos : 0 < C_mode1 := by
+  unfold C_mode1
+  have := C_con_pos; positivity
+
+/-- Explicit quadratic-in-waste constant for the smoothed predicted mode estimates. -/
 def C_mode : ℝ :=
-  2000 * (K1_mol2D + 1) * (C_con ^ 2 + C_con + C_sob + 1)
+  108 * C_con ^ 2 + 28 * C_sob
 
 theorem C_mode_pos : 0 < C_mode := by
-  unfold C_mode K1_mol2D
+  unfold C_mode
   have := C_con_pos; have := C_sob_pos; positivity
 
 /-! ## Section 2: Truncated Tilt Majorant and Characteristic Velocity Regularity -/
@@ -222,9 +230,9 @@ theorem rhoLambda_majorant_props {L Λ : ℝ} (hL : 0 < L) (hΛ0 : 0 < Λ) (P : 
       rw [Finset.sum_eq_single q
         (fun q' hq' hne => Set.indicator_of_notMem (fun hxq' => Set.disjoint_left.mp (P.pairwiseDisjoint hq' hq hne) hxq' hxq) _)
         (fun h => absurd hq h), Set.indicator_of_mem hxq, smoothTileField_eq_sum]
-      have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 20) (by norm_num) (q.openRegion_subset_closedRegion hxq)
+      have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 125) (by norm_num) (q.openRegion_subset_closedRegion hxq)
       have hsingle := Finset.single_le_sum
-        (f := fun q' : UnitSquare => truncSinWeight (2 * Λ) q'.angle * ∫ y in q'.openRegion, mol2D (1 / 20) (x - y))
+        (f := fun q' : UnitSquare => truncSinWeight (2 * Λ) q'.angle * ∫ y in q'.openRegion, mol2D (1 / 125) (x - y))
         (fun q' _ => mul_nonneg (hw_bd q').1 (setIntegral_nonneg q'.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _))
         hq
       have hmul := mul_le_mul_of_nonneg_left hqd (hw_bd q).1
@@ -260,9 +268,9 @@ theorem rhoLambda_majorant_props {L Λ : ℝ} (hL : 0 < L) (hΛ0 : 0 < Λ) (P : 
 /-- Package all ODE regularity hypotheses of `wH_tau` and `wV_tau` from `vTau_hTau_props`. -/
 theorem wHV_tau_ode_hyps {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) :
-    let M₀ : ℝ := 3 * τ
-    let M₁ : ℝ := 60 * K1_mol2D * τ
-    let M₂ : ℝ := 1200 * K2_mol2D * τ
+    let M₀ : ℝ := (21 / 10 : ℝ) * τ
+    let M₁ : ℝ := 265 * K1_mol2D * τ
+    let M₂ : ℝ := 33000 * K2_mol2D * τ
     (0 ≤ M₀ ∧ M₀ ≤ 1 / 10 ∧ 0 ≤ M₁ ∧ 0 ≤ M₂) ∧
     (Continuous (Function.uncurry (wH_tau P τ)) ∧ Continuous (Function.uncurry (wHy_tau P τ)) ∧
       (∀ t y, |wH_tau P τ t y| ≤ M₀) ∧
@@ -350,12 +358,12 @@ theorem phiHoriz_phiVert_derivs {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hH := hode.2.1; have hV := hode.2.2
-  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hH.2.2.2.1 t y).differentiableAt)
       (fun y _ => by rw [(hH.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hH.2.2.2.2.1 t y)
       convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
     simpa [Real.norm_eq_abs] using h
-  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (60 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
+  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (265 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun x _ => (hV.2.2.2.1 t x).differentiableAt)
       (fun x _ => by rw [(hV.2.2.2.1 t x).deriv, Real.norm_eq_abs]; exact hV.2.2.2.2.1 t x)
       convex_univ (Set.mem_univ x₂) (Set.mem_univ x₁)
@@ -368,9 +376,9 @@ theorem phiHoriz_phiVert_derivs {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
     continuous_pi fun i => by fin_cases i; exact continuous_fst; exact continuous_snd
   have hvec_sw : Continuous (fun q : ℝ × ℝ => vec2 q.2 q.1) :=
     continuous_pi fun i => by fin_cases i; exact continuous_snd; exact continuous_fst
-  have hhd1_bd : ∀ a x, |hTauField_d1 P τ a x| ≤ 160 * K1_mol2D * τ ^ 2 := fun a x => by
+  have hhd1_bd : ∀ a x, |hTauField_d1 P τ a x| ≤ (1025 / 2 : ℝ) * K1_mol2D * τ ^ 2 := fun a x => by
     have hh := hTauWeight_isC4 hτ0 hτ1
-    have h := (smoothTileField_general_C2 hL (by positivity : 0 ≤ 8 * τ ^ 2) P (hTauWeight τ)
+    have h := (smoothTileField_general_C2 hL (by positivity : 0 ≤ (41 / 10 : ℝ) * τ ^ 2) P (hTauWeight τ)
       fun q _ => by have hb := hh.2.1 q.angle; rw [abs_of_nonneg hb.1]; exact hb.2).2.2.1.2.1 a x
     exact h.trans_eq (by ring)
   have hflowH_c : Continuous (fun q : ℝ × ℝ => flowH P τ q.1 q.2) := hsgH.2.2.2.2.1 (-2)
@@ -484,8 +492,8 @@ theorem phiHoriz_phiVert_derivs {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
       (fun y => (1 / 2 : ℝ) * ∫ s in (-2 : ℝ)..x, hTauField P τ (vec2 s (flowH P τ s y)))
       ((1 / 2 : ℝ) * ∫ s in (-2 : ℝ)..x, hTauField_d1 P τ 1 (vec2 s (flowH P τ s y₀)) * jacH P τ s y₀) y₀ := fun x y₀ => by
     apply HasDerivAt.const_mul
-    let B : ℝ := (160 * K1_mol2D * τ ^ 2) * Real.exp ((60 * K1_mol2D * τ) * |x - (-2)|)
-    have hJ_bd : ∀ s ∈ Set.uIcc (-2 : ℝ) x, ∀ y : ℝ, jacH P τ s y ≤ Real.exp ((60 * K1_mol2D * τ) * |x - (-2)|) := fun s hs y => by
+    let B : ℝ := ((1025 / 2 : ℝ) * K1_mol2D * τ ^ 2) * Real.exp ((265 * K1_mol2D * τ) * |x - (-2)|)
+    have hJ_bd : ∀ s ∈ Set.uIcc (-2 : ℝ) x, ∀ y : ℝ, jacH P τ s y ≤ Real.exp ((265 * K1_mol2D * τ) * |x - (-2)|) := fun s hs y => by
       unfold jacH flow1DJac; apply Real.exp_le_exp.mpr
       have hYc := (flow1D_ode hH.1 hM.1 hM.2.2.1 hH.2.2.1 hwH_lip (-2) y).2.2.2.2.1
       have hc := hH.2.1.comp (continuous_id.prodMk hYc)
@@ -551,8 +559,8 @@ theorem phiHoriz_phiVert_derivs {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
       (fun x => (1 / 2 : ℝ) * ∫ s in (-2 : ℝ)..y, hTauField P τ (vec2 (flowV P τ s x) s))
       ((1 / 2 : ℝ) * ∫ s in (-2 : ℝ)..y, hTauField_d1 P τ 0 (vec2 (flowV P τ s x₀) s) * jacV P τ s x₀) x₀ := fun y x₀ => by
     apply HasDerivAt.const_mul
-    let B : ℝ := (160 * K1_mol2D * τ ^ 2) * Real.exp ((60 * K1_mol2D * τ) * |y - (-2)|)
-    have hJ_bd : ∀ s ∈ Set.uIcc (-2 : ℝ) y, ∀ x : ℝ, jacV P τ s x ≤ Real.exp ((60 * K1_mol2D * τ) * |y - (-2)|) := fun s hs x => by
+    let B : ℝ := ((1025 / 2 : ℝ) * K1_mol2D * τ ^ 2) * Real.exp ((265 * K1_mol2D * τ) * |y - (-2)|)
+    have hJ_bd : ∀ s ∈ Set.uIcc (-2 : ℝ) y, ∀ x : ℝ, jacV P τ s x ≤ Real.exp ((265 * K1_mol2D * τ) * |y - (-2)|) := fun s hs x => by
       unfold jacV flow1DJac; apply Real.exp_le_exp.mpr
       have hXc := (flow1D_ode hV.1 hM.1 hM.2.2.1 hV.2.2.1 hwV_lip (-2) x).2.2.2.2.1
       have hc := hV.2.1.comp (continuous_id.prodMk hXc)
@@ -807,13 +815,13 @@ theorem phiHoriz_phiVert_derivs {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
 private theorem pair_x_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : Packing L)
     (hH_c : Continuous (phiHoriz_d1 P τ))
     (hslice_H : ∀ x : ℝ, Integrable (fun y => |phiHoriz_d1 P τ (vec2 x y)|) volume ∧
-      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 20 * C_con * τ * wastedArea P)
+      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 2 * C_con * τ * wastedArea P)
     (f f' : (Fin 2 → ℝ) → ℝ) (Cf : ℝ) (hfc : Continuous f) (hf'c : Continuous f')
     (hfd : ∀ p, HasDerivAt (fun s : ℝ => f (p + s • stdBasis2 1)) (f' p) 0)
     (hfs : ∀ p, L + 1 ≤ max |p 0| |p 1| → f p = 0)
     (hf'i : Integrable f' volume) (hf'L1 : ∫ p, |f' p| ≤ Cf) (_hCf : 0 ≤ Cf) :
     Integrable (fun p => |f p * phiHoriz_d1 P τ p|) volume ∧
-      ∫ p : Fin 2 → ℝ, |f p * phiHoriz_d1 P τ p| ≤ ((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * wastedArea P) := by
+      ∫ p : Fin 2 → ℝ, |f p * phiHoriz_d1 P τ p| ≤ ((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * wastedArea P) := by
   let D := wastedArea P
   have hD_nn : 0 ≤ D := wastedArea_nonneg P
   have hvec_c : Continuous (fun q : ℝ × ℝ => vec2 q.1 q.2) :=
@@ -836,7 +844,7 @@ private theorem pair_x_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
         rw [hfn] at h; exact h.congr_deriv (mul_one _))
       (hf'c.comp (hvec_c.comp (continuous_const.prodMk continuous_id)))
       (fun s hs => hfs (vec2 x s) (le_trans hs (le_max_right _ _))) y
-  have h20 : 0 ≤ 20 * C_con * τ * D := by have := C_con_pos; positivity
+  have h20 : 0 ≤ 2 * C_con * τ * D := by have := C_con_pos; positivity
   have hprod_int : Integrable (fun q : ℝ × ℝ => |f (vec2 q.1 q.2) * phiHoriz_d1 P τ (vec2 q.1 q.2)|) volume := by
     rw [Measure.volume_eq_prod]
     have hcc : Continuous (fun q : ℝ × ℝ => |f (vec2 q.1 q.2) * phiHoriz_d1 P τ (vec2 q.1 q.2)|) :=
@@ -846,26 +854,26 @@ private theorem pair_x_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
       rw [lintegral_prod (f := fun q : ℝ × ℝ => ENNReal.ofReal |f (vec2 q.1 q.2) * phiHoriz_d1 P τ (vec2 q.1 q.2)|)
         (ENNReal.measurable_ofReal.comp hcc.measurable).aemeasurable]
       have hle_x : ∀ x : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal |f (vec2 x y) * phiHoriz_d1 P τ (vec2 x y)| ≤
-          ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (20 * C_con * τ * D)) := fun x => by
+          ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (2 * C_con * τ * D)) := fun x => by
         calc _ ≤ ∫⁻ y : ℝ, ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * |phiHoriz_d1 P τ (vec2 x y)|) :=
               lintegral_mono fun y => ENNReal.ofReal_le_ofReal (by rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hftc x y) (abs_nonneg _))
           _ = ENNReal.ofReal ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * ∫⁻ y : ℝ, ENNReal.ofReal |phiHoriz_d1 P τ (vec2 x y)| := by
               simp_rw [ENNReal.ofReal_mul (p := (1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _))]
               exact lintegral_const_mul _ (ENNReal.measurable_ofReal.comp ((hH_c.comp (hvec_c.comp (continuous_const.prodMk continuous_id))).abs.measurable))
-          _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * ENNReal.ofReal (20 * C_con * τ * D) := by
+          _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * ENNReal.ofReal (2 * C_con * τ * D) := by
               gcongr
               rw [← ofReal_integral_eq_lintegral_ofReal (hslice_H x).1 (Eventually.of_forall fun _ => abs_nonneg _)]
               exact ENNReal.ofReal_le_ofReal (hslice_H x).2
           _ = _ := (ENNReal.ofReal_mul (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _))).symm
       have htot : (∫⁻ x : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal |f (vec2 x y) * phiHoriz_d1 P τ (vec2 x y)|) ≤
-          ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * D)) := by
-        calc _ ≤ ∫⁻ x : ℝ, ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (20 * C_con * τ * D)) :=
+          ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * D)) := by
+        calc _ ≤ ∫⁻ x : ℝ, ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (2 * C_con * τ * D)) :=
               lintegral_mono hle_x
-          _ = ENNReal.ofReal (∫ x : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (20 * C_con * τ * D)) :=
+          _ = ENNReal.ofReal (∫ x : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (2 * C_con * τ * D)) :=
               (ofReal_integral_eq_lintegral_ofReal
                 (((Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod).integral_prod_left.const_mul (1 / 2 : ℝ)).mul_const _)
                 (Eventually.of_forall fun _ => mul_nonneg (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _)) h20)).symm
-          _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * D)) := by
+          _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * D)) := by
               apply ENNReal.ofReal_le_ofReal
               rw [integral_mul_const, integral_const_mul,
                 ← integral_prod (f := fun q : ℝ × ℝ => |f' (vec2 q.1 q.2)|) (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod),
@@ -886,7 +894,7 @@ private theorem pair_x_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
     congr 1; funext p; rw [vec2_fin2EquivProd]
   rw [hcomp, Measure.volume_eq_prod, integral_prod _ (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_int)]
   calc ∫ x : ℝ, ∫ y : ℝ, |f (vec2 x y) * phiHoriz_d1 P τ (vec2 x y)|
-      ≤ ∫ x : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (20 * C_con * τ * D) := by
+      ≤ ∫ x : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (2 * C_con * τ * D) := by
         refine integral_mono (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_int).integral_prod_left
           (((Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod).integral_prod_left.const_mul (1 / 2 : ℝ)).mul_const _) fun x => ?_
         have hslice_prod : Integrable (fun y => |f (vec2 x y) * phiHoriz_d1 P τ (vec2 x y)|) volume :=
@@ -900,13 +908,13 @@ private theorem pair_x_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
               integral_mono hslice_prod ((hslice_H x).1.const_mul _) fun y => by
                 rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hftc x y) (abs_nonneg _)
           _ = ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| := integral_const_mul _ _
-          _ ≤ ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (20 * C_con * τ * D) :=
+          _ ≤ ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 x t)|) * (2 * C_con * τ * D) :=
               mul_le_mul_of_nonneg_left (hslice_H x).2 (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _))
-    _ = ((1 / 2 : ℝ) * ∫ q : ℝ × ℝ, |f' (vec2 q.1 q.2)|) * (20 * C_con * τ * D) := by
+    _ = ((1 / 2 : ℝ) * ∫ q : ℝ × ℝ, |f' (vec2 q.1 q.2)|) * (2 * C_con * τ * D) := by
         rw [integral_mul_const, integral_const_mul,
           ← integral_prod (f := fun q : ℝ × ℝ => |f' (vec2 q.1 q.2)|) (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod),
           ← Measure.volume_eq_prod]
-    _ ≤ ((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * D) := by
+    _ ≤ ((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * D) := by
         have hback : ∫ q : ℝ × ℝ, |f' (vec2 q.1 q.2)| = ∫ p : Fin 2 → ℝ, |f' p| := by
           rw [← fin2EquivProd_measurePreserving.integral_comp' (g := fun q : ℝ × ℝ => |f' (vec2 q.1 q.2)|)]
           congr 1; funext p; rw [vec2_fin2EquivProd]
@@ -915,13 +923,13 @@ private theorem pair_x_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
 private theorem pair_y_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : Packing L)
     (hV_c : Continuous (phiVert_d0 P τ))
     (hslice_V : ∀ y : ℝ, Integrable (fun x => |phiVert_d0 P τ (vec2 x y)|) volume ∧
-      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 20 * C_con * τ * wastedArea P)
+      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 2 * C_con * τ * wastedArea P)
     (f f' : (Fin 2 → ℝ) → ℝ) (Cf : ℝ) (hfc : Continuous f) (hf'c : Continuous f')
     (hfd : ∀ p, HasDerivAt (fun s : ℝ => f (p + s • stdBasis2 0)) (f' p) 0)
     (hfs : ∀ p, L + 1 ≤ max |p 0| |p 1| → f p = 0)
     (hf'i : Integrable f' volume) (hf'L1 : ∫ p, |f' p| ≤ Cf) (_hCf : 0 ≤ Cf) :
     Integrable (fun p => |f p * phiVert_d0 P τ p|) volume ∧
-      ∫ p : Fin 2 → ℝ, |f p * phiVert_d0 P τ p| ≤ ((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * wastedArea P) := by
+      ∫ p : Fin 2 → ℝ, |f p * phiVert_d0 P τ p| ≤ ((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * wastedArea P) := by
   let D := wastedArea P
   have hD_nn : 0 ≤ D := wastedArea_nonneg P
   have hvec_c : Continuous (fun q : ℝ × ℝ => vec2 q.1 q.2) :=
@@ -944,7 +952,7 @@ private theorem pair_y_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
         rw [hfn] at h; exact h.congr_deriv (mul_one _))
       (hf'c.comp (hvec_c.comp (continuous_id.prodMk continuous_const)))
       (fun s hs => hfs (vec2 s y) (le_trans hs (le_max_left _ _))) x
-  have h20 : 0 ≤ 20 * C_con * τ * D := by have := C_con_pos; positivity
+  have h20 : 0 ≤ 2 * C_con * τ * D := by have := C_con_pos; positivity
   have hprod_int : Integrable (fun q : ℝ × ℝ => |f (vec2 q.1 q.2) * phiVert_d0 P τ (vec2 q.1 q.2)|) volume := by
     rw [Measure.volume_eq_prod]
     have hcc : Continuous (fun q : ℝ × ℝ => |f (vec2 q.1 q.2) * phiVert_d0 P τ (vec2 q.1 q.2)|) :=
@@ -954,26 +962,26 @@ private theorem pair_y_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
       rw [lintegral_prod_symm (f := fun q : ℝ × ℝ => ENNReal.ofReal |f (vec2 q.1 q.2) * phiVert_d0 P τ (vec2 q.1 q.2)|)
         (ENNReal.measurable_ofReal.comp hcc.measurable).aemeasurable]
       have hle_y : ∀ y : ℝ, ∫⁻ x : ℝ, ENNReal.ofReal |f (vec2 x y) * phiVert_d0 P τ (vec2 x y)| ≤
-          ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (20 * C_con * τ * D)) := fun y => by
+          ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (2 * C_con * τ * D)) := fun y => by
         calc _ ≤ ∫⁻ x : ℝ, ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * |phiVert_d0 P τ (vec2 x y)|) :=
               lintegral_mono fun x => ENNReal.ofReal_le_ofReal (by rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hftc x y) (abs_nonneg _))
           _ = ENNReal.ofReal ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * ∫⁻ x : ℝ, ENNReal.ofReal |phiVert_d0 P τ (vec2 x y)| := by
               simp_rw [ENNReal.ofReal_mul (p := (1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _))]
               exact lintegral_const_mul _ (ENNReal.measurable_ofReal.comp ((hV_c.comp (hvec_c.comp (continuous_id.prodMk continuous_const))).abs.measurable))
-          _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * ENNReal.ofReal (20 * C_con * τ * D) := by
+          _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * ENNReal.ofReal (2 * C_con * τ * D) := by
               gcongr
               rw [← ofReal_integral_eq_lintegral_ofReal (hslice_V y).1 (Eventually.of_forall fun _ => abs_nonneg _)]
               exact ENNReal.ofReal_le_ofReal (hslice_V y).2
           _ = _ := (ENNReal.ofReal_mul (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _))).symm
       have htot : (∫⁻ y : ℝ, ∫⁻ x : ℝ, ENNReal.ofReal |f (vec2 x y) * phiVert_d0 P τ (vec2 x y)|) ≤
-          ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * D)) := by
-        calc _ ≤ ∫⁻ y : ℝ, ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (20 * C_con * τ * D)) :=
+          ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * D)) := by
+        calc _ ≤ ∫⁻ y : ℝ, ENNReal.ofReal (((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (2 * C_con * τ * D)) :=
               lintegral_mono hle_y
-          _ = ENNReal.ofReal (∫ y : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (20 * C_con * τ * D)) :=
+          _ = ENNReal.ofReal (∫ y : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (2 * C_con * τ * D)) :=
               (ofReal_integral_eq_lintegral_ofReal
                 (((Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod).integral_prod_right.const_mul (1 / 2 : ℝ)).mul_const _)
                 (Eventually.of_forall fun _ => mul_nonneg (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _)) h20)).symm
-          _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * D)) := by
+          _ ≤ ENNReal.ofReal (((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * D)) := by
               apply ENNReal.ofReal_le_ofReal
               rw [integral_mul_const, integral_const_mul,
                 ← integral_prod_symm (f := fun q : ℝ × ℝ => |f' (vec2 q.1 q.2)|) (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod),
@@ -994,7 +1002,7 @@ private theorem pair_y_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
     congr 1; funext p; rw [vec2_fin2EquivProd]
   rw [hcomp, Measure.volume_eq_prod, integral_prod_symm _ (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_int)]
   calc ∫ y : ℝ, ∫ x : ℝ, |f (vec2 x y) * phiVert_d0 P τ (vec2 x y)|
-      ≤ ∫ y : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (20 * C_con * τ * D) := by
+      ≤ ∫ y : ℝ, ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (2 * C_con * τ * D) := by
         refine integral_mono (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hprod_int).integral_prod_right
           (((Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod).integral_prod_right.const_mul (1 / 2 : ℝ)).mul_const _) fun y => ?_
         have hslice_prod : Integrable (fun x => |f (vec2 x y) * phiVert_d0 P τ (vec2 x y)|) volume :=
@@ -1008,13 +1016,13 @@ private theorem pair_y_slice_L1 {L τ : ℝ} (_hL : 0 < L) (hτ0 : 0 < τ) (P : 
               integral_mono hslice_prod ((hslice_V y).1.const_mul _) fun x => by
                 rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hftc x y) (abs_nonneg _)
           _ = ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| := integral_const_mul _ _
-          _ ≤ ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (20 * C_con * τ * D) :=
+          _ ≤ ((1 / 2 : ℝ) * ∫ t : ℝ, |f' (vec2 t y)|) * (2 * C_con * τ * D) :=
               mul_le_mul_of_nonneg_left (hslice_V y).2 (mul_nonneg (by norm_num) (integral_nonneg fun _ => abs_nonneg _))
-    _ = ((1 / 2 : ℝ) * ∫ q : ℝ × ℝ, |f' (vec2 q.1 q.2)|) * (20 * C_con * τ * D) := by
+    _ = ((1 / 2 : ℝ) * ∫ q : ℝ × ℝ, |f' (vec2 q.1 q.2)|) * (2 * C_con * τ * D) := by
         rw [integral_mul_const, integral_const_mul,
           ← integral_prod_symm (f := fun q : ℝ × ℝ => |f' (vec2 q.1 q.2)|) (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hf'_prod),
           ← Measure.volume_eq_prod]
-    _ ≤ ((1 / 2 : ℝ) * Cf) * (20 * C_con * τ * D) := by
+    _ ≤ ((1 / 2 : ℝ) * Cf) * (2 * C_con * τ * D) := by
         have hback : ∫ q : ℝ × ℝ, |f' (vec2 q.1 q.2)| = ∫ p : Fin 2 → ℝ, |f' p| := by
           rw [← fin2EquivProd_measurePreserving.integral_comp' (g := fun q : ℝ × ℝ => |f' (vec2 q.1 q.2)|)]
           congr 1; funext p; rw [vec2_fin2EquivProd]
@@ -1028,11 +1036,11 @@ private def lagrangianB {L : ℝ} (P : Packing L) (τ : ℝ) (y₀ : ℝ) : ℝ 
 
 private theorem lagrangianB_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) :
-    Integrable (lagrangianB P τ) volume ∧ ∫ y₀, lagrangianB P τ y₀ ≤ 20 * C_con * τ * wastedArea P := by
+    Integrable (lagrangianB P τ) volume ∧ ∫ y₀, lagrangianB P τ y₀ ≤ 2 * C_con * τ * wastedArea P := by
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hH := hode.2.1
-  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hH.2.2.2.1 t y).differentiableAt)
       (fun y _ => by rw [(hH.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hH.2.2.2.2.1 t y)
       convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
@@ -1107,11 +1115,11 @@ private theorem lagrangianB_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
 
 private theorem lagrangianA_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) :
-    Integrable (lagrangianA P τ) volume ∧ ∫ x₀, lagrangianA P τ x₀ ≤ 20 * C_con * τ * wastedArea P := by
+    Integrable (lagrangianA P τ) volume ∧ ∫ x₀, lagrangianA P τ x₀ ≤ 2 * C_con * τ * wastedArea P := by
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hV := hode.2.2
-  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (60 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
+  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (265 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun x _ => (hV.2.2.2.1 t x).differentiableAt)
       (fun x _ => by rw [(hV.2.2.2.1 t x).deriv, Real.norm_eq_abs]; exact hV.2.2.2.2.1 t x)
       convex_univ (Set.mem_univ x₂) (Set.mem_univ x₁)
@@ -1224,7 +1232,7 @@ private theorem phiHoriz_d1_pt_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hH := hode.2.1
-  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hH.2.2.2.1 t y).differentiableAt)
       (fun y _ => by rw [(hH.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hH.2.2.2.2.1 t y)
       convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
@@ -1265,14 +1273,14 @@ private theorem phiHoriz_d1_pt_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (
 private theorem phiHoriz_d1_slice_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) (x : ℝ) :
     Integrable (fun y => |phiHoriz_d1 P τ (vec2 x y)|) volume ∧
-      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 20 * C_con * τ * wastedArea P := by
+      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 2 * C_con * τ * wastedArea P := by
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hH := hode.2.1
   have hder := phiHoriz_phiVert_derivs hL hτ0 hτ1 P
   have hB_int := lagrangianB_bound hL hτ0 hτ1 P
   have hpt_H : ∀ y, |phiHoriz_d1 P τ (vec2 x y)| ≤ lagrangianB P τ (y0Tau P τ x y) * (jacH P τ x (y0Tau P τ x y))⁻¹ := fun y => by
     have hp := phiHoriz_d1_pt_bound hL hτ0 hτ1 P (vec2 x y); rwa [vec2_zero, vec2_one] at hp
-  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hH.2.2.2.1 t y).differentiableAt)
       (fun y _ => by rw [(hH.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hH.2.2.2.2.1 t y)
       convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
@@ -1320,7 +1328,7 @@ private theorem phiVert_d0_pt_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hV := hode.2.2
-  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (60 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
+  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (265 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun x _ => (hV.2.2.2.1 t x).differentiableAt)
       (fun x _ => by rw [(hV.2.2.2.1 t x).deriv, Real.norm_eq_abs]; exact hV.2.2.2.2.1 t x)
       convex_univ (Set.mem_univ x₂) (Set.mem_univ x₁)
@@ -1361,14 +1369,14 @@ private theorem phiVert_d0_pt_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h
 private theorem phiVert_d0_slice_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) (y : ℝ) :
     Integrable (fun x => |phiVert_d0 P τ (vec2 x y)|) volume ∧
-      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 20 * C_con * τ * wastedArea P := by
+      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 2 * C_con * τ * wastedArea P := by
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hV := hode.2.2
   have hder := phiHoriz_phiVert_derivs hL hτ0 hτ1 P
   have hA_int := lagrangianA_bound hL hτ0 hτ1 P
   have hpt_V : ∀ x, |phiVert_d0 P τ (vec2 x y)| ≤ lagrangianA P τ (x0Tau P τ x y) * (jacV P τ y (x0Tau P τ x y))⁻¹ := fun x => by
     have hp := phiVert_d0_pt_bound hL hτ0 hτ1 P (vec2 x y); rwa [vec2_zero, vec2_one] at hp
-  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (60 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
+  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (265 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun x _ => (hV.2.2.2.1 t x).differentiableAt)
       (fun x _ => by rw [(hV.2.2.2.1 t x).deriv, Real.norm_eq_abs]; exact hV.2.2.2.2.1 t x)
       convex_univ (Set.mem_univ x₂) (Set.mem_univ x₁)
@@ -1413,14 +1421,14 @@ private theorem phiVert_d0_slice_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ)
 private theorem lagrangian_slice_bounds {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) :
     let D := wastedArea P
-    (Integrable (lagrangianB P τ) volume ∧ ∫ y₀, lagrangianB P τ y₀ ≤ 20 * C_con * τ * D) ∧
-    (Integrable (lagrangianA P τ) volume ∧ ∫ x₀, lagrangianA P τ x₀ ≤ 20 * C_con * τ * D) ∧
+    (Integrable (lagrangianB P τ) volume ∧ ∫ y₀, lagrangianB P τ y₀ ≤ 2 * C_con * τ * D) ∧
+    (Integrable (lagrangianA P τ) volume ∧ ∫ x₀, lagrangianA P τ x₀ ≤ 2 * C_con * τ * D) ∧
     (∀ p, |phiHoriz_d1 P τ p| ≤ lagrangianB P τ (y0Tau P τ (p 0) (p 1)) * (jacH P τ (p 0) (y0Tau P τ (p 0) (p 1)))⁻¹) ∧
     (∀ p, |phiVert_d0 P τ p| ≤ lagrangianA P τ (x0Tau P τ (p 0) (p 1)) * (jacV P τ (p 1) (x0Tau P τ (p 0) (p 1)))⁻¹) ∧
     (∀ x : ℝ, Integrable (fun y => |phiHoriz_d1 P τ (vec2 x y)|) volume ∧
-      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 20 * C_con * τ * D) ∧
+      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 2 * C_con * τ * D) ∧
     (∀ y : ℝ, Integrable (fun x => |phiVert_d0 P τ (vec2 x y)|) volume ∧
-      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 20 * C_con * τ * D) :=
+      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 2 * C_con * τ * D) :=
   ⟨lagrangianB_bound hL hτ0 hτ1 P, lagrangianA_bound hL hτ0 hτ1 P,
    phiHoriz_d1_pt_bound hL hτ0 hτ1 P, phiVert_d0_pt_bound hL hτ0 hτ1 P,
    phiHoriz_d1_slice_bound hL hτ0 hτ1 P, phiVert_d0_slice_bound hL hτ0 hτ1 P⟩
@@ -1431,29 +1439,29 @@ theorem transverse_and_product_bounds {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) 
     (P : Packing L) :
     let D := wastedArea P
     (∀ x : ℝ, Integrable (fun y => |phiHoriz_d1 P τ (vec2 x y)|) volume ∧
-      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 20 * C_con * τ * D) ∧
+      ∫ y : ℝ, |phiHoriz_d1 P τ (vec2 x y)| ≤ 2 * C_con * τ * D) ∧
     (∀ y : ℝ, Integrable (fun x => |phiVert_d0 P τ (vec2 x y)|) volume ∧
-      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 20 * C_con * τ * D) ∧
+      ∫ x : ℝ, |phiVert_d0 P τ (vec2 x y)| ≤ 2 * C_con * τ * D) ∧
     (Integrable (fun p => |phiVert_d0 P τ p| * |phiHoriz_d1 P τ p|) volume ∧
-      ∫ p : Fin 2 → ℝ, |phiVert_d0 P τ p| * |phiHoriz_d1 P τ p| ≤ (20 * C_con * τ * D) ^ 2) ∧
+      ∫ p : Fin 2 → ℝ, |phiVert_d0 P τ p| * |phiHoriz_d1 P τ p| ≤ (2 * C_con * τ * D) ^ 2) ∧
     (Integrable (fun p => |vTauField P τ p * phiHoriz_d1 P τ p|) volume ∧
-      ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiHoriz_d1 P τ p| ≤ 120 * C_con ^ 2 * τ * D ^ 2) ∧
+      ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiHoriz_d1 P τ p| ≤ 3 * C_con ^ 2 * τ * D ^ 2) ∧
     (Integrable (fun p => |vTauField P τ p * phiVert_d0 P τ p|) volume ∧
-      ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiVert_d0 P τ p| ≤ 120 * C_con ^ 2 * τ * D ^ 2) ∧
+      ∫ p : Fin 2 → ℝ, |vTauField P τ p * phiVert_d0 P τ p| ≤ 3 * C_con ^ 2 * τ * D ^ 2) ∧
     (Integrable (fun p => |phiVert_d0 P τ p| * hTauField P τ p) volume ∧
-      ∫ p : Fin 2 → ℝ, |phiVert_d0 P τ p| * hTauField P τ p ≤ 400 * C_con ^ 2 * τ ^ 2 * D ^ 2) := by
+      ∫ p : Fin 2 → ℝ, |phiVert_d0 P τ p| * hTauField P τ p ≤ 4 * C_con ^ 2 * τ ^ 2 * D ^ 2) := by
   intro D
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hode := wHV_tau_ode_hyps hL hτ0 hτ1 P
   have hM := hode.1; have hH := hode.2.1; have hV := hode.2.2
   have hder := phiHoriz_phiVert_derivs hL hτ0 hτ1 P
   have hD_nn : 0 ≤ D := wastedArea_nonneg P
-  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+  have hwH_lip : ∀ t y₁ y₂, |wH_tau P τ t y₁ - wH_tau P τ t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hH.2.2.2.1 t y).differentiableAt)
       (fun y _ => by rw [(hH.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hH.2.2.2.2.1 t y)
       convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
     simpa [Real.norm_eq_abs] using h
-  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (60 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
+  have hwV_lip : ∀ t x₁ x₂, |wV_tau P τ t x₁ - wV_tau P τ t x₂| ≤ (265 * K1_mol2D * τ) * |x₁ - x₂| := fun t x₁ x₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun x _ => (hV.2.2.2.1 t x).differentiableAt)
       (fun x _ => by rw [(hV.2.2.2.1 t x).deriv, Real.norm_eq_abs]; exact hV.2.2.2.2.1 t x)
       convex_univ (Set.mem_univ x₂) (Set.mem_univ x₁)
@@ -1468,7 +1476,7 @@ theorem transverse_and_product_bounds {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) 
     mul_nonneg (by norm_num) (setIntegral_nonneg measurableSet_Icc fun _ _ => mul_nonneg (abs_nonneg _) (hvarH.1 _ _ _).le)
   rcases lagrangian_slice_bounds hL hτ0 hτ1 P with ⟨hB_int, hA_int, hpt_H, hpt_V, hslice_H, hslice_V⟩
   have hprod_29 : Integrable (fun p => |phiVert_d0 P τ p| * |phiHoriz_d1 P τ p|) volume ∧
-      ∫ p : Fin 2 → ℝ, |phiVert_d0 P τ p| * |phiHoriz_d1 P τ p| ≤ (20 * C_con * τ * D) ^ 2 := by
+      ∫ p : Fin 2 → ℝ, |phiVert_d0 P τ p| * |phiHoriz_d1 P τ p| ≤ (2 * C_con * τ * D) ^ 2 := by
     have hcp := charPsi_2D_product_bound hvh.1.1.1 (hvh.1.1.2.1 0) (hvh.1.1.2.1 1)
       hM.2.2.1 hM.2.2.2 (fun p => (hvh.1.2.2.2.1 p).trans hM.2.1)
       (fun p => hvh.1.2.2.2.2.2.2.1 0 p) (fun p => hvh.1.2.2.2.2.2.2.1 1 p)
@@ -1498,15 +1506,15 @@ theorem transverse_and_product_bounds {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) 
         (Eventually.of_forall fun p => by rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (abs_nonneg _) (abs_nonneg _))]; exact hdom p)
     refine ⟨hint, (integral_mono hint hcp.2.1 hdom).trans (hcp.2.2.trans ?_)⟩
     have hBn : 0 ≤ ∫ u, lagrangianB P τ u := integral_nonneg hB_nn
-    have h20 : 0 ≤ 20 * C_con * τ * D := by have := C_con_pos; positivity
+    have h20 : 0 ≤ 2 * C_con * τ * D := by have := C_con_pos; positivity
     rw [sq]; exact mul_le_mul hA_int.2 hB_int.2 hBn h20
-  have hvH := pair_x_slice_L1 hL hτ0 P hder.1.2.2.2.1 hslice_H (vTauField P τ) (vTauField_d1 P τ 1) (12 * C_con * D)
+  have hvH := pair_x_slice_L1 hL hτ0 P hder.1.2.2.2.1 hslice_H (vTauField P τ) (vTauField_d1 P τ 1) (3 * C_con * D)
     hvh.1.1.1 (hvh.1.1.2.1 1) (hvh.1.2.2.2.2.2.2.1 1) hvh.1.2.1 (hvh.1.2.2.2.2.2.2.2.2.1 1).1
     (hvh.1.2.2.2.2.2.2.2.2.1 1).2 (by have := C_con_pos; positivity)
-  have hvV := pair_y_slice_L1 hL hτ0 P hder.1.2.2.2.2.1 hslice_V (vTauField P τ) (vTauField_d1 P τ 0) (12 * C_con * D)
+  have hvV := pair_y_slice_L1 hL hτ0 P hder.1.2.2.2.2.1 hslice_V (vTauField P τ) (vTauField_d1 P τ 0) (3 * C_con * D)
     hvh.1.1.1 (hvh.1.1.2.1 0) (hvh.1.2.2.2.2.2.2.1 0) hvh.1.2.1 (hvh.1.2.2.2.2.2.2.2.2.1 0).1
     (hvh.1.2.2.2.2.2.2.2.2.1 0).2 (by have := C_con_pos; positivity)
-  have hhV := pair_y_slice_L1 hL hτ0 P hder.1.2.2.2.2.1 hslice_V (hTauField P τ) (hTauField_d1 P τ 0) (40 * C_con * τ * D)
+  have hhV := pair_y_slice_L1 hL hτ0 P hder.1.2.2.2.2.1 hslice_V (hTauField P τ) (hTauField_d1 P τ 0) (4 * C_con * τ * D)
     hvh.2.1.1 (hvh.2.1.2 0) (hvh.2.2.2.2.2.1 0) hvh.2.2.1 (hvh.2.2.2.2.2.2.1 0).1
     (hvh.2.2.2.2.2.2.1 0).2 (by have := C_con_pos; positivity)
   have hhV_eq : (fun p : Fin 2 → ℝ => |hTauField P τ p * phiVert_d0 P τ p|) =

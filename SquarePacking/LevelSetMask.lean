@@ -27,25 +27,56 @@ open scoped ENNReal
 
 /-! ## Section 1: Explicit Universal Constants and the Smoothed Sine-Tilt Field -/
 
-/-- Explicit derivative bound constant for the smooth level-set product mask. -/
-def C_mask : ℝ := (200 * K1_mol2D ^ 2 + 200 * K2_mol2D + 200 * K1_mol2D + 100) * C_con + K1_mol2D
+/-- Explicit `L^∞` first-derivative constant for the smooth level-set product mask (`O(1)`). -/
+def C_mask_inf : ℝ := (3 / 2 : ℝ) * K1_mol2D
 
-/-- Explicit weighted approximation, collar, and tail constant for the level-set mask. -/
-def C_mask_weighted : ℝ := (3000 + 200 * K1_mol2D) * C_con
+/-- Explicit `L^1` first-derivative constant for the smooth level-set product mask. -/
+def C_mask_d1 : ℝ := 40 * C_con
+
+/-- Explicit `L^1` second-derivative constant for the smooth level-set product mask. -/
+def C_mask_d2 : ℝ := 120 * K1_mol2D * C_con
+
+/-- Explicit `L^1` third-derivative constant for the smooth level-set product mask. -/
+def C_mask_d3 : ℝ := (150 * K1_mol2D ^ 2 + 60 * K2_mol2D) * C_con
+
+/-- Explicit weighted approximation constant for the level-set mask. -/
+def C_mask_weighted : ℝ := 160 * C_con
+
+/-- Explicit weighted gradient constant for the level-set mask. -/
+def C_mask_grad_w : ℝ := (80 + 80 * K1_mol2D) * C_con
+
+/-- Explicit far-shell tail constant for the level-set mask. -/
+def C_mask_tail : ℝ := 80 * C_con
 
 /-- Explicit constant for the fixed-phase harmonic flux inequality. -/
-def C_flux : ℝ := 1 + 41 * C_mask + 28 * C_mask_weighted
+def C_flux : ℝ :=
+  1 + (2 + 1 / 12 : ℝ) * C_mask_d2 + (11 / 10 : ℝ) * C_mask_weighted + (5 / 4 : ℝ) * C_mask_grad_w
 
-theorem C_mask_pos : 0 < C_mask := by
-  unfold C_mask K1_mol2D K2_mol2D; have := C_con_pos; positivity
+theorem C_mask_inf_pos : 0 < C_mask_inf := by
+  unfold C_mask_inf K1_mol2D; positivity
+
+theorem C_mask_d1_pos : 0 < C_mask_d1 := by
+  unfold C_mask_d1; have := C_con_pos; positivity
+
+theorem C_mask_d2_pos : 0 < C_mask_d2 := by
+  unfold C_mask_d2 K1_mol2D; have := C_con_pos; positivity
+
+theorem C_mask_d3_pos : 0 < C_mask_d3 := by
+  unfold C_mask_d3 K1_mol2D K2_mol2D; have := C_con_pos; positivity
 
 theorem C_mask_weighted_pos : 0 < C_mask_weighted := by
-  unfold C_mask_weighted K1_mol2D; have := C_con_pos; positivity
+  unfold C_mask_weighted; have := C_con_pos; positivity
+
+theorem C_mask_grad_w_pos : 0 < C_mask_grad_w := by
+  unfold C_mask_grad_w K1_mol2D; have := C_con_pos; positivity
+
+theorem C_mask_tail_pos : 0 < C_mask_tail := by
+  unfold C_mask_tail; have := C_con_pos; positivity
 
 theorem C_flux_pos : 0 < C_flux := by
-  unfold C_flux; have := C_mask_pos; have := C_mask_weighted_pos; positivity
+  unfold C_flux; have := C_mask_d2_pos; have := C_mask_weighted_pos; have := C_mask_grad_w_pos; positivity
 
-/-- Smoothed sine-tilt field `mol2D (1/20) * tileField P (truncSinWeight 1)`. -/
+/-- Smoothed sine-tilt field `mol2D (1/125) * tileField P (truncSinWeight 1)`. -/
 def sTilde {L : ℝ} (P : Packing L) : (Fin 2 → ℝ) → ℝ :=
   smoothTileField P (truncSinWeight 1)
 
@@ -79,16 +110,16 @@ theorem sTilde_props {L : ℝ} (hL : 0 < L) (P : Packing L) :
     rcases le_max_iff.mp hx with h0 | h1
     · linarith only [h0, hm.1]
     · linarith only [h1, hm.2]
-  have hmol_int : Integrable (mol2D (1 / 20)) volume := by
-    refine (mol2D_continuous (1 / 20)).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
-      (isCompact_univ_pi fun _ => isCompact_Icc (a := -(1 / 20 : ℝ)) (b := 1 / 20)) fun z hz => ?_)
+  have hmol_int : Integrable (mol2D (1 / 125)) volume := by
+    refine (mol2D_continuous (1 / 125)).integrable_of_hasCompactSupport (HasCompactSupport.of_support_subset_isCompact
+      (isCompact_univ_pi fun _ => isCompact_Icc (a := -(1 / 125 : ℝ)) (b := 1 / 125)) fun z hz => ?_)
     by_contra hnot; apply hz; rw [Set.mem_univ_pi] at hnot; push Not at hnot; rcases hnot with ⟨i, hi⟩
     rw [Set.mem_Icc, not_and_or, not_le, not_le] at hi
     refine mol2D_zero_of_normSq_ge (by norm_num) ?_
     fin_cases i
-    · change z 0 < -(1 / 20 : ℝ) ∨ 1 / 20 < z 0 at hi
+    · change z 0 < -(1 / 125 : ℝ) ∨ 1 / 125 < z 0 at hi
       rcases hi with h | h <;> nlinarith only [h, sq_nonneg (z 1)]
-    · change z 1 < -(1 / 20 : ℝ) ∨ 1 / 20 < z 1 at hi
+    · change z 1 < -(1 / 125 : ℝ) ∨ 1 / 125 < z 1 at hi
       rcases hi with h | h <;> nlinarith only [h, sq_nonneg (z 0)]
   refine ⟨hreg.1, hreg.2.1, ?_, fun x hx => hreg.2.2.2.1 x (hnot_sym x hx),
     fun a x hx => hreg.2.2.2.2 a x (hnot_sym x hx), hreg.2.2.1, ?_, ?_, ?_⟩
@@ -96,21 +127,21 @@ theorem sTilde_props {L : ℝ} (hL : 0 < L) (P : Packing L) :
     constructor
     · exact Finset.sum_nonneg fun q _ => mul_nonneg (by rw [hw_eq]; exact (sinTilt_bounds _).1)
         (setIntegral_nonneg q.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _)
-    · have hsub_int : Integrable (fun y : Fin 2 → ℝ => mol2D (1 / 20) (x - y)) volume := hmol_int.comp_sub_left x
-      calc ∑ q ∈ P.squares, truncSinWeight 1 q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x - y)
-          ≤ ∑ q ∈ P.squares, 1 * ∫ y in q.openRegion, mol2D (1 / 20) (x - y) := by
+    · have hsub_int : Integrable (fun y : Fin 2 → ℝ => mol2D (1 / 125) (x - y)) volume := hmol_int.comp_sub_left x
+      calc ∑ q ∈ P.squares, truncSinWeight 1 q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x - y)
+          ≤ ∑ q ∈ P.squares, 1 * ∫ y in q.openRegion, mol2D (1 / 125) (x - y) := by
             refine Finset.sum_le_sum fun q _ => mul_le_mul_of_nonneg_right ?_
               (setIntegral_nonneg q.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _)
             rw [hw_eq]
             exact (sinTilt_bounds _).2.1.trans (div_le_one_of_le₀
               (by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by norm_num)) (Real.sqrt_nonneg _))
-        _ = ∫ y in ⋃ q ∈ P.squares, q.openRegion, mol2D (1 / 20) (x - y) := by
+        _ = ∫ y in ⋃ q ∈ P.squares, q.openRegion, mol2D (1 / 125) (x - y) := by
             simp_rw [one_mul]
             rw [← integral_biUnion_finset P.squares (fun q _ => q.openRegion_measurableSet)
               P.pairwiseDisjoint (fun q _ => hsub_int.integrableOn)]
-        _ ≤ ∫ y : Fin 2 → ℝ, mol2D (1 / 20) (x - y) :=
+        _ ≤ ∫ y : Fin 2 → ℝ, mol2D (1 / 125) (x - y) :=
             setIntegral_le_integral hsub_int (Eventually.of_forall fun _ => mol2D_nonneg (by norm_num) _)
-        _ = 1 := by rw [integral_sub_left_eq_self (mol2D (1 / 20)) volume x, integral_mol2D (by norm_num)]
+        _ = 1 := by rw [integral_sub_left_eq_self (mol2D (1 / 125)) volume x, integral_mol2D (by norm_num)]
   · intro a; fin_cases a
     · change Integrable (smoothTileField_d1 P (truncSinWeight 1) 0) volume ∧
         ∫ x, |smoothTileField_d1 P (truncSinWeight 1) 0 x| ≤ C_con * wastedArea P
@@ -119,22 +150,32 @@ theorem sTilde_props {L : ℝ} (hL : 0 < L) (P : Packing L) :
         ∫ x, |smoothTileField_d1 P (truncSinWeight 1) 1 x| ≤ C_con * wastedArea P
       exact ⟨hg1.2.1, by simpa only [mul_one] using hg1.2.2⟩
   · intro q hq x hx; unfold sTilde; rw [smoothTileField_eq_sum]
-    have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 20) (by norm_num) (q.openRegion_subset_closedRegion hx)
-    have hsingle : truncSinWeight 1 q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x - y) ≤
-        ∑ q' ∈ P.squares, truncSinWeight 1 q'.angle * ∫ y in q'.openRegion, mol2D (1 / 20) (x - y) :=
+    have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 125) (by norm_num) (q.openRegion_subset_closedRegion hx)
+    have hsingle : truncSinWeight 1 q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x - y) ≤
+        ∑ q' ∈ P.squares, truncSinWeight 1 q'.angle * ∫ y in q'.openRegion, mol2D (1 / 125) (x - y) :=
       Finset.single_le_sum
-        (f := fun q' : UnitSquare => truncSinWeight 1 q'.angle * ∫ y in q'.openRegion, mol2D (1 / 20) (x - y))
+        (f := fun q' : UnitSquare => truncSinWeight 1 q'.angle * ∫ y in q'.openRegion, mol2D (1 / 125) (x - y))
         (fun q' _ => mul_nonneg (by rw [hw_eq]; exact (sinTilt_bounds _).1)
           (setIntegral_nonneg q'.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _)) hq
     rw [hw_eq] at hsingle
     have hmul := mul_le_mul_of_nonneg_left hqd (sinTilt_bounds q.angle).1
     calc sinTilt q.angle = 4 * (sinTilt q.angle * (1 / 4 : ℝ)) := by ring
-      _ ≤ 4 * (sinTilt q.angle * ∫ y in q.openRegion, mol2D (1 / 20) (x - y)) :=
+      _ ≤ 4 * (sinTilt q.angle * ∫ y in q.openRegion, mol2D (1 / 125) (x - y)) :=
           mul_le_mul_of_nonneg_left hmul (by norm_num)
-      _ ≤ 4 * ∑ q' ∈ P.squares, truncSinWeight 1 q'.angle * ∫ y in q'.openRegion, mol2D (1 / 20) (x - y) :=
+      _ ≤ 4 * ∑ q' ∈ P.squares, truncSinWeight 1 q'.angle * ∫ y in q'.openRegion, mol2D (1 / 125) (x - y) :=
           mul_le_mul_of_nonneg_left hsingle (by norm_num)
   · intro q hq x hx
     unfold sTilde; rw [smoothTileField_eq_on_innerBox P (truncSinWeight 1) hq hx, hw_eq]
+
+/-- `sTilde P` equals `sinTilt q.angle` identically on `q.innerBox125`. -/
+theorem sTilde_eq_on_innerBox125 {L : ℝ} (P : Packing L) {q : UnitSquare} (hq : q ∈ P.squares)
+    {x : Fin 2 → ℝ} (hx : x ∈ q.innerBox125) :
+    sTilde P x = sinTilt q.angle := by
+  unfold sTilde
+  rw [smoothTileField_eq_on_innerBox125 P (truncSinWeight 1) hq hx]
+  unfold truncSinWeight
+  exact min_eq_left ((sinTilt_bounds q.angle).2.1.trans (div_le_one_of_le₀
+    (by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by norm_num)) (Real.sqrt_nonneg _)))
 
 /-! ## Section 2: Smooth Level-Set Product Mask Bundle -/
 
@@ -159,60 +200,60 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
       ((∀ i x, HasDerivAt (fun s : ℝ => G (x + s • stdBasis2 i)) (d1 i x) 0) ∧
         (∀ i j x, HasDerivAt (fun s : ℝ => d1 i (x + s • stdBasis2 j)) (d2 i j x) 0) ∧
         (∀ i j l x, HasDerivAt (fun s : ℝ => d2 i j (x + s • stdBasis2 l)) (d3 i j l x) 0)) ∧
-      ((∀ i x, |d1 i x| ≤ C_mask) ∧
-        (∀ i, Integrable (d1 i) volume ∧ ∫ x, |d1 i x| ≤ (C_mask / a) * D) ∧
-        (∀ i j, Integrable (d2 i j) volume ∧ ∫ x, |d2 i j x| ≤ C_mask * D) ∧
-        (∀ i j l, Integrable (d3 i j l) volume ∧ ∫ x, |d3 i j l x| ≤ C_mask * D)) ∧
+      ((∀ i x, |d1 i x| ≤ C_mask_inf) ∧
+        (∀ i, Integrable (d1 i) volume ∧ ∫ x, |d1 i x| ≤ (C_mask_d1 / a) * D) ∧
+        (∀ i j, Integrable (d2 i j) volume ∧ ∫ x, |d2 i j x| ≤ C_mask_d2 * D) ∧
+        (∀ i j l, Integrable (d3 i j l) volume ∧ ∫ x, |d3 i j l x| ≤ C_mask_d3 * D)) ∧
       ((∀ q ∈ P.squares, a ≤ sinTilt q.angle → ∀ x ∈ q.openRegion, g0 x = 0) ∧
-        (∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
-          (1 - ∫ x in q.openRegion, g0 x) * (sinTilt q.angle) ^ 2 ≤ C_mask_weighted * D)) ∧
+        (∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
+          (1 - ∫ x in q.openRegion, g0 x) * (sinTilt q.angle) ^ 2 ≤ (1 / 256 : ℝ) * C_con * D)) ∧
       ((∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| ≤ C_mask_weighted * D) ∧
-        (∀ i, ∑ q ∈ P.squares, sinTilt q.angle * ∫ x in q.openRegion, |d1 i x| ≤ C_mask_weighted * D)) ∧
-      (∑ q ∈ P.squares.filter (fun q => 8 * a < sinTilt q.angle),
-        sinTilt q.angle * ∫ x in q.openRegion, G x ≤ (C_mask_weighted / a) * D) := by
+        (∀ i, ∑ q ∈ P.squares, sinTilt q.angle * ∫ x in q.openRegion, |d1 i x| ≤ C_mask_grad_w * D)) ∧
+      (∑ q ∈ P.squares.filter (fun q => 2 * a < sinTilt q.angle),
+        sinTilt q.angle * ∫ x in q.openRegion, G x ≤ (C_mask_tail / a) * D) := by
   intro D R_supp
   classical
-  -- Step 1: Geometric scale ladder `μ j = 4^j * a` (`j < M`, `M ≥ 2`, `μ (M - 1) ∈ (1/8, 1/2]`)
-  have hex_top : ∃ n : ℕ, (1 / 8 : ℝ) < (4 : ℝ) ^ n * a := by
-    obtain ⟨N, hN⟩ := exists_nat_gt (1 / (8 * a))
+  -- Step 1: Geometric scale ladder `μ j = 2^j * a` (`j < M`, `M ≥ 2`, `μ (M - 1) ∈ (3/8, 3/4]`)
+  have hex_top : ∃ n : ℕ, (3 / 8 : ℝ) < (2 : ℝ) ^ n * a := by
+    obtain ⟨N, hN⟩ := exists_nat_gt (3 / (8 * a))
     refine ⟨N, ?_⟩
-    have h4_all : ∀ n : ℕ, (n : ℝ) ≤ (4 : ℝ) ^ n := fun n => by
+    have h2_all : ∀ n : ℕ, (n : ℝ) ≤ (2 : ℝ) ^ n := fun n => by
       induction n with
       | zero => norm_num
       | succ n ihn =>
-        have h1 : (1 : ℝ) ≤ (4 : ℝ) ^ n := one_le_pow₀ (by norm_num)
+        have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ n := one_le_pow₀ (by norm_num)
         calc ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by push_cast; ring
-          _ ≤ (4 : ℝ) ^ n + (4 : ℝ) ^ n := add_le_add ihn h1
-          _ ≤ (4 : ℝ) ^ (n + 1) := by rw [pow_succ]; linarith only [h1]
-    have h4 : (N : ℝ) ≤ (4 : ℝ) ^ N := h4_all N
-    have h1 : 1 / 8 < (N : ℝ) * a := by
-      have h' : 1 < (N : ℝ) * (8 * a) := (div_lt_iff₀ (by positivity : (0 : ℝ) < 8 * a)).mp hN
+          _ ≤ (2 : ℝ) ^ n + (2 : ℝ) ^ n := add_le_add ihn h1
+          _ = (2 : ℝ) ^ (n + 1) := by rw [pow_succ]; ring
+    have h2 : (N : ℝ) ≤ (2 : ℝ) ^ N := h2_all N
+    have h1 : 3 / 8 < (N : ℝ) * a := by
+      have h' : 3 < (N : ℝ) * (8 * a) := (div_lt_iff₀ (by positivity : (0 : ℝ) < 8 * a)).mp hN
       linarith only [h']
-    linarith only [h1, mul_le_mul_of_nonneg_right h4 ha0.le]
+    linarith only [h1, mul_le_mul_of_nonneg_right h2 ha0.le]
   let m_top : ℕ := Nat.find hex_top
-  have hm_top_gt : (1 / 8 : ℝ) < (4 : ℝ) ^ m_top * a := Nat.find_spec hex_top
+  have hm_top_gt : (3 / 8 : ℝ) < (2 : ℝ) ^ m_top * a := Nat.find_spec hex_top
   have hm_top_pos : 1 ≤ m_top := by
     by_contra h0; push Not at h0
     have hm0 : m_top = 0 := by omega
     rw [hm0, pow_zero, one_mul] at hm_top_gt; linarith only [hm_top_gt, ha1]
-  have hm_top_le : (4 : ℝ) ^ m_top * a ≤ 1 / 2 := by
-    have hprev : ¬ ((1 / 8 : ℝ) < (4 : ℝ) ^ (m_top - 1) * a) := Nat.find_min hex_top (by omega)
+  have hm_top_le : (2 : ℝ) ^ m_top * a ≤ 3 / 4 := by
+    have hprev : ¬ ((3 / 8 : ℝ) < (2 : ℝ) ^ (m_top - 1) * a) := Nat.find_min hex_top (by omega)
     push Not at hprev
-    have hpow : (4 : ℝ) ^ m_top = 4 * (4 : ℝ) ^ (m_top - 1) := by
+    have hpow : (2 : ℝ) ^ m_top = 2 * (2 : ℝ) ^ (m_top - 1) := by
       conv_lhs => rw [show m_top = (m_top - 1) + 1 by omega, pow_succ, mul_comm]
     rw [hpow]; linarith only [hprev]
   let M : ℕ := m_top + 1
   have hM2 : 2 ≤ M := by omega
-  let μ : ℕ → ℝ := fun j => (4 : ℝ) ^ j * a
+  let μ : ℕ → ℝ := fun j => (2 : ℝ) ^ j * a
   let Rj : ℕ → ℝ := fun j => 1 / μ j
   have hμ_pos : ∀ j, 0 < μ j := fun j => by dsimp only [μ]; positivity
   have hμ_ge_a : ∀ j, a ≤ μ j := fun j => by
-    dsimp only [μ]; have h1 : (1 : ℝ) ≤ (4 : ℝ) ^ j := one_le_pow₀ (by norm_num); nlinarith only [h1, ha0]
-  have hμ_le_half : ∀ j < M, μ j ≤ 1 / 2 := fun j hj => by
+    dsimp only [μ]; have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ j := one_le_pow₀ (by norm_num); nlinarith only [h1, ha0]
+  have hμ_le_34 : ∀ j < M, μ j ≤ 3 / 4 := fun j hj => by
     dsimp only [μ]
-    have hpow : (4 : ℝ) ^ j ≤ (4 : ℝ) ^ m_top := pow_le_pow_right₀ (by norm_num) (by omega)
+    have hpow : (2 : ℝ) ^ j ≤ (2 : ℝ) ^ m_top := pow_le_pow_right₀ (by norm_num) (by omega)
     exact (mul_le_mul_of_nonneg_right hpow ha0.le).trans hm_top_le
-  have hμ_top_gt : (1 / 8 : ℝ) < μ (M - 1) := by
+  have hμ_top_gt : (3 / 8 : ℝ) < μ (M - 1) := by
     dsimp only [μ, M]; simpa using hm_top_gt
   have hRj_pos : ∀ j, 0 < Rj j := fun j => by dsimp only [Rj]; exact one_div_pos.mpr (hμ_pos j)
   have hRj_le : ∀ j, Rj j ≤ 1 / a := fun j => by
@@ -221,23 +262,23 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
   let sT := sTilde P
   let dsT := sTilde_d1 P
   have hsT := sTilde_props hL P
-  let Ω : ℕ → Set (Fin 2 → ℝ) := fun j => {x | (1 / 16 : ℝ) * μ j < sT x ∧ sT x < (1 / 4 : ℝ) * μ j}
+  let Ω : ℕ → Set (Fin 2 → ℝ) := fun j => {x | (1 / 8 : ℝ) * μ j < sT x ∧ sT x < (1 / 4 : ℝ) * μ j}
   have hΩ_meas : ∀ j, MeasurableSet (Ω j) := fun j =>
     (isOpen_lt continuous_const hsT.1).measurableSet.inter (isOpen_lt hsT.1 continuous_const).measurableSet
   have hΩ_disj : Pairwise fun j1 j2 : ℕ => Disjoint (Ω j1) (Ω j2) := by
     intro j1 j2 hne
     rw [Set.disjoint_left]; intro x h1 h2
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have h4 : 4 * μ j1 ≤ μ j2 := by
+    · have hμ_le : 2 * μ j1 ≤ μ j2 := by
         dsimp only [μ]
-        have hp : (4 : ℝ) ^ (j1 + 1) ≤ (4 : ℝ) ^ j2 := pow_le_pow_right₀ (by norm_num) hlt
+        have hp : (2 : ℝ) ^ (j1 + 1) ≤ (2 : ℝ) ^ j2 := pow_le_pow_right₀ (by norm_num) hlt
         rw [pow_succ'] at hp; nlinarith only [hp, ha0]
-      linarith only [h1.2, h2.1, h4]
-    · have h4 : 4 * μ j2 ≤ μ j1 := by
+      linarith only [h1.2, h2.1, hμ_le]
+    · have hμ_le : 2 * μ j2 ≤ μ j1 := by
         dsimp only [μ]
-        have hp : (4 : ℝ) ^ (j2 + 1) ≤ (4 : ℝ) ^ j1 := pow_le_pow_right₀ (by norm_num) hgt
+        have hp : (2 : ℝ) ^ (j2 + 1) ≤ (2 : ℝ) ^ j1 := pow_le_pow_right₀ (by norm_num) hgt
         rw [pow_succ'] at hp; nlinarith only [hp, ha0]
-      linarith only [h2.2, h1.1, h4]
+      linarith only [h2.2, h1.1, hμ_le]
   let B : ℕ → ℝ := fun j => ∫ x in Ω j, (|dsT 0 x| + |dsT 1 x|)
   have hB_nn : ∀ j, 0 ≤ B j := fun j => setIntegral_nonneg (hΩ_meas j) fun _ _ => by positivity
   have hdsT_sum_int : Integrable (fun x => |dsT 0 x| + |dsT 1 x|) volume :=
@@ -336,6 +377,8 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
     exact ⟨hF0c, hF0d1c, hF0bd, hF0supp, hF0d1supp, hF0der, fun i => ⟨hF0d1_int i, heach_L1 i⟩, hsum_L1⟩
   have hK1_pos : (0 : ℝ) < K1_mol2D := by unfold K1_mol2D; norm_num
   have hK2_pos : (0 : ℝ) < K2_mol2D := by unfold K2_mol2D; norm_num
+  have hK1inf_pos : (0 : ℝ) < K1_mol2D_inf := by unfold K1_mol2D_inf; norm_num
+  have hK2inf_pos : (0 : ℝ) < K2_mol2D_inf := by unfold K2_mol2D_inf; norm_num
   -- Step 4: Mollified shell `F j` `C³_c` bounds
   have hF_props : ∀ j : ℕ,
       (Continuous (F j) ∧ (∀ i, Continuous (F_d1 j i)) ∧
@@ -530,12 +573,12 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
       ((∀ i x, HasDerivAt (fun s : ℝ => Gseq n (x + s • stdBasis2 i)) (G1seq n i x) 0) ∧
         (∀ i1 i2 x, HasDerivAt (fun s : ℝ => G1seq n i1 (x + s • stdBasis2 i2)) (G2seq n i1 i2 x) 0) ∧
         (∀ i1 i2 i3 x, HasDerivAt (fun s : ℝ => G2seq n i1 i2 (x + s • stdBasis2 i3)) (G3seq n i1 i2 i3 x) 0)) ∧
-      ((∀ i x, |G1seq n i x| ≤ (1 / 3 : ℝ) * K1_mol2D * μ n) ∧
-        (∀ i1 i2 x, |G2seq n i1 i2 x| ≤ (((2 / 3 : ℝ) * K1_mol2D ^ 2 + K2_mol2D) / 15) * (μ n) ^ 2) ∧
+      ((∀ i x, |G1seq n i x| ≤ K1_mol2D * μ n) ∧
+        (∀ i1 i2 x, |G2seq n i1 i2 x| ≤ ((2 * K1_mol2D ^ 2 + K2_mol2D) / 3) * (μ n) ^ 2) ∧
         (∀ i, Integrable (G1seq n i) volume ∧ ∫ x, |G1seq n i x| ≤ (20 / a) * ∑ j ∈ Finset.range n, B j) ∧
-        (∀ i1 i2, Integrable (G2seq n i1 i2) volume ∧ ∫ x, |G2seq n i1 i2 x| ≤ (100 / 3 : ℝ) * K1_mol2D * ∑ j ∈ Finset.range n, B j) ∧
+        (∀ i1 i2, Integrable (G2seq n i1 i2) volume ∧ ∫ x, |G2seq n i1 i2 x| ≤ 60 * K1_mol2D * ∑ j ∈ Finset.range n, B j) ∧
         (∀ i1 i2 i3, Integrable (G3seq n i1 i2 i3) volume ∧
-          ∫ x, |G3seq n i1 i2 i3 x| ≤ (12 * K1_mol2D ^ 2 + 12 * K2_mol2D) * ∑ j ∈ Finset.range n, B j)) := by
+          ∫ x, |G3seq n i1 i2 i3 x| ≤ (75 * K1_mol2D ^ 2 + 30 * K2_mol2D) * ∑ j ∈ Finset.range n, B j)) := by
     intro n
     induction n with
     | zero =>
@@ -555,8 +598,8 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
       have ih := ihn (by omega)
       have hFn := hF_props n
       have hμn := hμ_pos n
-      have hμn_half : μ n ≤ 1 / 2 := hμ_le_half n (by omega)
-      have hμ_step : μ (n + 1) = 4 * μ n := by dsimp only [μ]; rw [pow_succ']; ring
+      have hμn_34 : μ n ≤ 3 / 4 := hμ_le_34 n (by omega)
+      have hμ_step : μ (n + 1) = 2 * μ n := by dsimp only [μ]; rw [pow_succ']; ring
       have hG_step : ∀ x, Gseq (n + 1) x = (1 - F n x) * Gseq n x := fun x => by
         dsimp only [Gseq]; rw [Finset.prod_range_succ, mul_comm]
       have h1F_bd : ∀ x, 0 ≤ 1 - F n x ∧ 1 - F n x ≤ 1 := fun x =>
@@ -680,8 +723,8 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
           fun i1 i2 => ⟨hG2_int i1 i2, by
             rw [Finset.sum_range_succ, mul_add]
             have h1 := hL1_mul (fun x => 1 - F n x) (G2seq n i1 i2) 1 zero_le_one (continuous_const.sub hFn.1.1) h1F_abs (ih.2.2.2.2.2.2.1 i1 i2).1
-            have h2 := hL1_mul (G1seq n i1) (F_d1 n i2) ((1 / 3 : ℝ) * K1_mol2D * μ n) (by positivity) (ih.1.2.1 i1) (ih.2.2.2.1 i1) (hFn.2.2.2.2.2.1 i2).1
-            have h3 := hL1_mul (G1seq n i2) (F_d1 n i1) ((1 / 3 : ℝ) * K1_mol2D * μ n) (by positivity) (ih.1.2.1 i2) (ih.2.2.2.1 i2) (hFn.2.2.2.2.2.1 i1).1
+            have h2 := hL1_mul (G1seq n i1) (F_d1 n i2) (K1_mol2D * μ n) (by positivity) (ih.1.2.1 i1) (ih.2.2.2.1 i1) (hFn.2.2.2.2.2.1 i2).1
+            have h3 := hL1_mul (G1seq n i2) (F_d1 n i1) (K1_mol2D * μ n) (by positivity) (ih.1.2.1 i2) (ih.2.2.2.1 i2) (hFn.2.2.2.2.2.1 i1).1
             have h4 := hL1_mul (Gseq n) (F_d2 n i1 i2) 1 zero_le_one ih.1.1 hG_abs (hFn.2.2.2.2.2.2.1 i1 i2).1
             have hi1 : Integrable (fun x => |(1 - F n x) * G2seq n i1 i2 x|) volume :=
               (hb_mul _ _ 1 (continuous_const.sub hFn.1.1) h1F_abs (ih.2.2.2.2.2.2.1 i1 i2).1).abs
@@ -705,24 +748,24 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
               have hb := abs_sub ((1 - F n x) * G2seq n i1 i2 x - G1seq n i1 x * F_d1 n i2 x) (G1seq n i2 x * F_d1 n i1 x)
               have hc := abs_sub ((1 - F n x) * G2seq n i1 i2 x) (G1seq n i1 x * F_d1 n i2 x)
               linarith only [ha, hb, hc]
-            have hc2 : ((1 / 3 : ℝ) * K1_mol2D * μ n) * ((20 / μ n) * B n) = (20 / 3 : ℝ) * K1_mol2D * B n := by
+            have hc2 : (K1_mol2D * μ n) * ((20 / μ n) * B n) = 20 * K1_mol2D * B n := by
               field_simp [hμn.ne']
             have h2b := h2.trans ((mul_le_mul_of_nonneg_left (hFn.2.2.2.2.2.1 i2).2 (by positivity)).trans_eq hc2)
             have h3b := h3.trans ((mul_le_mul_of_nonneg_left (hFn.2.2.2.2.2.1 i1).2 (by positivity)).trans_eq hc2)
             linarith only [hstep, h1, h2b, h3b, h4, (ih.2.2.2.2.2.2.1 i1 i2).2, (hFn.2.2.2.2.2.2.1 i1 i2).2]⟩,
           fun i1 i2 i3 => ⟨hG3_int i1 i2 i3, by
             rw [Finset.sum_range_succ, mul_add]
-            let C2inf := ((2 / 3 : ℝ) * K1_mol2D ^ 2 + K2_mol2D) / 15
+            let C2inf := (2 * K1_mol2D ^ 2 + K2_mol2D) / 3
             have hC2_nn : 0 ≤ C2inf := by dsimp only [C2inf]; positivity
             have h1 := hL1_mul (fun x => 1 - F n x) (G3seq n i1 i2 i3) 1 zero_le_one (continuous_const.sub hFn.1.1) h1F_abs (ih.2.2.2.2.2.2.2 i1 i2 i3).1
             have hA := fun a b c => (hL1_mul (G2seq n a b) (F_d1 n c) (C2inf * (μ n) ^ 2) (by positivity)
               (ih.1.2.2.1 a b) (ih.2.2.2.2.1 a b) (hFn.2.2.2.2.2.1 c).1).trans
               ((mul_le_mul_of_nonneg_left (hFn.2.2.2.2.2.1 c).2 (by positivity)).trans_eq
                 (by field_simp [hμn.ne'] : (C2inf * (μ n) ^ 2) * ((20 / μ n) * B n) = 20 * C2inf * μ n * B n))
-            have hB := fun a b c => (hL1_mul (G1seq n a) (F_d2 n b c) ((1 / 3 : ℝ) * K1_mol2D * μ n) (by positivity)
+            have hB := fun a b c => (hL1_mul (G1seq n a) (F_d2 n b c) (K1_mol2D * μ n) (by positivity)
               (ih.1.2.1 a) (ih.2.2.2.1 a) (hFn.2.2.2.2.2.2.1 b c).1).trans
               ((mul_le_mul_of_nonneg_left (hFn.2.2.2.2.2.2.1 b c).2 (by positivity)).trans_eq
-                (by ring : ((1 / 3 : ℝ) * K1_mol2D * μ n) * (20 * K1_mol2D * B n) = (20 / 3 : ℝ) * K1_mol2D ^ 2 * μ n * B n))
+                (by ring : (K1_mol2D * μ n) * (20 * K1_mol2D * B n) = 20 * K1_mol2D ^ 2 * μ n * B n))
             have h4 : ∫ x, |Gseq n x * F_d3 n i1 i2 i3 x| ≤ 20 * K2_mol2D * μ n * B n :=
               (hL1_mul (Gseq n) (F_d3 n i1 i2 i3) 1 zero_le_one ih.1.1 hG_abs (hFn.2.2.2.2.2.2.2.1 i1 i2 i3).1).trans
                 (by rw [one_mul]; exact (hFn.2.2.2.2.2.2.2.1 i1 i2 i3).2)
@@ -776,18 +819,18 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
               have tB1 := abs_add_le (G1seq n i1 x * F_d2 n i2 i3 x + G1seq n i2 x * F_d2 n i1 i3 x) (G1seq n i3 x * F_d2 n i1 i2 x)
               have tB2 := abs_add_le (G1seq n i1 x * F_d2 n i2 i3 x) (G1seq n i2 x * F_d2 n i1 i3 x)
               linarith only [t1, t2, t3, tA1, tA2, tB1, tB2]
-            have hcoef : (60 * C2inf + 20 * K1_mol2D ^ 2 + 20 * K2_mol2D) * μ n * B n ≤
-                (12 * K1_mol2D ^ 2 + 12 * K2_mol2D) * B n := by
-              have h1' : (60 * C2inf + 20 * K1_mol2D ^ 2 + 20 * K2_mol2D) * μ n ≤
-                  (60 * C2inf + 20 * K1_mol2D ^ 2 + 20 * K2_mol2D) * (1 / 2) :=
-                mul_le_mul_of_nonneg_left hμn_half (by positivity)
-              have h2' : (60 * C2inf + 20 * K1_mol2D ^ 2 + 20 * K2_mol2D) * (1 / 2) ≤
-                  12 * K1_mol2D ^ 2 + 12 * K2_mol2D := by dsimp only [C2inf]; linarith only [sq_nonneg K1_mol2D, hK2_pos]
+            have hcoef : (60 * C2inf + 60 * K1_mol2D ^ 2 + 20 * K2_mol2D) * μ n * B n ≤
+                (75 * K1_mol2D ^ 2 + 30 * K2_mol2D) * B n := by
+              have h1' : (60 * C2inf + 60 * K1_mol2D ^ 2 + 20 * K2_mol2D) * μ n ≤
+                  (60 * C2inf + 60 * K1_mol2D ^ 2 + 20 * K2_mol2D) * (3 / 4) :=
+                mul_le_mul_of_nonneg_left hμn_34 (by positivity)
+              have h2' : (60 * C2inf + 60 * K1_mol2D ^ 2 + 20 * K2_mol2D) * (3 / 4) ≤
+                  75 * K1_mol2D ^ 2 + 30 * K2_mol2D := by dsimp only [C2inf]; linarith only [sq_nonneg K1_mol2D, hK2_pos]
               exact mul_le_mul_of_nonneg_right (h1'.trans h2') (hB_nn n)
             have hdist : 20 * C2inf * μ n * B n + 20 * C2inf * μ n * B n + 20 * C2inf * μ n * B n +
-                (20 / 3 : ℝ) * K1_mol2D ^ 2 * μ n * B n + (20 / 3 : ℝ) * K1_mol2D ^ 2 * μ n * B n +
-                (20 / 3 : ℝ) * K1_mol2D ^ 2 * μ n * B n + 20 * K2_mol2D * μ n * B n =
-                (60 * C2inf + 20 * K1_mol2D ^ 2 + 20 * K2_mol2D) * μ n * B n := by ring
+                20 * K1_mol2D ^ 2 * μ n * B n + 20 * K1_mol2D ^ 2 * μ n * B n +
+                20 * K1_mol2D ^ 2 * μ n * B n + 20 * K2_mol2D * μ n * B n =
+                (60 * C2inf + 60 * K1_mol2D ^ 2 + 20 * K2_mol2D) * μ n * B n := by ring
             have hA1 := hA i1 i2 i3; have hA2 := hA i1 i3 i2; have hA3 := hA i2 i3 i1
             have hB1 := hB i1 i2 i3; have hB2 := hB i2 i1 i3; have hB3 := hB i3 i1 i2
             linarith only [hstep, h1, hA1, hA2, hA3, hB1, hB2, hB3, h4, hcoef, hdist, (ih.2.2.2.2.2.2.2 i1 i2 i3).2]⟩⟩⟩
@@ -826,23 +869,24 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
           · push Not at hbig
             have hFk_0 : F0 k x = 0 := by
               dsimp only [F0]; unfold eta9
-              have h4 : 4 * μ 0 ≤ μ k := by
+              have h2 : 2 * μ 0 ≤ μ k := by
                 dsimp only [μ]
-                have hp : (4 : ℝ) ^ 1 ≤ (4 : ℝ) ^ k := pow_le_pow_right₀ (by norm_num) (by omega)
+                have hp : (2 : ℝ) ^ 1 ≤ (2 : ℝ) ^ k := pow_le_pow_right₀ (by norm_num) (by omega)
                 rw [pow_one] at hp; nlinarith only [hp, ha0]
-              have hle : 4 * sT x / μ k ≤ 1 / 2 := (div_le_iff₀ (hμ_pos k)).mpr (by linarith only [hbig, h4, hμ_pos k])
+              have hle : 4 * sT x / μ k ≤ 1 / 2 := (div_le_iff₀ (hμ_pos k)).mpr (by linarith only [hbig, h2, hμ_pos k])
               simp only [hle, ↓reduceIte]
             rw [hFk_0]; ring
     exact hstep M (by omega)
-  have hsin_lt_top : ∀ α : ℝ, sinTilt α < 8 * μ (M - 1) := fun α => by
+  have hsin_lt_top : ∀ α : ℝ, sinTilt α < 2 * μ (M - 1) := fun α => by
     have hb := (sinTilt_bounds α).2.1
-    have hlt1 : 1 / Real.sqrt 2 < 1 := by
-      rw [div_lt_one (Real.sqrt_pos.mpr (by norm_num))]
-      rw [← Real.sqrt_one]; exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-    linarith only [hb, hlt1, hμ_top_gt]
+    have hlt34 : 1 / Real.sqrt 2 < 3 / 4 := by
+      rw [div_lt_div_iff₀ (Real.sqrt_pos.mpr (by norm_num)) (by norm_num)]
+      have hsq : (4 : ℝ) ^ 2 < (3 * Real.sqrt 2) ^ 2 := by rw [mul_pow, Real.sq_sqrt (by norm_num)]; norm_num
+      nlinarith only [hsq, Real.sqrt_nonneg 2]
+    linarith only [hb, hlt34, hμ_top_gt]
   have htele_pt : ∀ q ∈ P.squares, ∀ x ∈ q.openRegion,
       (sinTilt q.angle) ^ 2 * |G x - g0 x| ≤
-        64 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| := fun q hq x hx => by
+        4 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| := fun q hq x hx => by
     have htele : G x - g0 x = ∑ j ∈ Finset.range M,
         (F0 j x - F j x) * (∏ r ∈ Finset.range j, (1 - F r x)) *
           (∏ r ∈ Finset.Ico (j + 1) M, (1 - F0 r x)) := by
@@ -880,7 +924,7 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
         rw [abs_of_nonneg (by linarith only [((hF0_props r).2.2.1 x).2])]; linarith only [((hF0_props r).2.2.1 x).1]⟩
     by_cases hzero : (∏ r ∈ Finset.Ico (j + 1) M, (1 - F0 r x)) = 0
     · rw [hzero, mul_zero, abs_zero, mul_zero]; positivity
-    · have hsin_le : sinTilt q.angle ≤ 8 * μ j := by
+    · have hsin_le : sinTilt q.angle ≤ 2 * μ j := by
         by_cases htop : j = M - 1
         · rw [htop]; exact (hsin_lt_top _).le
         · have hj1 : j + 1 ∈ Finset.Ico (j + 1) M := Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩
@@ -893,11 +937,11 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
               have hc : 1 ≤ 4 * sTilde P x / μ (j + 1) := (one_le_div (hμ_pos (j + 1))).mpr (by linarith only [hge])
               simp only [show ¬ 4 * sTilde P x / μ (j + 1) ≤ 1 / 2 by linarith only [hc], hc, ↓reduceIte]
             linarith only [h1, hlt1]
-          have h4 : (1 / 4 : ℝ) * μ (j + 1) = μ j := by dsimp only [μ]; rw [pow_succ']; ring
+          have h2 : (1 / 4 : ℝ) * μ (j + 1) = (1 / 2 : ℝ) * μ j := by dsimp only [μ]; rw [pow_succ']; ring
           have hqd := hsT.2.2.2.2.2.2.2.1 q hq x hx
-          linarith only [hs_lt, h4, hqd, hμ_pos j]
-      have hsq_le : (sinTilt q.angle) ^ 2 ≤ 64 * (μ j) ^ 2 := by
-        have h := pow_le_pow_left₀ (sinTilt_bounds _).1 hsin_le 2; linarith only [h, show (8 * μ j) ^ 2 = 64 * (μ j) ^ 2 by ring]
+          linarith only [hs_lt, h2, hqd, hμ_pos j]
+      have hsq_le : (sinTilt q.angle) ^ 2 ≤ 4 * (μ j) ^ 2 := by
+        have h := pow_le_pow_left₀ (sinTilt_bounds _).1 hsin_le 2; linarith only [h, show (2 * μ j) ^ 2 = 4 * (μ j) ^ 2 by ring]
       rw [abs_mul, abs_mul, abs_sub_comm (F0 j x) (F j x)]
       have hprod_le : |F j x - F0 j x| * |∏ r ∈ Finset.range j, (1 - F r x)| *
           |∏ r ∈ Finset.Ico (j + 1) M, (1 - F0 r x)| ≤ |F j x - F0 j x| := by
@@ -906,9 +950,9 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
           _ = |F j x - F0 j x| := by ring
       calc (sinTilt q.angle) ^ 2 * (|F j x - F0 j x| * |∏ r ∈ Finset.range j, (1 - F r x)| *
             |∏ r ∈ Finset.Ico (j + 1) M, (1 - F0 r x)|)
-          ≤ (64 * (μ j) ^ 2) * |F j x - F0 j x| :=
+          ≤ (4 * (μ j) ^ 2) * |F j x - F0 j x| :=
             mul_le_mul hsq_le hprod_le (by positivity) (by positivity)
-        _ = 64 * ((μ j) ^ 2 * |F j x - F0 j x|) := by ring
+        _ = 4 * ((μ j) ^ 2 * |F j x - F0 j x|) := by ring
   have hG1_prod_le : ∀ n ≤ M, ∀ i x, |G1seq n i x| ≤
       ∑ j ∈ Finset.range n, |F_d1 j i x| * ∏ l ∈ (Finset.range n).erase j, (1 - F l x) := by
     intro n
@@ -940,15 +984,15 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
       linarith only [htri, hstep1, hlast, hprev]
   have hgrad_pt : ∀ q ∈ P.squares, ∀ (i : Fin 2) (x : Fin 2 → ℝ), x ∈ q.openRegion →
       sinTilt q.angle * |d1 i x| ≤
-        8 * (∑ j ∈ Finset.range M, μ j * |F_d1 j i x|) +
-        (8 / 3 : ℝ) * K1_mol2D * (∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x|) := by
+        2 * (∑ j ∈ Finset.range M, μ j * |F_d1 j i x|) +
+        2 * K1_mol2D * (∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x|) := by
     intro q hq i x hx
     have h1 := mul_le_mul_of_nonneg_left (hG1_prod_le M le_rfl i x) (sinTilt_bounds q.angle).1
     rw [Finset.mul_sum] at h1
-    rw [← Finset.sum_filter_add_sum_filter_not (Finset.range M) (fun j => sinTilt q.angle ≤ 8 * μ j)] at h1
-    have hloc : ∑ j ∈ (Finset.range M).filter (fun j => sinTilt q.angle ≤ 8 * μ j),
+    rw [← Finset.sum_filter_add_sum_filter_not (Finset.range M) (fun j => sinTilt q.angle ≤ 2 * μ j)] at h1
+    have hloc : ∑ j ∈ (Finset.range M).filter (fun j => sinTilt q.angle ≤ 2 * μ j),
         sinTilt q.angle * (|F_d1 j i x| * ∏ l ∈ (Finset.range M).erase j, (1 - F l x)) ≤
-        8 * ∑ j ∈ Finset.range M, μ j * |F_d1 j i x| := by
+        2 * ∑ j ∈ Finset.range M, μ j * |F_d1 j i x| := by
       rw [Finset.mul_sum]
       refine (Finset.sum_le_sum fun j hj => ?_).trans
         (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun j _ _ => by have := hμ_pos j; positivity)
@@ -958,16 +1002,16 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
       have hp_nn : 0 ≤ ∏ l ∈ (Finset.range M).erase j, (1 - F l x) :=
         Finset.prod_nonneg fun l _ => by linarith only [((hF_props l).2.1.1 x).2]
       calc sinTilt q.angle * (|F_d1 j i x| * ∏ l ∈ (Finset.range M).erase j, (1 - F l x))
-          ≤ (8 * μ j) * (|F_d1 j i x| * 1) := mul_le_mul hle (mul_le_mul_of_nonneg_left hp (abs_nonneg _)) (by positivity) (by have := hμ_pos j; positivity)
-        _ = 8 * (μ j * |F_d1 j i x|) := by ring
-    have hfar : ∑ j ∈ (Finset.range M).filter (fun j => ¬ sinTilt q.angle ≤ 8 * μ j),
+          ≤ (2 * μ j) * (|F_d1 j i x| * 1) := mul_le_mul hle (mul_le_mul_of_nonneg_left hp (abs_nonneg _)) (by positivity) (by have := hμ_pos j; positivity)
+        _ = 2 * (μ j * |F_d1 j i x|) := by ring
+    have hfar : ∑ j ∈ (Finset.range M).filter (fun j => ¬ sinTilt q.angle ≤ 2 * μ j),
         sinTilt q.angle * (|F_d1 j i x| * ∏ l ∈ (Finset.range M).erase j, (1 - F l x)) ≤
-        (8 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x| := by
-      let Sfar := (Finset.range M).filter (fun j => ¬ sinTilt q.angle ≤ 8 * μ j)
+        2 * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x| := by
+      let Sfar := (Finset.range M).filter (fun j => ¬ sinTilt q.angle ≤ 2 * μ j)
       by_cases hS : Sfar.Nonempty
       · rcases hS with ⟨j0, hj0⟩
         have hj0M : j0 < M := Finset.mem_range.mp (Finset.mem_filter.mp hj0).1
-        have hj0_gt : 8 * μ j0 < sinTilt q.angle := lt_of_not_ge (Finset.mem_filter.mp hj0).2
+        have hj0_gt : 2 * μ j0 < sinTilt q.angle := lt_of_not_ge (Finset.mem_filter.mp hj0).2
         have hj0_lt : j0 + 1 < M := by
           by_contra hge; push Not at hge
           have heq : j0 = M - 1 := by omega
@@ -975,8 +1019,8 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
         have hF0_act : F0 (j0 + 1) x = 1 := by
           dsimp only [F0, sT]; unfold eta9
           have hqd := hsT.2.2.2.2.2.2.2.1 q hq x hx
-          have h4 : μ (j0 + 1) = 4 * μ j0 := by dsimp only [μ]; rw [pow_succ']; ring
-          have h1' : 1 ≤ 4 * sTilde P x / μ (j0 + 1) := (one_le_div (hμ_pos (j0 + 1))).mpr (by linarith only [hj0_gt, hqd, h4, hμ_pos j0])
+          have h2 : μ (j0 + 1) = 2 * μ j0 := by dsimp only [μ]; rw [pow_succ']; ring
+          have h1' : 1 ≤ 4 * sTilde P x / μ (j0 + 1) := (one_le_div (hμ_pos (j0 + 1))).mpr (by linarith only [hj0_gt, hqd, h2, hμ_pos j0])
           simp only [show ¬ 4 * sTilde P x / μ (j0 + 1) ≤ 1 / 2 by linarith only [h1'], h1', ↓reduceIte]
         let Sact := (Finset.range M).filter (fun r => F0 r x = 1)
         have hSact_ne : Sact.Nonempty := ⟨j0 + 1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj0_lt, hF0_act⟩⟩
@@ -984,7 +1028,7 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
         have hrStar_mem : rStar ∈ Sact := Finset.max'_mem Sact hSact_ne
         have hrStar_M : rStar < M := Finset.mem_range.mp (Finset.mem_filter.mp hrStar_mem).1
         have hrStar_1 : F0 rStar x = 1 := (Finset.mem_filter.mp hrStar_mem).2
-        have hsin_le_r : sinTilt q.angle ≤ 8 * μ rStar := by
+        have hsin_le_r : sinTilt q.angle ≤ 2 * μ rStar := by
           by_cases htop : rStar = M - 1
           · rw [htop]; exact (hsin_lt_top _).le
           · have hnot1 : F0 (rStar + 1) x ≠ 1 := fun h1' => by
@@ -999,19 +1043,19 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
                 have hc : 1 ≤ 4 * sTilde P x / μ (rStar + 1) := (one_le_div (hμ_pos (rStar + 1))).mpr (by linarith only [hge])
                 simp only [show ¬ 4 * sTilde P x / μ (rStar + 1) ≤ 1 / 2 by linarith only [hc], hc, ↓reduceIte]
               linarith only [h1', hlt1]
-            have h4 : (1 / 4 : ℝ) * μ (rStar + 1) = μ rStar := by dsimp only [μ]; rw [pow_succ']; ring
-            linarith only [hs_lt, h4, hsT.2.2.2.2.2.2.2.1 q hq x hx, hμ_pos rStar]
+            have h2 : (1 / 4 : ℝ) * μ (rStar + 1) = (1 / 2 : ℝ) * μ rStar := by dsimp only [μ]; rw [pow_succ']; ring
+            linarith only [hs_lt, h2, hsT.2.2.2.2.2.2.2.1 q hq x hx, hμ_pos rStar]
         have hj_lt_r : ∀ j ∈ Sfar, j < rStar := fun j hj => by
-          have hj_gt : 8 * μ j < sinTilt q.angle := lt_of_not_ge (Finset.mem_filter.mp hj).2
+          have hj_gt : 2 * μ j < sinTilt q.angle := lt_of_not_ge (Finset.mem_filter.mp hj).2
           have hμ_lt : μ j < μ rStar := by linarith only [hj_gt, hsin_le_r]
           by_contra hge; push Not at hge
-          have hpow : (4 : ℝ) ^ rStar ≤ (4 : ℝ) ^ j := pow_le_pow_right₀ (by norm_num) hge
+          have hpow : (2 : ℝ) ^ rStar ≤ (2 : ℝ) ^ j := pow_le_pow_right₀ (by norm_num) hge
           have : μ rStar ≤ μ j := mul_le_mul_of_nonneg_right hpow ha0.le
           linarith only [hμ_lt, this]
         have h1F_eq : 1 - F rStar x = |F rStar x - F0 rStar x| := by
           rw [hrStar_1, abs_sub_comm, abs_of_nonneg (by linarith only [((hF_props rStar).2.1.1 x).2])]
         have hsum_far_le : ∑ j ∈ Sfar, sinTilt q.angle * (|F_d1 j i x| * ∏ l ∈ (Finset.range M).erase j, (1 - F l x)) ≤
-            (8 * μ rStar) * |F rStar x - F0 rStar x| * (K1_mol2D * ∑ j ∈ Finset.range rStar, μ j) := by
+            (2 * μ rStar) * |F rStar x - F0 rStar x| * (K1_mol2D * ∑ j ∈ Finset.range rStar, μ j) := by
           rw [Finset.mul_sum, Finset.mul_sum]
           refine (Finset.sum_le_sum fun j hj => ?_).trans
             (Finset.sum_le_sum_of_subset_of_nonneg (fun j hj => Finset.mem_range.mpr (hj_lt_r j hj))
@@ -1027,12 +1071,12 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
             Finset.prod_nonneg fun l _ => by linarith only [((hF_props l).2.1.1 x).2]
           have hFd := (hF_props j).2.2.2.1 i x
           calc sinTilt q.angle * (|F_d1 j i x| * ∏ l ∈ (Finset.range M).erase j, (1 - F l x))
-              ≤ (8 * μ rStar) * ((K1_mol2D * μ j) * (1 - F rStar x)) :=
+              ≤ (2 * μ rStar) * ((K1_mol2D * μ j) * (1 - F rStar x)) :=
                 mul_le_mul hsin_le_r (mul_le_mul hFd hp_le hp_nn (by have := hμ_pos j; positivity))
                   (by positivity) (by have := hμ_pos rStar; positivity)
-            _ = 8 * μ rStar * |F rStar x - F0 rStar x| * (K1_mol2D * μ j) := by rw [h1F_eq]; ring
-        have hgeom : ∑ j ∈ Finset.range rStar, μ j ≤ (1 / 3 : ℝ) * μ rStar := by
-          have hgen : ∀ n : ℕ, ∑ j ∈ Finset.range n, μ j = ((4 : ℝ) ^ n - 1) / 3 * a := by
+            _ = 2 * μ rStar * |F rStar x - F0 rStar x| * (K1_mol2D * μ j) := by rw [h1F_eq]; ring
+        have hgeom : ∑ j ∈ Finset.range rStar, μ j ≤ μ rStar := by
+          have hgen : ∀ n : ℕ, ∑ j ∈ Finset.range n, μ j = ((2 : ℝ) ^ n - 1) * a := by
             intro n; induction n with
             | zero => simp
             | succ k ihk => rw [Finset.sum_range_succ, ihk]; dsimp only [μ]; rw [pow_succ']; ring
@@ -1040,25 +1084,25 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
         have hsingle : (μ rStar) ^ 2 * |F rStar x - F0 rStar x| ≤
             ∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x| :=
           Finset.single_le_sum (f := fun r => (μ r) ^ 2 * |F r x - F0 r x|) (fun r _ => by positivity) (Finset.mem_range.mpr hrStar_M)
-        calc _ ≤ (8 * μ rStar) * |F rStar x - F0 rStar x| * (K1_mol2D * ((1 / 3 : ℝ) * μ rStar)) :=
+        calc _ ≤ (2 * μ rStar) * |F rStar x - F0 rStar x| * (K1_mol2D * μ rStar) :=
               hsum_far_le.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hgeom hK1_pos.le)
                 (by have := hμ_pos rStar; positivity))
-          _ = (8 / 3 : ℝ) * K1_mol2D * ((μ rStar) ^ 2 * |F rStar x - F0 rStar x|) := by ring
-          _ ≤ (8 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x| :=
+          _ = 2 * K1_mol2D * ((μ rStar) ^ 2 * |F rStar x - F0 rStar x|) := by ring
+          _ ≤ 2 * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x| :=
               mul_le_mul_of_nonneg_left hsingle (by positivity)
       · change ∑ j ∈ Sfar, _ ≤ _
         rw [Finset.not_nonempty_iff_eq_empty.mp hS, Finset.sum_empty]
         exact mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => by positivity)
     change sinTilt q.angle * |G1seq M i x| ≤ _
     linarith only [h1, hloc, hfar]
-  have hfar_pt : ∀ q ∈ P.squares, 8 * a < sinTilt q.angle →
+  have hfar_pt : ∀ q ∈ P.squares, 2 * a < sinTilt q.angle →
       ∀ x ∈ q.openRegion, sinTilt q.angle * G x ≤
-        8 * ∑ r ∈ Finset.range M, μ r * |F r x - F0 r x| := fun q hq hqgt x hx => by
+        2 * ∑ r ∈ Finset.range M, μ r * |F r x - F0 r x| := fun q hq hqgt x hx => by
     have hF0_1 : F0 1 x = 1 := by
       dsimp only [F0, sT]; unfold eta9
       have hqd := hsT.2.2.2.2.2.2.2.1 q hq x hx
-      have h4 : μ 1 = 4 * a := by dsimp only [μ]; ring
-      have h1 : 1 ≤ 4 * sTilde P x / μ 1 := (one_le_div (hμ_pos 1)).mpr (by linarith only [hqgt, hqd, h4, ha0])
+      have h2 : μ 1 = 2 * a := by dsimp only [μ]; ring
+      have h1 : 1 ≤ 4 * sTilde P x / μ 1 := (one_le_div (hμ_pos 1)).mpr (by linarith only [hqgt, hqd, h2, ha0])
       simp only [show ¬ 4 * sTilde P x / μ 1 ≤ 1 / 2 by linarith only [h1], h1, ↓reduceIte]
     let Sact := (Finset.range M).filter (fun r => F0 r x = 1)
     have hSact_ne : Sact.Nonempty := ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hF0_1⟩⟩
@@ -1066,7 +1110,7 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
     have hrStar_mem : rStar ∈ Sact := Finset.max'_mem Sact hSact_ne
     have hrStar_M : rStar < M := Finset.mem_range.mp (Finset.mem_filter.mp hrStar_mem).1
     have hrStar_1 : F0 rStar x = 1 := (Finset.mem_filter.mp hrStar_mem).2
-    have hsin_le_r : sinTilt q.angle ≤ 8 * μ rStar := by
+    have hsin_le_r : sinTilt q.angle ≤ 2 * μ rStar := by
       by_cases htop : rStar = M - 1
       · rw [htop]; exact (hsin_lt_top _).le
       · have hnot1 : F0 (rStar + 1) x ≠ 1 := fun h1 => by
@@ -1080,8 +1124,8 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
             have hc : 1 ≤ 4 * sTilde P x / μ (rStar + 1) := (one_le_div (hμ_pos (rStar + 1))).mpr (by linarith only [hge])
             simp only [show ¬ 4 * sTilde P x / μ (rStar + 1) ≤ 1 / 2 by linarith only [hc], hc, ↓reduceIte]
           linarith only [h1, hlt1]
-        have h4 : (1 / 4 : ℝ) * μ (rStar + 1) = μ rStar := by dsimp only [μ]; rw [pow_succ']; ring
-        linarith only [hs_lt, h4, hsT.2.2.2.2.2.2.2.1 q hq x hx, hμ_pos rStar]
+        have h2 : (1 / 4 : ℝ) * μ (rStar + 1) = (1 / 2 : ℝ) * μ rStar := by dsimp only [μ]; rw [pow_succ']; ring
+        linarith only [hs_lt, h2, hsT.2.2.2.2.2.2.2.1 q hq x hx, hμ_pos rStar]
     have hG_le : G x ≤ 1 - F rStar x := by
       dsimp only [G, Gseq]
       rw [← Finset.mul_prod_erase _ _ (Finset.mem_range.mpr hrStar_M)]
@@ -1093,10 +1137,10 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
     have hsingle : μ rStar * |F rStar x - F0 rStar x| ≤ ∑ r ∈ Finset.range M, μ r * |F r x - F0 r x| :=
       Finset.single_le_sum (f := fun r => μ r * |F r x - F0 r x|) (fun r _ => by have := hμ_pos r; positivity) (Finset.mem_range.mpr hrStar_M)
     calc sinTilt q.angle * G x
-        ≤ (8 * μ rStar) * |F rStar x - F0 rStar x| :=
+        ≤ (2 * μ rStar) * |F rStar x - F0 rStar x| :=
           mul_le_mul hsin_le_r (hG_le.trans_eq h1F_eq) (hM_ind.2.1.1 x).1 (by have := hμ_pos rStar; positivity)
-      _ = 8 * (μ rStar * |F rStar x - F0 rStar x|) := by ring
-      _ ≤ 8 * ∑ r ∈ Finset.range M, μ r * |F r x - F0 r x| := mul_le_mul_of_nonneg_left hsingle (by norm_num)
+      _ = 2 * (μ rStar * |F rStar x - F0 rStar x|) := by ring
+      _ ≤ 2 * ∑ r ∈ Finset.range M, μ r * |F r x - F0 r x| := mul_le_mul_of_nonneg_left hsingle (by norm_num)
   have hsum_disj_le : ∀ (f : (Fin 2 → ℝ) → ℝ), Integrable f volume → (∀ x, 0 ≤ f x) →
       ∑ q ∈ P.squares, ∫ x in q.openRegion, f x ≤ ∫ x : Fin 2 → ℝ, f x := fun f hfi hfnn => by
     rw [← integral_biUnion_finset P.squares (fun q _ => q.openRegion_measurableSet)
@@ -1104,39 +1148,19 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
     exact setIntegral_le_integral hfi (Eventually.of_forall hfnn)
   have hD_nn : 0 ≤ D := wastedArea_nonneg P
   have hC2_nn : 0 ≤ C_con := C_con_pos.le
-  -- Radial contraction collar bound on `sinTilt q.angle ≤ a / 16`
-  have hcollar : ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
-      (1 - ∫ x in q.openRegion, g0 x) * (sinTilt q.angle) ^ 2 ≤ C_mask_weighted * D := by
-    let Flo : (Fin 2 → ℝ) → ℝ := fun x => eta9 (8 * sT x / a)
-    let Flo_d : Fin 2 → (Fin 2 → ℝ) → ℝ := fun i x => (8 / a) * eta9_d1 (8 * sT x / a) * dsT i x
-    have hFloc : Continuous Flo := hη_c.comp ((continuous_const.mul hsT.1).div_const a)
-    have hFlodc : ∀ i, Continuous (Flo_d i) := fun i =>
-      (continuous_const.mul (hη1_c.comp ((continuous_const.mul hsT.1).div_const a))).mul (hsT.2.1 i)
-    have hFloder : ∀ i x, HasDerivAt (fun s : ℝ => Flo (x + s • stdBasis2 i)) (Flo_d i x) 0 := fun i x => by
-      have hlin := ((hsT.2.2.2.2.2.1 i x).const_mul 8).div_const a
-      have heta := (eta9_hasDerivAt_all (8 * sTilde P (x + (0 : ℝ) • stdBasis2 i) / a)).1
-      have hc := heta.comp 0 hlin
-      have hder : eta9_d1 (8 * sTilde P (x + (0 : ℝ) • stdBasis2 i) / a) * (8 * sTilde_d1 P i x / a) = Flo_d i x := by
-        dsimp only [Flo_d, sT, dsT]; simp only [zero_smul, add_zero]; ring
-      exact hc.congr_deriv hder
-    have hF0_le_Flo : ∀ x, F0 0 x ≤ Flo x := fun x => by
-      dsimp only [F0, Flo, μ]; rw [pow_zero, one_mul]
-      have hle : 4 * sT x / a ≤ 8 * sT x / a := div_le_div_of_nonneg_right (by linarith only [(hsT.2.2.1 x).1]) ha0.le
-      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun t _ => (eta9_hasDerivAt_all t).1) (hη1_c.intervalIntegrable (4 * sT x / a) (8 * sT x / a))
-      have hnn : 0 ≤ ∫ t in (4 * sT x / a)..(8 * sT x / a), eta9_d1 t :=
-        intervalIntegral.integral_nonneg hle fun t _ => (eta9_bounds t).2.1.1
-      linarith only [hftc, hnn]
-    have hFlod_bd : ∀ i x, |Flo_d i x| ≤ (40 / a) * |dsT i x| := fun i x => by
-      dsimp only [Flo_d]; rw [abs_mul, abs_mul, abs_of_pos (by positivity : 0 < 8 / a),
+  -- Radial contraction collar bound directly on `F0 0` for `sinTilt q.angle ≤ a / 8` via `innerBox125`
+  have hcollar : ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
+      (1 - ∫ x in q.openRegion, g0 x) * (sinTilt q.angle) ^ 2 ≤ (1 / 256 : ℝ) * C_con * D := by
+    have hF0d_bd : ∀ i x, |F0_d1 0 i x| ≤ (20 / a) * |dsT i x| := fun i x => by
+      dsimp only [F0_d1, μ]; rw [pow_zero, one_mul, abs_mul, abs_mul, abs_of_pos (by positivity : 0 < 4 / a),
         abs_of_nonneg (eta9_bounds _).2.1.1]
-      have h1 : (8 / a) * eta9_d1 (8 * sT x / a) ≤ 40 / a := by
-        calc (8 / a) * eta9_d1 (8 * sT x / a) ≤ (8 / a) * 5 := mul_le_mul_of_nonneg_left (eta9_bounds _).2.1.2 (by positivity)
-          _ = 40 / a := by ring
+      have h1 : (4 / a) * eta9_d1 (4 * sT x / a) ≤ 20 / a := by
+        calc (4 / a) * eta9_d1 (4 * sT x / a) ≤ (4 / a) * 5 := mul_le_mul_of_nonneg_left (eta9_bounds _).2.1.2 (by positivity)
+          _ = 20 / a := by ring
       exact mul_le_mul_of_nonneg_right h1 (abs_nonneg _)
-    have hterm : ∀ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
+    have hterm : ∀ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
         (1 - ∫ x in q.openRegion, g0 x) * (sinTilt q.angle) ^ 2 ≤
-        (a / 6) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := fun q hq => by
+        (1 / 512 : ℝ) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := fun q hq => by
       have hqP : q ∈ P.squares := (Finset.mem_filter.mp hq).1
       have hsin_le := (Finset.mem_filter.mp hq).2
       have h1sub : 1 - ∫ x in q.openRegion, g0 x = ∫ x in q.openRegion, F0 0 x := by
@@ -1145,48 +1169,47 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
           (((hF0_props 0).1.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion),
           setIntegral_const, Measure.real, q.volume_openRegion, ENNReal.toReal_one, smul_eq_mul, one_mul]; ring
       rw [h1sub]
-      have hFlo_zero : ∀ x ∈ q.innerBox, Flo x = 0 := fun x hx => by
-        dsimp only [Flo, sT]; rw [hsT.2.2.2.2.2.2.2.2 q hqP x hx]; unfold eta9
-        have hle : 8 * sinTilt q.angle / a ≤ 1 / 2 := (div_le_iff₀ ha0).mpr (by linarith only [hsin_le])
+      have hF0_zero : ∀ x ∈ q.innerBox125, F0 0 x = 0 := fun x hx => by
+        dsimp only [F0, sT, μ]; rw [pow_zero, one_mul, sTilde_eq_on_innerBox125 P hqP hx]; unfold eta9
+        have hle : 4 * sinTilt q.angle / a ≤ 1 / 2 := (div_le_iff₀ ha0).mpr (by linarith only [hsin_le])
         simp only [hle, ↓reduceIte]
-      have hrc := radial_contraction_openRegion_le q hFloc (hFlodc 0) (hFlodc 1) (hFloder 0) (hFloder 1) hFlo_zero
-      have hle_Flo : ∫ x in q.openRegion, F0 0 x ≤ ∫ x in q.openRegion, |Flo x| :=
+      have hrc := radial_contraction_openRegion125_le q (hF0_props 0).1 ((hF0_props 0).2.1 0) ((hF0_props 0).2.1 1)
+        ((hF0_props 0).2.2.2.2.2.1 0) ((hF0_props 0).2.2.2.2.2.1 1) hF0_zero
+      have hle_abs : ∫ x in q.openRegion, F0 0 x ≤ ∫ x in q.openRegion, |F0 0 x| :=
         setIntegral_mono_on (((hF0_props 0).1.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
-          ((hFloc.abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
-          q.openRegion_measurableSet fun x _ => (hF0_le_Flo x).trans (le_abs_self _)
-      have hbd_grad : ∫ z in q.openRegion, (|Flo_d 0 z| + |Flo_d 1 z|) ≤
-          (40 / a) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := by
+          (((hF0_props 0).1.abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
+          q.openRegion_measurableSet fun x _ => le_abs_self _
+      have hbd_grad : ∫ z in q.openRegion, (|F0_d1 0 0 z| + |F0_d1 0 1 z|) ≤
+          (20 / a) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := by
         rw [← integral_const_mul]
         refine setIntegral_mono_on
-          ((((hFlodc 0).abs.add (hFlodc 1).abs).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
+          (((((hF0_props 0).2.1 0).abs.add ((hF0_props 0).2.1 1).abs).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
           (((continuous_const.mul ((hsT.2.1 0).abs.add (hsT.2.1 1).abs)).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
-          q.openRegion_measurableSet fun z _ => by have := hFlod_bd 0 z; have := hFlod_bd 1 z; linarith only [this, hFlod_bd 0 z]
-      have hsq : (sinTilt q.angle) ^ 2 ≤ (a / 16) ^ 2 :=
+          q.openRegion_measurableSet fun z _ => by have := hF0d_bd 0 z; have := hF0d_bd 1 z; linarith only [this, hF0d_bd 0 z]
+      have hsq : (sinTilt q.angle) ^ 2 ≤ (a / 8) ^ 2 :=
         pow_le_pow_left₀ (sinTilt_bounds _).1 hsin_le 2
       have hgrad_nn : 0 ≤ ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) :=
         setIntegral_nonneg q.openRegion_measurableSet fun _ _ => by positivity
       calc (∫ x in q.openRegion, F0 0 x) * (sinTilt q.angle) ^ 2
-          ≤ ((40 / a) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|)) * (a / 16) ^ 2 :=
-            mul_le_mul (hle_Flo.trans (hrc.trans hbd_grad)) hsq (sq_nonneg _) (by positivity)
-        _ = (5 / 32 : ℝ) * a * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := by field_simp [ha0.ne']; ring
-        _ ≤ (a / 6) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) :=
-            mul_le_mul_of_nonneg_right (by linarith only [ha0]) hgrad_nn
-    calc ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
+          ≤ ((1 / 60 : ℝ) * ((20 / a) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|))) * (a / 8) ^ 2 :=
+            mul_le_mul (hle_abs.trans (hrc.trans (mul_le_mul_of_nonneg_left hbd_grad (by norm_num)))) hsq (sq_nonneg _) (by positivity)
+        _ = (a / 192) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := by field_simp [ha0.ne']; ring
+        _ ≤ (1 / 512 : ℝ) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) :=
+            mul_le_mul_of_nonneg_right (by linarith only [ha0, ha1]) hgrad_nn
+    calc ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
           (1 - ∫ x in q.openRegion, g0 x) * (sinTilt q.angle) ^ 2
-        ≤ ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
-            (a / 6) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := Finset.sum_le_sum hterm
-      _ ≤ (a / 6) * ∑ q ∈ P.squares, ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := by
+        ≤ ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
+            (1 / 512 : ℝ) * ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := Finset.sum_le_sum hterm
+      _ ≤ (1 / 512 : ℝ) * ∑ q ∈ P.squares, ∫ z in q.openRegion, (|dsT 0 z| + |dsT 1 z|) := by
             rw [← Finset.mul_sum]
             exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
               fun q _ _ => setIntegral_nonneg q.openRegion_measurableSet fun _ _ => by positivity) (by positivity)
-      _ ≤ (a / 6) * ∫ z : Fin 2 → ℝ, (|dsT 0 z| + |dsT 1 z|) :=
+      _ ≤ (1 / 512 : ℝ) * ∫ z : Fin 2 → ℝ, (|dsT 0 z| + |dsT 1 z|) :=
             mul_le_mul_of_nonneg_left (hsum_disj_le _ hdsT_sum_int fun _ => by positivity) (by positivity)
-      _ ≤ (a / 6) * (2 * C_con * D) := by
+      _ ≤ (1 / 512 : ℝ) * (2 * C_con * D) := by
             rw [integral_add (hsT.2.2.2.2.2.2.1 0).1.abs (hsT.2.2.2.2.2.2.1 1).1.abs]
             exact mul_le_mul_of_nonneg_left (by linarith only [(hsT.2.2.2.2.2.2.1 0).2, (hsT.2.2.2.2.2.2.1 1).2]) (by positivity)
-      _ ≤ C_mask_weighted * D := by
-            have hCD : 0 ≤ C_con * D := mul_nonneg hC2_nn hD_nn
-            unfold C_mask_weighted K1_mol2D; nlinarith only [ha0, ha1, hCD, hD_nn]
+      _ = (1 / 256 : ℝ) * C_con * D := by ring
   -- Assemble all 7 fields of the bundle
   refine ⟨G, g0, d1, d2, d3,
     ⟨hM_ind.1.1, continuous_const.sub (hF0_props 0).1, hM_ind.1.2.1, hM_ind.1.2.2.1, hM_ind.1.2.2.2⟩,
@@ -1194,27 +1217,19 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
       hM_ind.2.1.2.1, hM_ind.2.1.2.2⟩,
     hM_ind.2.2.1,
     ⟨fun i x => (hM_ind.2.2.2.1 i x).trans (by
-        have hμM : μ M ≤ 2 := by
-          have h1 : μ M = 4 * μ (M - 1) := by dsimp only [μ]; (conv_lhs => rw [show M = (M - 1) + 1 by omega]); rw [pow_succ']; ring
-          rw [h1]; linarith only [hμ_le_half (M - 1) (by omega)]
-        unfold C_mask K1_mol2D K2_mol2D; nlinarith only [hμM, C_con_pos]),
+        have hμM : μ M ≤ 3 / 2 := by
+          have h1 : μ M = 2 * μ (M - 1) := by dsimp only [μ]; (conv_lhs => rw [show M = (M - 1) + 1 by omega]); rw [pow_succ']; ring
+          rw [h1]; linarith only [hμ_le_34 (M - 1) (by omega)]
+        unfold C_mask_inf K1_mol2D; nlinarith only [hμM]),
       fun i => ⟨(hM_ind.2.2.2.2.2.1 i).1, (hM_ind.2.2.2.2.2.1 i).2.trans (by
         have h1 := mul_le_mul_of_nonneg_left hB_sum_le (by positivity : 0 ≤ 20 / a)
-        have h2 : (20 / a) * (2 * C_con * D) = ((40 * C_con) / a) * D := by ring
-        have h3 : 40 * C_con ≤ C_mask := by unfold C_mask K1_mol2D K2_mol2D; linarith only [C_con_pos]
-        calc (20 / a) * ∑ j ∈ Finset.range M, B j ≤ (20 / a) * (2 * C_con * D) := h1
-          _ = ((40 * C_con) / a) * D := h2
-          _ ≤ (C_mask / a) * D := mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right h3 ha0.le) hD_nn)⟩,
+        exact h1.trans_eq (by unfold C_mask_d1; ring))⟩,
       fun i1 i2 => ⟨(hM_ind.2.2.2.2.2.2.1 i1 i2).1, (hM_ind.2.2.2.2.2.2.1 i1 i2).2.trans (by
-        have h1 := mul_le_mul_of_nonneg_left hB_sum_le (by positivity : 0 ≤ (100 / 3 : ℝ) * K1_mol2D)
-        have h2 : (100 / 3 : ℝ) * K1_mol2D * (2 * C_con * D) ≤ C_mask * D := by
-          unfold C_mask K1_mol2D K2_mol2D; nlinarith only [hC2_nn, hD_nn]
-        exact h1.trans h2)⟩,
+        have h1 := mul_le_mul_of_nonneg_left hB_sum_le (by positivity : 0 ≤ 60 * K1_mol2D)
+        exact h1.trans_eq (by unfold C_mask_d2; ring))⟩,
       fun i1 i2 i3 => ⟨(hM_ind.2.2.2.2.2.2.2 i1 i2 i3).1, (hM_ind.2.2.2.2.2.2.2 i1 i2 i3).2.trans (by
-        have h1 := mul_le_mul_of_nonneg_left hB_sum_le (by positivity : 0 ≤ 12 * K1_mol2D ^ 2 + 12 * K2_mol2D)
-        have h2 : (12 * K1_mol2D ^ 2 + 12 * K2_mol2D) * (2 * C_con * D) ≤ C_mask * D := by
-          unfold C_mask K1_mol2D K2_mol2D; nlinarith only [hC2_nn, hD_nn]
-        exact h1.trans h2)⟩⟩,
+        have h1 := mul_le_mul_of_nonneg_left hB_sum_le (by positivity : 0 ≤ 75 * K1_mol2D ^ 2 + 30 * K2_mol2D)
+        exact h1.trans_eq (by unfold C_mask_d3; ring))⟩⟩,
     ⟨fun q hq hqge x hx => by
         dsimp only [g0, F0, sT, μ]; rw [pow_zero, one_mul]; unfold eta9
         have hqd := hsT.2.2.2.2.2.2.2.1 q hq x hx
@@ -1222,34 +1237,34 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
         simp only [show ¬ 4 * sTilde P x / a ≤ 1 / 2 by linarith only [h1], h1, ↓reduceIte, sub_self],
       hcollar⟩,
     ⟨by
-        have htot_int : Integrable (fun x => 64 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x|) volume :=
-          (integrable_finset_sum_real _ fun j _ => ((hF_props j).2.2.2.2.2.2.2.2.1.abs).const_mul _).const_mul 64
+        have htot_int : Integrable (fun x => 4 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x|) volume :=
+          (integrable_finset_sum_real _ fun j _ => ((hF_props j).2.2.2.2.2.2.2.2.1.abs).const_mul _).const_mul 4
         have hq_le : ∀ q ∈ P.squares, (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| ≤
-            ∫ x in q.openRegion, 64 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| := fun q hq => by
+            ∫ x in q.openRegion, 4 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| := fun q hq => by
           rw [← integral_const_mul]
           exact setIntegral_mono_on
             (((continuous_const.mul ((hM_ind.1.1.sub (continuous_const.sub (hF0_props 0).1)).abs)).continuousOn.integrableOn_compact
               q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
             htot_int.integrableOn q.openRegion_measurableSet fun x hx => htele_pt q hq x hx
         calc ∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x|
-            ≤ ∑ q ∈ P.squares, ∫ x in q.openRegion, 64 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| :=
+            ≤ ∑ q ∈ P.squares, ∫ x in q.openRegion, 4 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| :=
               Finset.sum_le_sum hq_le
-          _ ≤ ∫ x : Fin 2 → ℝ, 64 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| :=
+          _ ≤ ∫ x : Fin 2 → ℝ, 4 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * |F j x - F0 j x| :=
               hsum_disj_le _ htot_int fun x => mul_nonneg (by norm_num) (Finset.sum_nonneg fun _ _ => by positivity)
-          _ = 64 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * ∫ x, |F j x - F0 j x| := by
+          _ = 4 * ∑ j ∈ Finset.range M, (μ j) ^ 2 * ∫ x, |F j x - F0 j x| := by
               rw [integral_const_mul, integral_finset_sum_real _ fun j _ => ((hF_props j).2.2.2.2.2.2.2.2.1.abs).const_mul _]
               congr 1; refine Finset.sum_congr rfl fun j _ => integral_const_mul _ _
-          _ ≤ 64 * ∑ j ∈ Finset.range M, 20 * B j := by
+          _ ≤ 4 * ∑ j ∈ Finset.range M, 20 * B j := by
               refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => ?_) (by norm_num)
               have h := mul_le_mul_of_nonneg_left (hF_props j).2.2.2.2.2.2.2.2.2 (sq_nonneg (μ j))
               exact h.trans_eq (by have := hμ_pos j; field_simp [this.ne'])
           _ ≤ C_mask_weighted * D := by
-              rw [← Finset.mul_sum]; unfold C_mask_weighted K1_mol2D; nlinarith only [hB_sum_le, hC2_nn, hD_nn],
+              rw [← Finset.mul_sum]; unfold C_mask_weighted; nlinarith only [hB_sum_le, hC2_nn, hD_nn],
       fun i => by
-        let H1 : (Fin 2 → ℝ) → ℝ := fun x => 8 * ∑ j ∈ Finset.range M, μ j * |F_d1 j i x|
-        let H2 : (Fin 2 → ℝ) → ℝ := fun x => (8 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x|
+        let H1 : (Fin 2 → ℝ) → ℝ := fun x => 2 * ∑ j ∈ Finset.range M, μ j * |F_d1 j i x|
+        let H2 : (Fin 2 → ℝ) → ℝ := fun x => 2 * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * |F r x - F0 r x|
         have hH1_int : Integrable H1 volume :=
-          (integrable_finset_sum_real _ fun j _ => ((hF_props j).2.2.2.2.2.1 i).1.abs.const_mul _).const_mul 8
+          (integrable_finset_sum_real _ fun j _ => ((hF_props j).2.2.2.2.2.1 i).1.abs.const_mul _).const_mul 2
         have hH2_int : Integrable H2 volume :=
           (integrable_finset_sum_real _ fun r _ => (hF_props r).2.2.2.2.2.2.2.2.1.abs.const_mul _).const_mul _
         have hH12_int : Integrable (fun x => H1 x + H2 x) volume := hH1_int.add hH2_int
@@ -1259,51 +1274,51 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
           exact setIntegral_mono_on
             (((continuous_const.mul (hM_ind.1.2.1 i).abs).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
             hH12_int.integrableOn q.openRegion_measurableSet fun x hx => hgrad_pt q hq i x hx
-        have hI1 : ∫ x, H1 x ≤ 160 * ∑ j ∈ Finset.range M, B j := by
+        have hI1 : ∫ x, H1 x ≤ 40 * ∑ j ∈ Finset.range M, B j := by
           dsimp only [H1]
           rw [integral_const_mul, integral_finset_sum_real _ fun j _ => ((hF_props j).2.2.2.2.2.1 i).1.abs.const_mul _]
-          calc 8 * ∑ j ∈ Finset.range M, ∫ x, μ j * |F_d1 j i x|
-              = 8 * ∑ j ∈ Finset.range M, μ j * ∫ x, |F_d1 j i x| := by
+          calc 2 * ∑ j ∈ Finset.range M, ∫ x, μ j * |F_d1 j i x|
+              = 2 * ∑ j ∈ Finset.range M, μ j * ∫ x, |F_d1 j i x| := by
                 congr 1; refine Finset.sum_congr rfl fun j _ => integral_const_mul _ _
-            _ ≤ 8 * ∑ j ∈ Finset.range M, 20 * B j := by
+            _ ≤ 2 * ∑ j ∈ Finset.range M, 20 * B j := by
                 refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => ?_) (by norm_num)
                 have h := mul_le_mul_of_nonneg_left ((hF_props j).2.2.2.2.2.1 i).2 (hμ_pos j).le
                 exact h.trans_eq (by have := hμ_pos j; field_simp [this.ne'])
-            _ = 160 * ∑ j ∈ Finset.range M, B j := by rw [← Finset.mul_sum]; ring
-        have hI2 : ∫ x, H2 x ≤ (160 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, B r := by
+            _ = 40 * ∑ j ∈ Finset.range M, B j := by rw [← Finset.mul_sum]; ring
+        have hI2 : ∫ x, H2 x ≤ 40 * K1_mol2D * ∑ r ∈ Finset.range M, B r := by
           dsimp only [H2]
           rw [integral_const_mul, integral_finset_sum_real _ fun r _ => (hF_props r).2.2.2.2.2.2.2.2.1.abs.const_mul _]
-          calc (8 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, ∫ x, (μ r) ^ 2 * |F r x - F0 r x|
-              = (8 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * ∫ x, |F r x - F0 r x| := by
+          calc 2 * K1_mol2D * ∑ r ∈ Finset.range M, ∫ x, (μ r) ^ 2 * |F r x - F0 r x|
+              = 2 * K1_mol2D * ∑ r ∈ Finset.range M, (μ r) ^ 2 * ∫ x, |F r x - F0 r x| := by
                 congr 1; refine Finset.sum_congr rfl fun r _ => integral_const_mul _ _
-            _ ≤ (8 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, 20 * B r := by
+            _ ≤ 2 * K1_mol2D * ∑ r ∈ Finset.range M, 20 * B r := by
                 refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun r _ => ?_) (by positivity)
                 have h := mul_le_mul_of_nonneg_left (hF_props r).2.2.2.2.2.2.2.2.2 (sq_nonneg (μ r))
                 exact h.trans_eq (by have := hμ_pos r; field_simp [this.ne'])
-            _ = (160 / 3 : ℝ) * K1_mol2D * ∑ r ∈ Finset.range M, B r := by rw [← Finset.mul_sum]; ring
+            _ = 40 * K1_mol2D * ∑ r ∈ Finset.range M, B r := by rw [← Finset.mul_sum]; ring
         calc ∑ q ∈ P.squares, sinTilt q.angle * ∫ x in q.openRegion, |d1 i x|
             ≤ ∑ q ∈ P.squares, ∫ x in q.openRegion, (H1 x + H2 x) := Finset.sum_le_sum hq_le
           _ ≤ ∫ x, (H1 x + H2 x) := hsum_disj_le _ hH12_int fun x =>
               add_nonneg (mul_nonneg (by norm_num) (Finset.sum_nonneg fun j _ => by have := hμ_pos j; positivity))
                 (mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => by positivity))
           _ = (∫ x, H1 x) + (∫ x, H2 x) := integral_add hH1_int hH2_int
-          _ ≤ C_mask_weighted * D := by
-              unfold K1_mol2D at hI2; unfold C_mask_weighted K1_mol2D
+          _ ≤ C_mask_grad_w * D := by
+              unfold K1_mol2D at hI2; unfold C_mask_grad_w K1_mol2D
               nlinarith only [hI1, hI2, hB_sum_le, hC2_nn, hD_nn]⟩,
     by
-      let Hfar : (Fin 2 → ℝ) → ℝ := fun x => 8 * ∑ r ∈ Finset.range M, μ r * |F r x - F0 r x|
+      let Hfar : (Fin 2 → ℝ) → ℝ := fun x => 2 * ∑ r ∈ Finset.range M, μ r * |F r x - F0 r x|
       have hHfar_int : Integrable Hfar volume :=
-        (integrable_finset_sum_real _ fun r _ => (hF_props r).2.2.2.2.2.2.2.2.1.abs.const_mul _).const_mul 8
-      have hq_le : ∀ q ∈ P.squares.filter (fun q => 8 * a < sinTilt q.angle),
+        (integrable_finset_sum_real _ fun r _ => (hF_props r).2.2.2.2.2.2.2.2.1.abs.const_mul _).const_mul 2
+      have hq_le : ∀ q ∈ P.squares.filter (fun q => 2 * a < sinTilt q.angle),
           sinTilt q.angle * ∫ x in q.openRegion, G x ≤ ∫ x in q.openRegion, Hfar x := fun q hq => by
         have hqP : q ∈ P.squares := (Finset.mem_filter.mp hq).1
         rw [← integral_const_mul]
         exact setIntegral_mono_on
           (((continuous_const.mul hM_ind.1.1).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion)
           hHfar_int.integrableOn q.openRegion_measurableSet fun x hx => hfar_pt q hqP (Finset.mem_filter.mp hq).2 x hx
-      calc ∑ q ∈ P.squares.filter (fun q => 8 * a < sinTilt q.angle),
+      calc ∑ q ∈ P.squares.filter (fun q => 2 * a < sinTilt q.angle),
             sinTilt q.angle * ∫ x in q.openRegion, G x
-          ≤ ∑ q ∈ P.squares.filter (fun q => 8 * a < sinTilt q.angle),
+          ≤ ∑ q ∈ P.squares.filter (fun q => 2 * a < sinTilt q.angle),
               ∫ x in q.openRegion, Hfar x := Finset.sum_le_sum hq_le
         _ ≤ ∑ q ∈ P.squares, ∫ x in q.openRegion, Hfar x :=
             Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun q _ _ =>
@@ -1311,29 +1326,27 @@ theorem levelSetMask_bundle {L a : ℝ} (hL : 0 < L) (ha0 : 0 < a) (ha1 : a ≤ 
                 mul_nonneg (by norm_num) (Finset.sum_nonneg fun r _ => by have := hμ_pos r; positivity)
         _ ≤ ∫ x, Hfar x := hsum_disj_le _ hHfar_int fun _ =>
             mul_nonneg (by norm_num) (Finset.sum_nonneg fun r _ => by have := hμ_pos r; positivity)
-        _ = 8 * ∑ r ∈ Finset.range M, μ r * ∫ x, |F r x - F0 r x| := by
+        _ = 2 * ∑ r ∈ Finset.range M, μ r * ∫ x, |F r x - F0 r x| := by
             dsimp only [Hfar]
             rw [integral_const_mul, integral_finset_sum_real _ fun r _ => (hF_props r).2.2.2.2.2.2.2.2.1.abs.const_mul _]
             congr 1; refine Finset.sum_congr rfl fun r _ => integral_const_mul _ _
-        _ ≤ 8 * ∑ r ∈ Finset.range M, (20 / a) * B r := by
+        _ ≤ 2 * ∑ r ∈ Finset.range M, (20 / a) * B r := by
             refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun r _ => ?_) (by norm_num)
             have hμr := hμ_pos r
             have h1 := (mul_le_mul_of_nonneg_left (hF_props r).2.2.2.2.2.2.2.2.2 hμr.le).trans_eq
               (by field_simp [hμr.ne'] : μ r * (20 / (μ r) ^ 2 * B r) = (20 / μ r) * B r)
             exact h1.trans (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_left (by norm_num) ha0 (hμ_ge_a r)) (hB_nn r))
-        _ ≤ (C_mask_weighted / a) * D := by
+        _ ≤ (C_mask_tail / a) * D := by
             rw [← Finset.mul_sum]
-            have h1 := mul_le_mul_of_nonneg_left hB_sum_le (by positivity : 0 ≤ 8 * (20 / a))
-            have h2 : 8 * (20 / a) * (2 * C_con * D) = ((320 * C_con) / a) * D := by ring
-            have h3 : 320 * C_con ≤ C_mask_weighted := by unfold C_mask_weighted K1_mol2D; linarith only [C_con_pos]
-            exact (by linarith only [h1, h2] : 8 * ((20 / a) * ∑ r ∈ Finset.range M, B r) ≤ ((320 * C_con) / a) * D).trans
-              (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right h3 ha0.le) hD_nn)⟩
+            have h1 := mul_le_mul_of_nonneg_left hB_sum_le (by positivity : 0 ≤ 2 * (20 / a))
+            have h2 : 2 * (20 / a) * (2 * C_con * D) = (C_mask_tail / a) * D := by unfold C_mask_tail; ring
+            linarith only [h1, h2]⟩
 
 /-! ## Section 3: Fixed-Phase Harmonic Flux Estimate -/
 
 /-- Smooth-cutoff fixed-phase harmonic flux inequality: for every integer `k ≥ 2`, `δ ∈ (0, 1/2]`,
 cutoff `a ∈ (0, 1/8]`, and packing `P : Packing (k - δ)`, there exist tile weights `b : UnitSquare → ℝ`
-in `[0, 1]` vanishing on `sinTilt q.angle ≥ a`, obeying the collar bound on `sinTilt q.angle ≤ a / 16`
+in `[0, 1]` vanishing on `sinTilt q.angle ≥ a`, obeying the collar bound on `sinTilt q.angle ≤ a / 8`
 and the linear harmonic flux bound `∑ q ∈ P.squares, b q * (-∫_q H₁₂(δ; x) dx) ≤ C_flux * wastedArea P`. -/
 theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 : 0 < δ) (hδ1 : δ ≤ 1 / 2)
     (ha0 : 0 < a) (ha1 : a ≤ 1 / 8) (P : Packing ((k : ℝ) - δ)) :
@@ -1341,8 +1354,8 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
     ∃ b : UnitSquare → ℝ,
       (∀ q ∈ P.squares, 0 ≤ b q ∧ b q ≤ 1) ∧
       (∀ q ∈ P.squares, a ≤ sinTilt q.angle → b q = 0) ∧
-      (∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
-        (1 - b q) * (unsignedTilt q.angle) ^ 2 ≤ C_flux * D) ∧
+      (∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
+        (1 - b q) * (unsignedTilt q.angle) ^ 2 ≤ (1 / 64 : ℝ) * C_con * D) ∧
       (∑ q ∈ P.squares, b q * (-(∫ x in q.openRegion, H12_kernel δ x)) ≤ C_flux * D) := by
   intro D
   classical
@@ -1367,11 +1380,11 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
     have hb := unsignedTilt_bounds α
     have hpi : Real.pi / 2 ≤ 2 := by linarith only [Real.pi_lt_four]
     exact hb.2.2.2.2.2.trans (mul_le_mul_of_nonneg_right hpi (sinTilt_bounds α).1)
-  have hcollar_θ : ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
-      (1 - b q) * (unsignedTilt q.angle) ^ 2 ≤ C_flux * D := by
-    have h4 : ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
+  have hcollar_θ : ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
+      (1 - b q) * (unsignedTilt q.angle) ^ 2 ≤ (1 / 64 : ℝ) * C_con * D := by
+    have h4 : ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
         (1 - b q) * (unsignedTilt q.angle) ^ 2 ≤
-        4 * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 16),
+        4 * ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ a / 8),
           (1 - b q) * (sinTilt q.angle) ^ 2 := by
       rw [Finset.mul_sum]; refine Finset.sum_le_sum fun q hq => ?_
       have hsq : (unsignedTilt q.angle) ^ 2 ≤ 4 * (sinTilt q.angle) ^ 2 := by
@@ -1381,8 +1394,7 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
       calc (1 - b q) * (unsignedTilt q.angle) ^ 2 ≤ (1 - b q) * (4 * (sinTilt q.angle) ^ 2) :=
             mul_le_mul_of_nonneg_left hsq h1b
         _ = 4 * ((1 - b q) * (sinTilt q.angle) ^ 2) := by ring
-    calc _ ≤ 4 * (C_mask_weighted * D) := h4.trans (mul_le_mul_of_nonneg_left hI2.2 (by norm_num))
-      _ ≤ C_flux * D := by unfold C_flux; nlinarith only [C_mask_pos, C_mask_weighted_pos, hD_nn]
+    exact h4.trans ((mul_le_mul_of_nonneg_left hI2.2 (by norm_num)).trans_eq (by ring))
   let L : ℝ := (k : ℝ) - δ
   have hH12_c : Continuous (H12_kernel δ) :=
     (Real.continuous_cos.comp (continuous_const.mul ((continuous_apply 0).add continuous_const))).mul
@@ -1430,10 +1442,10 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
       _ = D := by rw [setIntegral_const, Measure.real, hV_vol, ENNReal.toReal_ofReal hD_nn, smul_eq_mul, mul_one]
   have hPiece3 : ∀ q ∈ P.squares,
       ∫ x in q.openRegion, (G x - b q) * H12_kernel δ x ≤
-        (24 * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x|) +
-        ((7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x|) +
-        ((7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x|) +
-        (10 * ∫ z in q.openRegion, (|d2 0 0 z| + |d2 0 1 z| + |d2 1 0 z| + |d2 1 1 z|)) := fun q _ => by
+        ((11 / 10 : ℝ) * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x|) +
+        ((5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x|) +
+        ((5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x|) +
+        ((1 / 2 : ℝ) * ∫ z in q.openRegion, (|d2 0 0 z| + |d2 0 1 z| + |d2 1 0 z| + |d2 1 1 z|)) := fun q _ => by
     let G_avg := ∫ y in q.openRegion, G y
     let d0_avg := ∫ y in q.openRegion, d1 0 y
     let d1_avg := ∫ y in q.openRegion, d1 1 y
@@ -1460,41 +1472,37 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
     rw [integral_add ht123 ht4, integral_add ht12 ht3, integral_add ht1 ht2,
       integral_const_mul, integral_const_mul, integral_const_mul]
     have hs1 : (G_avg - b q) * ∫ x in q.openRegion, H12_kernel δ x ≤
-        24 * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| := by
+        (11 / 10 : ℝ) * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| := by
       have hdiff : |G_avg - b q| ≤ ∫ x in q.openRegion, |G x - g0 x| := by
         dsimp only [G_avg, b]
         rw [← integral_sub (hi_c G hCont.1) (hi_c g0 hCont.2.1)]
         exact abs_integral_le_integral_abs
-      have hH_le : |∫ x in q.openRegion, H12_kernel δ x| ≤ 24 * (sinTilt q.angle) ^ 2 := by
-        have h1 := H12_square_abs_le δ q
-        have hsq : (unsignedTilt q.angle) ^ 2 ≤ 4 * (sinTilt q.angle) ^ 2 := by
-          have := pow_le_pow_left₀ (unsignedTilt_bounds _).1 (hθ_le_2sin q.angle) 2
-          linarith only [this, show (2 * sinTilt q.angle) ^ 2 = 4 * (sinTilt q.angle) ^ 2 by ring]
-        linarith only [h1, hsq]
+      have hH_le : |∫ x in q.openRegion, H12_kernel δ x| ≤ (11 / 10 : ℝ) * (sinTilt q.angle) ^ 2 :=
+        H12_square_abs_sinTilt_le δ q
       calc (G_avg - b q) * ∫ x in q.openRegion, H12_kernel δ x
           ≤ |(G_avg - b q) * ∫ x in q.openRegion, H12_kernel δ x| := le_abs_self _
         _ = |G_avg - b q| * |∫ x in q.openRegion, H12_kernel δ x| := abs_mul _ _
-        _ ≤ (∫ x in q.openRegion, |G x - g0 x|) * (24 * (sinTilt q.angle) ^ 2) :=
+        _ ≤ (∫ x in q.openRegion, |G x - g0 x|) * ((11 / 10 : ℝ) * (sinTilt q.angle) ^ 2) :=
             mul_le_mul hdiff hH_le (abs_nonneg _) (setIntegral_nonneg q.openRegion_measurableSet fun _ _ => abs_nonneg _)
-        _ = 24 * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| := by ring
+        _ = (11 / 10 : ℝ) * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| := by ring
     have hs2 : d0_avg * ∫ x in q.openRegion, (x 0 - q.center 0) * H12_kernel δ x ≤
-        (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| := by
+        (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| := by
       calc _ ≤ |d0_avg * ∫ x in q.openRegion, (x 0 - q.center 0) * H12_kernel δ x| := le_abs_self _
         _ = |d0_avg| * |∫ x in q.openRegion, (x 0 - q.center 0) * H12_kernel δ x| := abs_mul _ _
-        _ ≤ (∫ x in q.openRegion, |d1 0 x|) * ((7 / 4 : ℝ) * sinTilt q.angle) :=
+        _ ≤ (∫ x in q.openRegion, |d1 0 x|) * ((5 / 8 : ℝ) * sinTilt q.angle) :=
             mul_le_mul abs_integral_le_integral_abs (H12_square_lin_moment_le δ q 0) (abs_nonneg _)
               (setIntegral_nonneg q.openRegion_measurableSet fun _ _ => abs_nonneg _)
-        _ = (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| := by ring
+        _ = (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| := by ring
     have hs3 : d1_avg * ∫ x in q.openRegion, (x 1 - q.center 1) * H12_kernel δ x ≤
-        (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| := by
+        (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| := by
       calc _ ≤ |d1_avg * ∫ x in q.openRegion, (x 1 - q.center 1) * H12_kernel δ x| := le_abs_self _
         _ = |d1_avg| * |∫ x in q.openRegion, (x 1 - q.center 1) * H12_kernel δ x| := abs_mul _ _
-        _ ≤ (∫ x in q.openRegion, |d1 1 x|) * ((7 / 4 : ℝ) * sinTilt q.angle) :=
+        _ ≤ (∫ x in q.openRegion, |d1 1 x|) * ((5 / 8 : ℝ) * sinTilt q.angle) :=
             mul_le_mul abs_integral_le_integral_abs (H12_square_lin_moment_le δ q 1) (abs_nonneg _)
               (setIntegral_nonneg q.openRegion_measurableSet fun _ _ => abs_nonneg _)
-        _ = (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| := by ring
+        _ = (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| := by ring
     have hs4 : ∫ x in q.openRegion, (G x - A_Q x) * H12_kernel δ x ≤
-        10 * ∫ z in q.openRegion, (|d2 0 0 z| + |d2 0 1 z| + |d2 1 0 z| + |d2 1 1 z|) := by
+        (1 / 2 : ℝ) * ∫ z in q.openRegion, (|d2 0 0 z| + |d2 0 1 z| + |d2 1 0 z| + |d2 1 1 z|) := by
       have hpoinc := poincare2D_L1_openRegion q hCont.1 (hCont.2.2.1 0) (hCont.2.2.1 1)
         (hCont.2.2.2.1 0 0) (hCont.2.2.2.1 0 1) (hCont.2.2.2.1 1 0) (hCont.2.2.2.1 1 1)
         (hDeriv.1 0) (hDeriv.1 1) (hDeriv.2.1 0 0) (hDeriv.2.1 0 1) (hDeriv.2.1 1 0) (hDeriv.2.1 1 1)
@@ -1505,7 +1513,7 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
               have h1 := le_abs_self ((G x - A_Q x) * H12_kernel δ x)
               rw [abs_mul] at h1
               exact h1.trans ((mul_le_mul_of_nonneg_left (hH12_bd x) (abs_nonneg _)).trans_eq (mul_one _))
-        _ ≤ 10 * ∫ z in q.openRegion, (|d2 0 0 z| + |d2 0 1 z| + |d2 1 0 z| + |d2 1 1 z|) := hpoinc
+        _ ≤ (1 / 2 : ℝ) * ∫ z in q.openRegion, (|d2 0 0 z| + |d2 0 1 z| + |d2 1 0 z| + |d2 1 1 z|) := hpoinc
     linarith only [hs1, hs2, hs3, hs4]
   have hident_flux : ∑ q ∈ P.squares, b q * (-(∫ x in q.openRegion, H12_kernel δ x)) =
       -(∫ x in box0L L, G x * H12_kernel δ x) +
@@ -1524,7 +1532,7 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
     rw [Finset.sum_congr rfl hq_eq, Finset.sum_sub_distrib]
     simp_rw [mul_neg, Finset.sum_neg_distrib]; ring
   have hsum_d2 : ∑ q ∈ P.squares, ∫ z in q.openRegion, (|d2 0 0 z| + |d2 0 1 z| + |d2 1 0 z| + |d2 1 1 z|) ≤
-      4 * C_mask * D := by
+      4 * C_mask_d2 * D := by
     have hi00 : Integrable (fun z => |d2 0 0 z|) volume := (hI1.2.2.1 0 0).1.abs
     have hi01 : Integrable (fun z => |d2 0 1 z|) volume := (hI1.2.2.1 0 1).1.abs
     have hi10 : Integrable (fun z => |d2 1 0 z|) volume := (hI1.2.2.1 1 0).1.abs
@@ -1539,41 +1547,41 @@ theorem fixed_phase_harmonic_flux {k : ℕ} {δ a : ℝ} (hk : 2 ≤ k) (_hδ0 :
           setIntegral_le_integral hH_int (Eventually.of_forall fun _ => by positivity)
       _ = (∫ z, |d2 0 0 z|) + (∫ z, |d2 0 1 z|) + (∫ z, |d2 1 0 z|) + (∫ z, |d2 1 1 z|) := by
           rw [integral_add hi0010 hi11, integral_add hi001 hi10, integral_add hi00 hi01]
-      _ ≤ 4 * C_mask * D := by linarith only [(hI1.2.2.1 0 0).2, (hI1.2.2.1 0 1).2, (hI1.2.2.1 1 0).2, (hI1.2.2.1 1 1).2]
+      _ ≤ 4 * C_mask_d2 * D := by linarith only [(hI1.2.2.1 0 0).2, (hI1.2.2.1 0 1).2, (hI1.2.2.1 1 0).2, (hI1.2.2.1 1 1).2]
   have hPiece3_sum : ∑ q ∈ P.squares, ∫ x in q.openRegion, (G x - b q) * H12_kernel δ x ≤
-      (24 + 7 / 2 : ℝ) * C_mask_weighted * D + 40 * C_mask * D := by
+      (11 / 10 : ℝ) * C_mask_weighted * D + (5 / 4 : ℝ) * C_mask_grad_w * D + 2 * C_mask_d2 * D := by
     have h1 := Finset.sum_le_sum hPiece3
     simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at h1
-    have hA : ∑ q ∈ P.squares, 24 * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| ≤
-        24 * C_mask_weighted * D := by
-      have heq : (∑ q ∈ P.squares, 24 * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x|) =
-          24 * ∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| := by
+    have hA : ∑ q ∈ P.squares, (11 / 10 : ℝ) * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| ≤
+        (11 / 10 : ℝ) * C_mask_weighted * D := by
+      have heq : (∑ q ∈ P.squares, (11 / 10 : ℝ) * (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x|) =
+          (11 / 10 : ℝ) * ∑ q ∈ P.squares, (sinTilt q.angle) ^ 2 * ∫ x in q.openRegion, |G x - g0 x| := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ => by ring
       rw [heq]; linarith only [hI3.1]
-    have hB0 : ∑ q ∈ P.squares, (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| ≤
-        (7 / 4 : ℝ) * C_mask_weighted * D := by
-      have heq : (∑ q ∈ P.squares, (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x|) =
-          (7 / 4 : ℝ) * ∑ q ∈ P.squares, sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| := by
+    have hB0 : ∑ q ∈ P.squares, (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| ≤
+        (5 / 8 : ℝ) * C_mask_grad_w * D := by
+      have heq : (∑ q ∈ P.squares, (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x|) =
+          (5 / 8 : ℝ) * ∑ q ∈ P.squares, sinTilt q.angle * ∫ x in q.openRegion, |d1 0 x| := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ => by ring
       rw [heq]; linarith only [hI3.2 0]
-    have hB1 : ∑ q ∈ P.squares, (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| ≤
-        (7 / 4 : ℝ) * C_mask_weighted * D := by
-      have heq : (∑ q ∈ P.squares, (7 / 4 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x|) =
-          (7 / 4 : ℝ) * ∑ q ∈ P.squares, sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| := by
+    have hB1 : ∑ q ∈ P.squares, (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| ≤
+        (5 / 8 : ℝ) * C_mask_grad_w * D := by
+      have heq : (∑ q ∈ P.squares, (5 / 8 : ℝ) * sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x|) =
+          (5 / 8 : ℝ) * ∑ q ∈ P.squares, sinTilt q.angle * ∫ x in q.openRegion, |d1 1 x| := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ => by ring
       rw [heq]; linarith only [hI3.2 1]
     linarith only [h1, hA, hB0, hB1, hsum_d2]
-  have hpi_bd : 3 / (4 * Real.pi ^ 2) ≤ 1 := by
-    rw [div_le_one (by positivity)]; nlinarith only [Real.pi_gt_three]
-  have hP1_le : -(∫ x in box0L L, G x * H12_kernel δ x) ≤ C_mask * D := by
+  have hpi_bd : 3 / (4 * Real.pi ^ 2) ≤ 1 / 12 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith only [Real.pi_gt_three]
+  have hP1_le : -(∫ x in box0L L, G x * H12_kernel δ x) ≤ (1 / 12 : ℝ) * C_mask_d2 * D := by
     have hnn : 0 ≤ ∫ x, |d2 0 1 x| := integral_nonneg fun _ => abs_nonneg _
-    exact hPiece1.trans ((mul_le_mul_of_nonneg_right hpi_bd hnn).trans (by rw [one_mul]; exact (hI1.2.2.1 0 1).2))
+    exact hPiece1.trans ((mul_le_mul_of_nonneg_right hpi_bd hnn).trans
+      ((mul_le_mul_of_nonneg_left (hI1.2.2.1 0 1).2 (by norm_num)).trans_eq (by ring)))
   refine ⟨b, hb_range, hb_zero, hcollar_θ, ?_⟩
   rw [hident_flux]
-  have hfinal : C_mask * D + D + ((24 + 7 / 2 : ℝ) * C_mask_weighted * D + 40 * C_mask * D) ≤ C_flux * D := by
-    have hcoef : 1 + 41 * C_mask + (24 + 7 / 2 : ℝ) * C_mask_weighted ≤ C_flux := by
-      unfold C_flux; linarith only [C_mask_weighted_pos]
-    nlinarith only [hcoef, hD_nn]
+  have hfinal : (1 / 12 : ℝ) * C_mask_d2 * D + D +
+      ((11 / 10 : ℝ) * C_mask_weighted * D + (5 / 4 : ℝ) * C_mask_grad_w * D + 2 * C_mask_d2 * D) = C_flux * D := by
+    unfold C_flux; ring
   linarith only [hP1_le, hPiece2, hPiece3_sum, hfinal]
 
 end SquarePacking

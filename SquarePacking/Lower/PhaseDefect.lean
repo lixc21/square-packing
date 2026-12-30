@@ -11,7 +11,7 @@ Establishes the characteristic phase-tracking and section estimates along both c
 2. `goodTrajectory_accuracy`: `L¹` accuracy `∫_{I \ Ebad} ‖uAx - wPhaseAx‖ ≤ C_fl_acc * D`
    via global `C¹` regularization and the limit `ε → 0⁺`;
 3. `phase_defect_section_bound`: 1D slice measure bounds for `Z_horiz` and `Z_vert`, plus
-   the full-slice prediction error `∫_{[0, L]} ‖uAx - wPhaseAx‖ ≤ (2(C_fl + 12 C_con) + C_fl_acc) * (D / τ)`;
+   the full-slice prediction error `∫_{[0, L]} ‖uAx - wPhaseAx‖ ≤ C_sec_D * (D / τ)`;
 4. `weighted_phase_prediction_error`: weighted 2D phase prediction error
    `∫ ρ_{Λ'}² ‖uHoriz * uVert * uPred - 1‖ ≤ C_pred * (Λ' / τ) * D²`.
 -/
@@ -177,10 +177,10 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
   have hGx_meas : MeasurableSet Gx := measurableSet_Icc.diff hE_meas
   have hGx_fin : volume Gx < ⊤ := lt_of_le_of_lt (measure_mono Set.sdiff_subset) (by rw [Real.volume_Icc]; exact ENNReal.ofReal_lt_top)
   have hw_hyps : Continuous (Function.uncurry (wAx P τ ax)) ∧ Continuous (Function.uncurry (wyAx P τ ax)) ∧
-      (∀ t y, |wAx P τ ax t y| ≤ 3 * τ) ∧
+      (∀ t y, |wAx P τ ax t y| ≤ (21 / 10 : ℝ) * τ) ∧
       (∀ t y, HasDerivAt (wAx P τ ax t) (wyAx P τ ax t y) y) ∧
-      (∀ t y, |wyAx P τ ax t y| ≤ 60 * K1_mol2D * τ) ∧
-      (∀ t y₁ y₂, |wyAx P τ ax t y₁ - wyAx P τ ax t y₂| ≤ (1200 * K2_mol2D * τ) * |y₁ - y₂|) := by
+      (∀ t y, |wyAx P τ ax t y| ≤ 265 * K1_mol2D * τ) ∧
+      (∀ t y₁ y₂, |wyAx P τ ax t y₁ - wyAx P τ ax t y₂| ≤ (33000 * K2_mol2D * τ) * |y₁ - y₂|) := by
     fin_cases ax
     · have hw0 : wAx P τ ((fun i => i) ⟨0, by decide⟩) = wH_tau P τ := funext fun _ => funext fun _ => rfl
       have hwy0 : wyAx P τ ((fun i => i) ⟨0, by decide⟩) = wHy_tau P τ := funext fun _ => funext fun _ => rfl
@@ -188,7 +188,7 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
     · have hw1 : wAx P τ ((fun i => i) ⟨1, by decide⟩) = wV_tau P τ := funext fun _ => funext fun _ => rfl
       have hwy1 : wyAx P τ ((fun i => i) ⟨1, by decide⟩) = wVx_tau P τ := funext fun _ => funext fun _ => rfl
       rw [hw1, hwy1]; exact hV
-  have hw_lip : ∀ t y₁ y₂, |wAx P τ ax t y₁ - wAx P τ ax t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+  have hw_lip : ∀ t y₁ y₂, |wAx P τ ax t y₁ - wAx P τ ax t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hw_hyps.2.2.2.1 t y).differentiableAt)
       (fun y _ => by rw [(hw_hyps.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hw_hyps.2.2.2.2.1 t y)
       convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
@@ -243,10 +243,10 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
   refine le_of_forall_pos_le_add fun η hη => ?_
   let M_eps : ℝ := 200 * L + 2000 * (P.squares.card : ℝ) + 1
   have hMe_pos : 0 < M_eps := by dsimp only [M_eps]; positivity
-  obtain ⟨ε, hε0, hε1, hε10, hεM⟩ : ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 20 ∧ ε ≤ 1 / 10 ∧ M_eps * ε ≤ η := by
-    refine ⟨min (1 / 20 : ℝ) (η / M_eps), lt_min (by norm_num) (div_pos hη hMe_pos),
+  obtain ⟨ε, hε0, hε1, hε10, hεM⟩ : ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 100 ∧ ε ≤ 1 / 10 ∧ M_eps * ε ≤ η := by
+    refine ⟨min (1 / 100 : ℝ) (η / M_eps), lt_min (by norm_num) (div_pos hη hMe_pos),
       min_le_left _ _, (min_le_left _ _).trans (by norm_num), ?_⟩
-    calc M_eps * min (1 / 20 : ℝ) (η / M_eps)
+    calc M_eps * min (1 / 100 : ℝ) (η / M_eps)
         ≤ M_eps * (η / M_eps) := mul_le_mul_of_nonneg_left (min_le_right _ _) hMe_pos.le
       _ = η := mul_div_cancel₀ η hMe_pos.ne'
   have hbb := boxBump1D_props hε0 hε10
@@ -337,11 +337,11 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
     have hwi : truncSinWeight (2 * τ) q.angle = 2 * τ := by
       unfold truncSinWeight; exact min_eq_right hsin
     have hsingle := Finset.single_le_sum
-      (f := fun q' : UnitSquare => truncSinWeight (2 * τ) q'.angle * ∫ y in q'.openRegion, mol2D (1 / 20) (p - y))
+      (f := fun q' : UnitSquare => truncSinWeight (2 * τ) q'.angle * ∫ y in q'.openRegion, mol2D (1 / 125) (p - y))
       (fun q' _ => mul_nonneg (hw_nn q') (setIntegral_nonneg q'.openRegion_measurableSet fun _ _ => mol2D_nonneg (by norm_num) _))
       hq
     rw [hwi] at hsingle
-    have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 20) (by norm_num) hp
+    have hqd := quarter_disk_lemma q (by norm_num : (0 : ℝ) < 1 / 125) (by norm_num) hp
     linarith [mul_le_mul_of_nonneg_left hqd (by positivity : (0 : ℝ) ≤ 2 * τ)]
   -- Step A: Slice difference `∫ y in Gx_open, ‖uAx - uAxEps‖ ≤ 30 * P.squares.card * ε`
   have hStepA : ∫ y in Gx_open, ‖uAx P ax (ptAx ax x y) - uAxEps P ax ε (ptAx ax x y)‖ ≤ 30 * (P.squares.card : ℝ) * ε := by
@@ -675,8 +675,8 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
         (10 / ε) * collarT * |vTauField P τ z - signedSin q.angle / cosTilt q.angle| +
         100 * collarA
       else if sinTilt q.angle < 2 * τ then
-        240 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
-        (120 / ε) * collarT * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+        132 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+        (84 / ε) * collarT * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
         100 * collarA
       else 0) p
   let H_maj : (Fin 2 → ℝ) → ℝ := fun p =>
@@ -1076,8 +1076,8 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
             nlinarith [(sinTilt_bounds q.angle).1]
           have hc_le1 : c ≤ 1 := (sinTilt_bounds q.angle).2.2.2
           have hsS_abs : |sS| = sinTilt q.angle := abs_signedSin_eq q.angle
-          have hv_bd : |v| ≤ 3 * τ := hvh.1.2.2.2.1 (γ s)
-          have hh_bd : 0 ≤ h ∧ h ≤ 8 * τ ^ 2 := hvh.2.2.2.2.1 (γ s)
+          have hv_bd : |v| ≤ (21 / 10 : ℝ) * τ := hvh.1.2.2.2.1 (γ s)
+          have hh_bd : 0 ≤ h ∧ h ≤ (41 / 10 : ℝ) * τ ^ 2 := hvh.2.2.2.2.1 (γ s)
           have hcore_id : (1 - tL') + (1 / 2 : ℝ) * h =
               (1 / 2 : ℝ) * (h - 2 * (1 / c - 1)) + sS * (sS / c - v) := by
             have hsq : c ^ 2 + sS ^ 2 = 1 := by rw [← sq_abs sS, hsS_abs]; exact cosTilt_sq_add_sinTilt_sq q.angle
@@ -1208,14 +1208,14 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
                 have hnn2 : 0 ≤ 8 * τ * |v - sS / c| := mul_nonneg (mul_nonneg (by norm_num) hτ0.le) (abs_nonneg _)
                 linarith
               · simp only [hstau, hsin_lt, ↓reduceIte]; push Not at hstau
-                have hgap : |v - sS / c| ≤ 12 * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := by
-                  have h1 : |v - sS / c| ≤ 6 * τ := by
+                have hgap : |v - sS / c| ≤ (42 / 5 : ℝ) * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := by
+                  have h1 : |v - sS / c| ≤ (42 / 10 : ℝ) * τ := by
                     refine (abs_sub _ _).trans ?_
-                    have hc_tight : (3 / 4 : ℝ) ≤ c := by
+                    have hc_tight : (998 / 1000 : ℝ) ≤ c := by
                       have hsq := cosTilt_sq_add_sinTilt_sq q.angle
                       have hc0 : 0 ≤ c := by unfold c cosTilt; exact le_trans (abs_nonneg _) (le_max_left _ _)
                       nlinarith only [hsq, hc0, hsin_lt, hτ0, hτ1, (sinTilt_bounds q.angle).1]
-                    have h2' : |sS / c| ≤ 3 * τ := by
+                    have h2' : |sS / c| ≤ (21 / 10 : ℝ) * τ := by
                       rw [abs_div, hsS_abs, abs_of_pos (by linarith : 0 < c), div_le_iff₀ (by linarith)]
                       nlinarith only [hc_tight, hsin_lt, hτ0]
                     linarith
@@ -1223,12 +1223,12 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
                     have hlt : sTildeAlpha P (2 * τ) (γ s) < τ / 2 := hgp.2.2.2.2
                     rw [abs_of_neg (by linarith)]; linarith
                   linarith
-                have hnn1 : 0 ≤ 240 * τ * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := mul_nonneg (mul_nonneg (by norm_num) hτ0.le) (abs_nonneg _)
+                have hnn1 : 0 ≤ 132 * τ * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := mul_nonneg (mul_nonneg (by norm_num) hτ0.le) (abs_nonneg _)
                 have hcol_nn : 0 ≤ (if 1 / 2 - ε < |tT| then (1 : ℝ) else 0) := by split_ifs <;> norm_num
                 have hmul := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hgap (div_nonneg (by norm_num : (0 : ℝ) ≤ 10) hε0.le)) hcol_nn
-                have heq120 : (if 1 / 2 - ε < |tT| then (1 : ℝ) else 0) * ((10 / ε) * (12 * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle|)) =
-                    (120 / ε) * (if 1 / 2 - ε < |tT| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := by ring
-                linarith only [htot_c, hmul, heq120, hnn1]
+                have heq84 : (if 1 / 2 - ε < |tT| then (1 : ℝ) else 0) * ((10 / ε) * ((42 / 5 : ℝ) * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle|)) =
+                    (84 / ε) * (if 1 / 2 - ε < |tT| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := by ring
+                linarith only [htot_c, hmul, heq84, hnn1]
             · push Not at hcoll
               have hL_le : |tL| ≤ 1 / 2 - ε := by
                 fin_cases ax
@@ -1269,42 +1269,42 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
                 have hm := mul_le_mul_of_nonneg_right hstau (abs_nonneg (v - sS / c))
                 nlinarith only [hbase, hm, hnn1, hnn2, abs_nonneg (h - 2 * (1 / c - 1)), abs_nonneg (v - sS / c), (sinTilt_bounds q.angle).1, hτ0]
               · simp only [hstau, hsin_lt, ↓reduceIte]; push Not at hstau
-                have hc_tight : (3 / 4 : ℝ) ≤ c := by
+                have hc_tight : (998 / 1000 : ℝ) ≤ c := by
                   have hsq := cosTilt_sq_add_sinTilt_sq q.angle
                   have hc0 : 0 ≤ c := by unfold c cosTilt; exact le_trans (abs_nonneg _) (le_max_left _ _)
                   nlinarith only [hsq, hc0, hsin_lt, hτ0, hτ1, (sinTilt_bounds q.angle).1]
-                have hsec : 0 ≤ 1 / c - 1 ∧ 1 / c - 1 ≤ 4 * τ ^ 2 := by
+                have hsec : 0 ≤ 1 / c - 1 ∧ 1 / c - 1 ≤ (41 / 20 : ℝ) * τ ^ 2 := by
                   have hsq := cosTilt_sq_add_sinTilt_sq q.angle
                   have h1 : 1 / c - 1 = (1 - c) / c := by field_simp [show c ≠ 0 by linarith]
                   have h2 : (1 + c) * (1 - c) = sinTilt q.angle ^ 2 := by nlinarith only [hsq]
                   have hsin_sq : sinTilt q.angle ^ 2 ≤ 4 * τ ^ 2 := by nlinarith only [hsin_lt, (sinTilt_bounds q.angle).1, hτ0]
                   refine ⟨by rw [h1]; exact div_nonneg (by linarith) (by linarith), ?_⟩
                   rw [h1, div_le_iff₀ (by linarith)]
-                  have h1c : (7 / 4 : ℝ) * (1 - c) ≤ 4 * τ ^ 2 := by nlinarith only [h2, hsin_sq, hc_tight, hc_le1]
-                  have h4c : 3 * τ ^ 2 ≤ 4 * τ ^ 2 * c := by nlinarith only [hc_tight, sq_nonneg τ]
-                  linarith only [h1c, h4c, sq_nonneg τ]
-                have hv_diff : |v - sS / c| ≤ 6 * τ := by
+                  have h1c : (1998 / 1000 : ℝ) * (1 - c) ≤ 4 * τ ^ 2 := by nlinarith only [h2, hsin_sq, hc_tight, hc_le1]
+                  have h4c : (1998 / 1000 : ℝ) * ((41 / 20 : ℝ) * τ ^ 2 * c) ≥ 4 * τ ^ 2 := by nlinarith only [hc_tight, sq_nonneg τ]
+                  nlinarith only [h1c, h4c]
+                have hv_diff : |v - sS / c| ≤ (42 / 10 : ℝ) * τ := by
                   refine (abs_sub _ _).trans ?_
-                  have h2' : |sS / c| ≤ 3 * τ := by
+                  have h2' : |sS / c| ≤ (21 / 10 : ℝ) * τ := by
                     rw [abs_div, hsS_abs, abs_of_pos (by linarith : 0 < c), div_le_iff₀ (by linarith)]
                     nlinarith only [hc_tight, hsin_lt, hτ0]
                   linarith
-                have hh_diff : |h - 2 * (1 / c - 1)| ≤ 8 * τ ^ 2 := by
+                have hh_diff : |h - 2 * (1 / c - 1)| ≤ (41 / 10 : ℝ) * τ ^ 2 := by
                   rw [abs_le]; constructor <;> linarith [hh_bd.1, hh_bd.2, hsec.1, hsec.2]
                 have hdiff_s : τ / 2 ≤ |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := by
                   have hlt : sTildeAlpha P (2 * τ) (γ s) < τ / 2 := hgp.2.2.2.2
                   rw [abs_of_neg (by linarith)]; linarith
-                have hnn1 : 0 ≤ (120 / ε) * (if 1 / 2 - ε < |tT| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| :=
+                have hnn1 : 0 ≤ (84 / ε) * (if 1 / 2 - ε < |tT| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| :=
                   mul_nonneg (mul_nonneg (div_nonneg (by norm_num) hε0.le) (by split_ifs <;> norm_num)) (abs_nonneg _)
                 have hnn2 : 0 ≤ 100 * (if 1 / 2 - ε < |q.canonLocal (γ s) 0| ∨ 1 / 2 - ε < |q.canonLocal (γ s) 1| then (1 : ℝ) else 0) :=
                   mul_nonneg (by norm_num) (by split_ifs <;> norm_num)
-                have h101 : 3.15 * |h - 2 * (1 / c - 1)| + 6.3 * sinTilt q.angle * |v - sS / c| ≤ 120 * τ ^ 2 := by
-                  have hterm2 : sinTilt q.angle * |v - sS / c| ≤ 12 * τ ^ 2 := by
+                have h101 : 3.15 * |h - 2 * (1 / c - 1)| + 6.3 * sinTilt q.angle * |v - sS / c| ≤ 66 * τ ^ 2 := by
+                  have hterm2 : sinTilt q.angle * |v - sS / c| ≤ (42 / 5 : ℝ) * τ ^ 2 := by
                     nlinarith only [hsin_lt, hv_diff, (sinTilt_bounds q.angle).1, abs_nonneg (v - sS / c), hτ0]
                   nlinarith only [hh_diff, hterm2, sq_nonneg τ]
-                have h240 : 120 * τ ^ 2 ≤ 240 * τ * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := by
+                have h132 : 66 * τ ^ 2 ≤ 132 * τ * |sTildeAlpha P (2 * τ) (γ s) - sinTilt q.angle| := by
                   nlinarith only [hdiff_s, hτ0]
-                linarith only [hbase, h101, h240, hnn1, hnn2]
+                linarith only [hbase, h101, h132, hnn1, hnn2]
           have hsingle := Finset.single_le_sum (f := fun q' : UnitSquare => qMaj q' (γ s))
             (fun q' _ => hqMaj_nn q' (γ s)) hq
           have hH_ge : ∑ q' ∈ P.squares, qMaj q' (γ s) ≤ H_maj (γ s) := by
@@ -1377,18 +1377,18 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
     rw [hnorm_eq, ← hftc, intervalIntegral.integral_of_le (by linarith [hx.1] : (-2 : ℝ) ≤ x), ← integral_Icc_eq_integral_Ioc]
     have hF'_int : IntegrableOn (fun s => ‖F' s‖) (Set.Icc (-2 : ℝ) x) volume := hF_c.norm.integrableOn_Icc
     have hHmaj_bd_c : ∃ B : ℝ, 0 ≤ B ∧ ∀ p, H_maj p ≤ B := by
-      have hB_q_nn : 0 ≤ 4 * (8 * τ ^ 2 + 2) + 8 * τ * (3 * τ + 2) + (10 / ε) * (3 * τ + 2) + 240 * τ * (2 * τ + 1) + (120 / ε) * (2 * τ + 1) + 100 := by
-        have h1 : 0 ≤ 4 * (8 * τ ^ 2 + 2) := by nlinarith [sq_nonneg τ]
-        have h2 : 0 ≤ 8 * τ * (3 * τ + 2) := by nlinarith [hτ0]
-        have h3 : 0 ≤ (10 / ε) * (3 * τ + 2) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
-        have h4 : 0 ≤ 240 * τ * (2 * τ + 1) := by nlinarith [hτ0]
-        have h5 : 0 ≤ (120 / ε) * (2 * τ + 1) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
+      have hB_q_nn : 0 ≤ 4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) + 8 * τ * ((21 / 10 : ℝ) * τ + 2) + (10 / ε) * ((21 / 10 : ℝ) * τ + 2) + 132 * τ * (2 * τ + 1) + (84 / ε) * (2 * τ + 1) + 100 := by
+        have h1 : 0 ≤ 4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) := by nlinarith [sq_nonneg τ]
+        have h2 : 0 ≤ 8 * τ * ((21 / 10 : ℝ) * τ + 2) := by nlinarith [hτ0]
+        have h3 : 0 ≤ (10 / ε) * ((21 / 10 : ℝ) * τ + 2) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
+        have h4 : 0 ≤ 132 * τ * (2 * τ + 1) := by nlinarith [hτ0]
+        have h5 : 0 ≤ (84 / ε) * (2 * τ + 1) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
         linarith
-      have hB_nn : 0 ≤ 10 * (8 * τ ^ 2) + 40 + 8 + (P.squares.card : ℝ) * (4 * (8 * τ ^ 2 + 2) + 8 * τ * (3 * τ + 2) + (10 / ε) * (3 * τ + 2) + 240 * τ * (2 * τ + 1) + (120 / ε) * (2 * τ + 1) + 100) :=
+      have hB_nn : 0 ≤ 10 * ((41 / 10 : ℝ) * τ ^ 2) + 40 + 8 + (P.squares.card : ℝ) * (4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) + 8 * τ * ((21 / 10 : ℝ) * τ + 2) + (10 / ε) * ((21 / 10 : ℝ) * τ + 2) + 132 * τ * (2 * τ + 1) + (84 / ε) * (2 * τ + 1) + 100) :=
         add_nonneg (by nlinarith [sq_nonneg τ]) (mul_nonneg (Nat.cast_nonneg _) hB_q_nn)
-      refine ⟨10 * (8 * τ ^ 2) + 40 + 8 + (P.squares.card : ℝ) * (4 * (8 * τ ^ 2 + 2) + 8 * τ * (3 * τ + 2) + (10 / ε) * (3 * τ + 2) + 240 * τ * (2 * τ + 1) + (120 / ε) * (2 * τ + 1) + 100), hB_nn, fun p => ?_⟩
+      refine ⟨10 * ((41 / 10 : ℝ) * τ ^ 2) + 40 + 8 + (P.squares.card : ℝ) * (4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) + 8 * τ * ((21 / 10 : ℝ) * τ + 2) + (10 / ε) * ((21 / 10 : ℝ) * τ + 2) + 132 * τ * (2 * τ + 1) + (84 / ε) * (2 * τ + 1) + 100), hB_nn, fun p => ?_⟩
       dsimp only [H_maj, hNegDom]
-      have h1 : (Set.Icc (-2 : ℝ) 0).indicator (fun _ => 10 * hTauField P τ p) (p ax) ≤ 10 * (8 * τ ^ 2) := by
+      have h1 : (Set.Icc (-2 : ℝ) 0).indicator (fun _ => 10 * hTauField P τ p) (p ax) ≤ 10 * ((41 / 10 : ℝ) * τ ^ 2) := by
         by_cases hm : p ax ∈ Set.Icc (-2 : ℝ) 0
         · rw [Set.indicator_of_mem hm]; linarith [(hvh.2.2.2.2.1 p).2]
         · rw [Set.indicator_of_notMem hm]; nlinarith [sq_nonneg τ]
@@ -1396,8 +1396,8 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
         by_cases hm : p ∈ stripNeg <;> simp [hm]
       have h3 : P.void.indicator (fun _ => (8 : ℝ)) p ≤ 8 := by
         by_cases hm : p ∈ P.void <;> simp [hm]
-      have h4 : ∑ q ∈ P.squares, qMaj q p ≤ (P.squares.card : ℝ) * (4 * (8 * τ ^ 2 + 2) + 8 * τ * (3 * τ + 2) + (10 / ε) * (3 * τ + 2) + 240 * τ * (2 * τ + 1) + (120 / ε) * (2 * τ + 1) + 100) := by
-        have hpt_q : ∀ q ∈ P.squares, qMaj q p ≤ 4 * (8 * τ ^ 2 + 2) + 8 * τ * (3 * τ + 2) + (10 / ε) * (3 * τ + 2) + 240 * τ * (2 * τ + 1) + (120 / ε) * (2 * τ + 1) + 100 := by
+      have h4 : ∑ q ∈ P.squares, qMaj q p ≤ (P.squares.card : ℝ) * (4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) + 8 * τ * ((21 / 10 : ℝ) * τ + 2) + (10 / ε) * ((21 / 10 : ℝ) * τ + 2) + 132 * τ * (2 * τ + 1) + (84 / ε) * (2 * τ + 1) + 100) := by
+        have hpt_q : ∀ q ∈ P.squares, qMaj q p ≤ 4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) + 8 * τ * ((21 / 10 : ℝ) * τ + 2) + (10 / ε) * ((21 / 10 : ℝ) * τ + 2) + 132 * τ * (2 * τ + 1) + (84 / ε) * (2 * τ + 1) + 100 := by
           intro q _
           dsimp only [qMaj]
           by_cases hm : p ∈ q.openRegion
@@ -1420,16 +1420,16 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
                 have hsin1 : sinTilt q.angle ≤ 1 := (sinTilt_bounds _).2.1.trans (div_le_one_of_le₀
                   (by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by norm_num)) (Real.sqrt_nonneg _))
                 linarith
-              have hh_b : |hTauField P τ p - 2 * (1 / cosTilt q.angle - 1)| ≤ 8 * τ ^ 2 + 2 :=
+              have hh_b : |hTauField P τ p - 2 * (1 / cosTilt q.angle - 1)| ≤ (41 / 10 : ℝ) * τ ^ 2 + 2 :=
                 (abs_sub _ _).trans (by rw [abs_of_nonneg (hvh.2.2.2.2.1 p).1]; linarith [(hvh.2.2.2.2.1 p).2])
-              have hv_b : |vTauField P τ p - signedSin q.angle / cosTilt q.angle| ≤ 3 * τ + 2 :=
+              have hv_b : |vTauField P τ p - signedSin q.angle / cosTilt q.angle| ≤ (21 / 10 : ℝ) * τ + 2 :=
                 (abs_sub _ _).trans (by linarith [hvh.1.2.2.2.1 p])
-              have h10 : (10 / ε) * (if 1 / 2 - ε < |q.canonLocal p (transAx ax)| then (1 : ℝ) else 0) * |vTauField P τ p - signedSin q.angle / cosTilt q.angle| ≤ (10 / ε) * (3 * τ + 2) := by
+              have h10 : (10 / ε) * (if 1 / 2 - ε < |q.canonLocal p (transAx ax)| then (1 : ℝ) else 0) * |vTauField P τ p - signedSin q.angle / cosTilt q.angle| ≤ (10 / ε) * ((21 / 10 : ℝ) * τ + 2) := by
                 have hnn : 0 ≤ (10 / ε) := div_nonneg (by norm_num) hε0.le
-                calc _ ≤ (10 / ε) * 1 * (3 * τ + 2) := mul_le_mul (mul_le_mul_of_nonneg_left hcT hnn) hv_b (abs_nonneg _) (mul_nonneg hnn zero_le_one)
+                calc _ ≤ (10 / ε) * 1 * ((21 / 10 : ℝ) * τ + 2) := mul_le_mul (mul_le_mul_of_nonneg_left hcT hnn) hv_b (abs_nonneg _) (mul_nonneg hnn zero_le_one)
                   _ = _ := by ring
-              have h4n : 0 ≤ 240 * τ * (2 * τ + 1) := by nlinarith only [hτ0]
-              have h5n : 0 ≤ (120 / ε) * (2 * τ + 1) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
+              have h4n : 0 ≤ 132 * τ * (2 * τ + 1) := by nlinarith only [hτ0]
+              have h5n : 0 ≤ (84 / ε) * (2 * τ + 1) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
               nlinarith only [hh_b, hv_b, h10, hcA, h4n, h5n, hτ0]
             · by_cases hlt : sinTilt q.angle < 2 * τ
               · simp only [hst, hlt, ↓reduceIte]
@@ -1439,19 +1439,19 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
                     have hsin1 : sinTilt q.angle ≤ 1 := (sinTilt_bounds _).2.1.trans (div_le_one_of_le₀
                       (by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by norm_num)) (Real.sqrt_nonneg _))
                     rw [abs_of_nonneg hsb.1, abs_of_nonneg (sinTilt_bounds _).1]; linarith)
-                have h120 : (120 / ε) * (if 1 / 2 - ε < |q.canonLocal p (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) p - sinTilt q.angle| ≤ (120 / ε) * (2 * τ + 1) := by
-                  have hnn : 0 ≤ (120 / ε) := div_nonneg (by norm_num) hε0.le
-                  calc _ ≤ (120 / ε) * 1 * (2 * τ + 1) := mul_le_mul (mul_le_mul_of_nonneg_left hcT hnn) hs_b (abs_nonneg _) (mul_nonneg hnn zero_le_one)
+                have h84 : (84 / ε) * (if 1 / 2 - ε < |q.canonLocal p (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) p - sinTilt q.angle| ≤ (84 / ε) * (2 * τ + 1) := by
+                  have hnn : 0 ≤ (84 / ε) := div_nonneg (by norm_num) hε0.le
+                  calc _ ≤ (84 / ε) * 1 * (2 * τ + 1) := mul_le_mul (mul_le_mul_of_nonneg_left hcT hnn) hs_b (abs_nonneg _) (mul_nonneg hnn zero_le_one)
                     _ = _ := by ring
-                have h1n : 0 ≤ 4 * (8 * τ ^ 2 + 2) := by nlinarith only [sq_nonneg τ]
-                have h2n : 0 ≤ 8 * τ * (3 * τ + 2) := by nlinarith only [hτ0]
-                have h3n : 0 ≤ (10 / ε) * (3 * τ + 2) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
-                nlinarith only [hs_b, h120, hcA, h1n, h2n, h3n, hτ0]
+                have h1n : 0 ≤ 4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) := by nlinarith only [sq_nonneg τ]
+                have h2n : 0 ≤ 8 * τ * ((21 / 10 : ℝ) * τ + 2) := by nlinarith only [hτ0]
+                have h3n : 0 ≤ (10 / ε) * ((21 / 10 : ℝ) * τ + 2) := mul_nonneg (div_nonneg (by norm_num) hε0.le) (by linarith)
+                nlinarith only [hs_b, h84, hcA, h1n, h2n, h3n, hτ0]
               · simp only [hst, hlt, ↓reduceIte]; exact hB_q_nn
           · rw [Set.indicator_of_notMem hm]; exact hB_q_nn
         calc ∑ q ∈ P.squares, qMaj q p
-            ≤ ∑ _q ∈ P.squares, (4 * (8 * τ ^ 2 + 2) + 8 * τ * (3 * τ + 2) + (10 / ε) * (3 * τ + 2) + 240 * τ * (2 * τ + 1) + (120 / ε) * (2 * τ + 1) + 100) := Finset.sum_le_sum hpt_q
-          _ = (P.squares.card : ℝ) * (4 * (8 * τ ^ 2 + 2) + 8 * τ * (3 * τ + 2) + (10 / ε) * (3 * τ + 2) + 240 * τ * (2 * τ + 1) + (120 / ε) * (2 * τ + 1) + 100) := by
+            ≤ ∑ _q ∈ P.squares, (4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) + 8 * τ * ((21 / 10 : ℝ) * τ + 2) + (10 / ε) * ((21 / 10 : ℝ) * τ + 2) + 132 * τ * (2 * τ + 1) + (84 / ε) * (2 * τ + 1) + 100) := Finset.sum_le_sum hpt_q
+          _ = (P.squares.card : ℝ) * (4 * ((41 / 10 : ℝ) * τ ^ 2 + 2) + 8 * τ * ((21 / 10 : ℝ) * τ + 2) + (10 / ε) * ((21 / 10 : ℝ) * τ + 2) + 132 * τ * (2 * τ + 1) + (84 / ε) * (2 * τ + 1) + 100) := by
               rw [Finset.sum_const, nsmul_eq_mul]
       linarith
     rcases hHmaj_bd_c with ⟨BM, hBM_nn, hBM⟩
@@ -1462,7 +1462,7 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
     exact (norm_integral_le_integral_norm _).trans (setIntegral_mono_on hF'_int hHmaj_γ_int measurableSet_Icc hpt_F')
   -- Global `L¹` bound for `H_maj`
   have hHmaj_L1 : Integrable H_maj volume ∧ ∫ p : Fin 2 → ℝ, H_maj p ≤ (C_fl_acc / 4) * D + (40 * L + 400 * (P.squares.card : ℝ)) * ε := by
-    have hhNeg_int : Integrable hNegDom volume ∧ ∫ p : Fin 2 → ℝ, hNegDom p ≤ 20 * C_con * D + 40 * L * ε := by
+    have hhNeg_int : Integrable hNegDom volume ∧ ∫ p : Fin 2 → ℝ, hNegDom p ≤ 2 * C_con * D + 40 * L * ε := by
       have hi1 : Integrable (fun p : Fin 2 → ℝ => (Set.Icc (-2 : ℝ) 0).indicator (fun _ => 10 * hTauField P τ p) (p ax)) volume :=
         (hvh.2.2.2.2.2.2.2.1.1.const_mul 10).indicator ((continuous_apply ax).measurable measurableSet_Icc)
       have hS1 : MeasurableSet stripNeg :=
@@ -1475,7 +1475,7 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
         congr 1; ring
       have hi2 : Integrable (stripNeg.indicator (fun _ => (40 : ℝ))) volume :=
         (integrableOn_const (by rw [hvolS]; exact ENNReal.ofReal_ne_top)).integrable_indicator hS1
-      have hbound1 : ∫ p : Fin 2 → ℝ, (Set.Icc (-2 : ℝ) 0).indicator (fun _ => 10 * hTauField P τ p) (p ax) ≤ 20 * C_con * D := by
+      have hbound1 : ∫ p : Fin 2 → ℝ, (Set.Icc (-2 : ℝ) 0).indicator (fun _ => 10 * hTauField P τ p) (p ax) ≤ 2 * C_con * D := by
         rw [← hpt_e.integral_comp' (g := fun p => (Set.Icc (-2 : ℝ) 0).indicator (fun _ => 10 * hTauField P τ p) (p ax))]
         simp_rw [ptAxEquiv_apply]
         have hfn : (fun p : ℝ × ℝ => (Set.Icc (-2 : ℝ) 0).indicator (fun _ => 10 * hTauField P τ (ptAx ax p.1 p.2)) (ptAx ax p.1 p.2 ax)) =
@@ -1565,8 +1565,8 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
               have heq : (fun p : ℝ × ℝ => |hTauField_d1 P τ ax (ptAx ax p.1 p.2)|) = fun p => |hTauField_d1 P τ ax (ptAxEquiv ax p)| :=
                 funext fun p => by rw [ptAxEquiv_apply]
               rw [heq, hpt_e.integral_comp' (g := fun p => |hTauField_d1 P τ ax p|)]
-          _ ≤ 10 * (40 * C_con * τ * D) := mul_le_mul_of_nonneg_left (hvh.2.2.2.2.2.2.1 ax).2 (by norm_num)
-          _ ≤ 20 * C_con * D := by nlinarith [mul_nonneg hC2_nn hD_nn]
+          _ ≤ 10 * (4 * C_con * τ * D) := mul_le_mul_of_nonneg_left (hvh.2.2.2.2.2.2.1 ax).2 (by norm_num)
+          _ ≤ 2 * C_con * D := by nlinarith [mul_nonneg hC2_nn hD_nn]
       refine ⟨hi1.add hi2, ?_⟩
       rw [integral_add hi1 hi2, integral_indicator hS1, setIntegral_const, Measure.real, hvolS,
         ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
@@ -1580,9 +1580,9 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
         ENNReal.toReal_ofReal hD_nn, smul_eq_mul]; ring
     have hq_int : ∀ q ∈ P.squares, Integrable (qMaj q) volume ∧
         ∫ p : Fin 2 → ℝ, qMaj q p ≤
-          16 * (∫ z in q.openRegion, (|hTauField_d1 P τ 0 z| + |hTauField_d1 P τ 1 z|)) +
-          (160 + 32 * τ) * (∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|)) +
-          (1920 + 960 * τ) * (∫ z in q.openRegion, (|smoothTileField_d1 P (truncSinWeight (2 * τ)) 0 z| + |smoothTileField_d1 P (truncSinWeight (2 * τ)) 1 z|)) +
+          (1 / 15 : ℝ) * (∫ z in q.openRegion, (|hTauField_d1 P τ 0 z| + |hTauField_d1 P τ 1 z|)) +
+          (16 + (2 / 15 : ℝ) * τ) * (∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|)) +
+          ((672 / 5 : ℝ) + (11 / 5 : ℝ) * τ) * (∫ z in q.openRegion, (|smoothTileField_d1 P (truncSinWeight (2 * τ)) 0 z| + |smoothTileField_d1 P (truncSinWeight (2 * τ)) 1 z|)) +
           400 * ε := by
       intro q hq
       have hQ_m := q.openRegion_measurableSet
@@ -1668,8 +1668,8 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
               (10 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |vTauField P τ z - signedSin q.angle / cosTilt q.angle| +
               100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)
             else if sinTilt q.angle < 2 * τ then
-              240 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
-              (120 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+              132 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+              (84 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
               100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)
             else 0) p) =
             q.openRegion.indicator (fun z =>
@@ -1699,26 +1699,30 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
         rw [integral_indicator hQ_m,
           integral_add hi_hvT hi_A, integral_add hi_hv hi_vT, integral_add hi_h hi_v,
           integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul, setIntegral_indicator hS_T_m]
-        have hb_h := radial_contraction_openRegion_le q (f := fun z => hTauField P τ z - 2 * (1 / cosTilt q.angle - 1))
+        have hh_z125 : ∀ z ∈ q.innerBox125, hTauField P τ z - 2 * (1 / cosTilt q.angle - 1) = 0 := fun z hz => by
+          unfold hTauField; rw [smoothTileField_eq_on_innerBox125 P (hTauWeight τ) hq hz, (hTauWeight_isC4 hτ0 hτ1).2.2.2.1 q.angle hst, sub_self]
+        have hv_z125 : ∀ z ∈ q.innerBox125, vTauField P τ z - signedSin q.angle / cosTilt q.angle = 0 := fun z hz => by
+          unfold vTauField; rw [smoothTileField_eq_on_innerBox125 P (fTauWeight τ) hq hz, (fTauWeight_isC4 hτ0 hτ1).2.2.1 q.angle hst, sub_self]
+        have hb_h := radial_contraction_openRegion125_le q (f := fun z => hTauField P τ z - 2 * (1 / cosTilt q.angle - 1))
           (hvh.2.1.1.sub continuous_const) (hvh.2.1.2 0) (hvh.2.1.2 1)
           (fun z => (hvh.2.2.2.2.2.1 0 z).sub_const (2 * (1 / cosTilt q.angle - 1)))
           (fun z => (hvh.2.2.2.2.2.1 1 z).sub_const (2 * (1 / cosTilt q.angle - 1)))
-          (fun z hz => by rw [hvh.2.2.2.2.2.2.2.2 q hq hst z hz, sub_self])
-        have hb_v := radial_contraction_openRegion_le q (f := fun z => vTauField P τ z - signedSin q.angle / cosTilt q.angle)
+          hh_z125
+        have hb_v := radial_contraction_openRegion125_le q (f := fun z => vTauField P τ z - signedSin q.angle / cosTilt q.angle)
           (hvh.1.1.1.sub continuous_const) (hvh.1.1.2.1 0) (hvh.1.1.2.1 1)
           (fun z => (hvh.1.2.2.2.2.2.2.1 0 z).sub_const (signedSin q.angle / cosTilt q.angle))
           (fun z => (hvh.1.2.2.2.2.2.2.1 1 z).sub_const (signedSin q.angle / cosTilt q.angle))
-          (fun z hz => by rw [hvh.1.2.2.2.2.2.2.2.2.2 q hq hst z hz, sub_self])
-        have hb_vT := radial_collar_trace_openRegion_le q (transAx ax) hε0 hε10
+          hv_z125
+        have hb_vT := radial_collar_trace_openRegion125_le q (transAx ax) hε0 hε1
           (f := fun z => vTauField P τ z - signedSin q.angle / cosTilt q.angle)
           (hvh.1.1.1.sub continuous_const) (hvh.1.1.2.1 0) (hvh.1.1.2.1 1)
           (fun z => (hvh.1.2.2.2.2.2.2.1 0 z).sub_const (signedSin q.angle / cosTilt q.angle))
           (fun z => (hvh.1.2.2.2.2.2.2.1 1 z).sub_const (signedSin q.angle / cosTilt q.angle))
-          (fun z hz => by rw [hvh.1.2.2.2.2.2.2.2.2.2 q hq hst z hz, sub_self])
+          hv_z125
         have hb_vT' : (1 / ε) * ∫ z in q.openRegion ∩ {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}, |vTauField P τ z - signedSin q.angle / cosTilt q.angle| ≤
-            16 * ∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|) := hb_vT
+            (8 / 5 : ℝ) * ∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|) := hb_vT
         have h10 : (10 / ε) * ∫ z in q.openRegion ∩ {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}, |vTauField P τ z - signedSin q.angle / cosTilt q.angle| ≤
-            160 * ∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|) := by
+            16 * ∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|) := by
           have heq : (10 / ε) = 10 * (1 / ε) := by ring
           rw [heq, mul_assoc]; linarith only [hb_vT']
         nlinarith only [hb_h, hb_v, h10, hcollA_int.2, hnn_h, hnn_v, hnn_s, hτ0]
@@ -1730,50 +1734,50 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
                 (10 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |vTauField P τ z - signedSin q.angle / cosTilt q.angle| +
                 100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)
               else if sinTilt q.angle < 2 * τ then
-                240 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
-                (120 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+                132 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+                (84 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
                 100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)
               else 0) p) =
               q.openRegion.indicator (fun z =>
-                240 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
-                (120 / ε) * {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}.indicator (fun w => |sTildeAlpha P (2 * τ) w - sinTilt q.angle|) z +
+                132 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+                (84 / ε) * {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}.indicator (fun w => |sTildeAlpha P (2 * τ) w - sinTilt q.angle|) z +
                 100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)) := by
             funext p; by_cases hp : p ∈ q.openRegion
             · rw [Set.indicator_of_mem hp, Set.indicator_of_mem hp]; simp only [hst, hlt, ↓reduceIte, Set.indicator, Set.mem_ofPred_eq]
               split_ifs <;> ring
             · rw [Set.indicator_of_notMem hp, Set.indicator_of_notMem hp]
           rw [hf_eq]
-          have hi_s : IntegrableOn (fun z => 240 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle|) q.openRegion volume :=
+          have hi_s : IntegrableOn (fun z => 132 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle|) q.openRegion volume :=
             ((continuous_const.mul (hsT_gen.1.1.sub continuous_const).abs).continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion
-          have hi_sT : IntegrableOn (fun z => (120 / ε) * {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}.indicator (fun w => |sTildeAlpha P (2 * τ) w - sinTilt q.angle|) z) q.openRegion volume :=
+          have hi_sT : IntegrableOn (fun z => (84 / ε) * {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}.indicator (fun w => |sTildeAlpha P (2 * τ) w - sinTilt q.angle|) z) q.openRegion volume :=
             ((((hsT_gen.1.1.sub continuous_const).abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion).indicator hS_T_m).const_mul _
           have hi_A : IntegrableOn (fun z => 100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)) q.openRegion volume :=
             hcollA_int.1.const_mul 100
-          have hi_ssT : IntegrableOn (fun z => 240 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
-              (120 / ε) * {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}.indicator (fun w => |sTildeAlpha P (2 * τ) w - sinTilt q.angle|) z) q.openRegion volume := hi_s.add hi_sT
+          have hi_ssT : IntegrableOn (fun z => 132 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+              (84 / ε) * {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}.indicator (fun w => |sTildeAlpha P (2 * τ) w - sinTilt q.angle|) z) q.openRegion volume := hi_s.add hi_sT
           refine ⟨(hi_ssT.add hi_A).integrable_indicator hQ_m, ?_⟩
           rw [integral_indicator hQ_m, integral_add hi_ssT hi_A, integral_add hi_s hi_sT,
             integral_const_mul, integral_const_mul, integral_const_mul, setIntegral_indicator hS_T_m]
-          have hzero_s : ∀ z ∈ q.innerBox, sTildeAlpha P (2 * τ) z - sinTilt q.angle = 0 := fun z hz => by
-            change smoothTileField P (truncSinWeight (2 * τ)) z - sinTilt q.angle = 0
-            rw [hsT_gen.2.2.2.2 q hq z hz]; unfold truncSinWeight
+          have hzero_s : ∀ z ∈ q.innerBox125, sTildeAlpha P (2 * τ) z - sinTilt q.angle = 0 := fun z hz => by
+            unfold sTildeAlpha
+            rw [smoothTileField_eq_on_innerBox125 P (truncSinWeight (2 * τ)) hq hz]; unfold truncSinWeight
             rw [min_eq_left hlt.le, sub_self]
-          have hb_s := radial_contraction_openRegion_le q (f := fun z => sTildeAlpha P (2 * τ) z - sinTilt q.angle)
+          have hb_s := radial_contraction_openRegion125_le q (f := fun z => sTildeAlpha P (2 * τ) z - sinTilt q.angle)
             (hsT_gen.1.1.sub continuous_const) (hsT_gen.1.2.1 0) (hsT_gen.1.2.1 1)
             (fun z => (hsT_gen.2.2.2.1.1 0 z).sub_const (sinTilt q.angle))
             (fun z => (hsT_gen.2.2.2.1.1 1 z).sub_const (sinTilt q.angle)) hzero_s
-          have hb_sT := radial_collar_trace_openRegion_le q (transAx ax) hε0 hε10
+          have hb_sT := radial_collar_trace_openRegion125_le q (transAx ax) hε0 hε1
             (f := fun z => sTildeAlpha P (2 * τ) z - sinTilt q.angle)
             (hsT_gen.1.1.sub continuous_const) (hsT_gen.1.2.1 0) (hsT_gen.1.2.1 1)
             (fun z => (hsT_gen.2.2.2.1.1 0 z).sub_const (sinTilt q.angle))
             (fun z => (hsT_gen.2.2.2.1.1 1 z).sub_const (sinTilt q.angle)) hzero_s
           have hb_sT' : (1 / ε) * ∫ z in q.openRegion ∩ {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}, |sTildeAlpha P (2 * τ) z - sinTilt q.angle| ≤
-              16 * ∫ z in q.openRegion, (|smoothTileField_d1 P (truncSinWeight (2 * τ)) 0 z| + |smoothTileField_d1 P (truncSinWeight (2 * τ)) 1 z|) := hb_sT
-          have h120 : (120 / ε) * ∫ z in q.openRegion ∩ {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}, |sTildeAlpha P (2 * τ) z - sinTilt q.angle| ≤
-              1920 * ∫ z in q.openRegion, (|smoothTileField_d1 P (truncSinWeight (2 * τ)) 0 z| + |smoothTileField_d1 P (truncSinWeight (2 * τ)) 1 z|) := by
-            have heq : (120 / ε) = 120 * (1 / ε) := by ring
+              (8 / 5 : ℝ) * ∫ z in q.openRegion, (|smoothTileField_d1 P (truncSinWeight (2 * τ)) 0 z| + |smoothTileField_d1 P (truncSinWeight (2 * τ)) 1 z|) := hb_sT
+          have h84 : (84 / ε) * ∫ z in q.openRegion ∩ {w | 1 / 2 - ε < |q.canonLocal w (transAx ax)|}, |sTildeAlpha P (2 * τ) z - sinTilt q.angle| ≤
+              (672 / 5 : ℝ) * ∫ z in q.openRegion, (|smoothTileField_d1 P (truncSinWeight (2 * τ)) 0 z| + |smoothTileField_d1 P (truncSinWeight (2 * τ)) 1 z|) := by
+            have heq : (84 / ε) = 84 * (1 / ε) := by ring
             rw [heq, mul_assoc]; linarith only [hb_sT']
-          nlinarith only [hb_s, h120, hcollA_int.2, hnn_h, hnn_v, hnn_s, hτ0]
+          nlinarith only [hb_s, h84, hcollA_int.2, hnn_h, hnn_v, hnn_s, hτ0]
         · have hz : (fun p => q.openRegion.indicator (fun z =>
               if sinTilt q.angle ≤ τ then
                 4 * |hTauField P τ z - 2 * (1 / cosTilt q.angle - 1)| +
@@ -1781,8 +1785,8 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
                 (10 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |vTauField P τ z - signedSin q.angle / cosTilt q.angle| +
                 100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)
               else if sinTilt q.angle < 2 * τ then
-                240 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
-                (120 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+                132 * τ * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
+                (84 / ε) * (if 1 / 2 - ε < |q.canonLocal z (transAx ax)| then (1 : ℝ) else 0) * |sTildeAlpha P (2 * τ) z - sinTilt q.angle| +
                 100 * (if 1 / 2 - ε < |q.canonLocal z 0| ∨ 1 / 2 - ε < |q.canonLocal z 1| then (1 : ℝ) else 0)
               else 0) p) = fun _ => 0 := by
             funext p; by_cases hp : p ∈ q.openRegion <;> simp [hp, hst, hlt]
@@ -1794,12 +1798,12 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
         ∑ q ∈ P.squares, ∫ z in q.openRegion, g z ≤ ∫ z, g z := fun g hg hgnn => by
       rw [← integral_biUnion_finset P.squares (fun q _ => q.openRegion_measurableSet) P.pairwiseDisjoint (fun _ _ => hg.integrableOn)]
       exact setIntegral_le_integral hg (Eventually.of_forall hgnn)
-    have hsum_h : ∑ q ∈ P.squares, ∫ z in q.openRegion, (|hTauField_d1 P τ 0 z| + |hTauField_d1 P τ 1 z|) ≤ 80 * C_con * τ * D := by
+    have hsum_h : ∑ q ∈ P.squares, ∫ z in q.openRegion, (|hTauField_d1 P τ 0 z| + |hTauField_d1 P τ 1 z|) ≤ 8 * C_con * τ * D := by
       have hi := (hvh.2.2.2.2.2.2.1 0).1.abs.add (hvh.2.2.2.2.2.2.1 1).1.abs
       refine (hsum_disj _ hi fun _ => add_nonneg (abs_nonneg _) (abs_nonneg _)).trans ?_
       dsimp only [Pi.add_apply]; rw [integral_add (hvh.2.2.2.2.2.2.1 0).1.abs (hvh.2.2.2.2.2.2.1 1).1.abs]
       linarith [(hvh.2.2.2.2.2.2.1 0).2, (hvh.2.2.2.2.2.2.1 1).2]
-    have hsum_v : ∑ q ∈ P.squares, ∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|) ≤ 24 * C_con * D := by
+    have hsum_v : ∑ q ∈ P.squares, ∫ z in q.openRegion, (|vTauField_d1 P τ 0 z| + |vTauField_d1 P τ 1 z|) ≤ 6 * C_con * D := by
       have hi := (hvh.1.2.2.2.2.2.2.2.2.1 0).1.abs.add (hvh.1.2.2.2.2.2.2.2.2.1 1).1.abs
       refine (hsum_disj _ hi fun _ => add_nonneg (abs_nonneg _) (abs_nonneg _)).trans ?_
       dsimp only [Pi.add_apply]; rw [integral_add (hvh.1.2.2.2.2.2.2.2.2.1 0).1.abs (hvh.1.2.2.2.2.2.2.2.2.1 1).1.abs]
@@ -1809,7 +1813,7 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
       refine (hsum_disj _ hi fun _ => add_nonneg (abs_nonneg _) (abs_nonneg _)).trans ?_
       dsimp only [Pi.add_apply]; rw [integral_add hsT_c0.2.1.abs hsT_c1.2.1.abs]
       linarith [hsT_c0.2.2, hsT_c1.2.2]
-    have hsum_q_le : ∫ p : Fin 2 → ℝ, ∑ q ∈ P.squares, qMaj q p ≤ 7804 * C_con * D + 400 * (P.squares.card : ℝ) * ε := by
+    have hsum_q_le : ∫ p : Fin 2 → ℝ, ∑ q ∈ P.squares, qMaj q p ≤ 365 * C_con * D + 400 * (P.squares.card : ℝ) * ε := by
       rw [integral_finset_sum_real P.squares fun q hq => (hq_int q hq).1]
       have h1 := Finset.sum_le_sum fun q hq => (hq_int q hq).2
       simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul] at h1
@@ -1923,23 +1927,23 @@ theorem goodTrajectory_accuracy {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 
 
 /-- Phase-defect slice measure bounds and full-slice axial prediction error:
 for every `L > 0`, `τ ∈ (0, 1/32]`, and packing `P : Packing L`:
-1. `volume (Z_horiz P x ε) ≤ (C_sec / ε) * (D / τ + ∑_{sinTilt ≤ 2 τ} sinTilt²)` for `x ∈ [0, L]`;
-2. `volume (Z_vert P y ε) ≤ (C_sec / ε) * (D / τ + ∑_{sinTilt ≤ 2 τ} sinTilt²)` for `y ∈ [0, L]`;
-3. `∫ y in [0, L], ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖ ≤ (2(C_fl + 12 C_con) + C_fl_acc) * (D / τ)`. -/
+1. `volume (Z_horiz P x ε) ≤ (C_sec_D * (D / τ) + C_sec_S * ∑_{sinTilt ≤ 2 τ} sinTilt²) / ε` for `x ∈ [0, L]`;
+2. `volume (Z_vert P y ε) ≤ (C_sec_D * (D / τ) + C_sec_S * ∑_{sinTilt ≤ 2 τ} sinTilt²) / ε` for `y ∈ [0, L]`;
+3. `∫ y in [0, L], ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖ ≤ C_sec_D * (D / τ)`. -/
 theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) :
     let D := wastedArea P
     let S2τ := ∑ q ∈ P.squares.filter (fun q => sinTilt q.angle ≤ 2 * τ), (sinTilt q.angle) ^ 2
     (∀ x ∈ Set.Icc (0 : ℝ) L, ∀ ε : ℝ, 0 < ε →
       MeasurableSet (Z_horiz P x ε) ∧
-      volume (Z_horiz P x ε) ≤ ENNReal.ofReal ((C_sec / ε) * (D / τ + S2τ))) ∧
+      volume (Z_horiz P x ε) ≤ ENNReal.ofReal ((C_sec_D * (D / τ) + C_sec_S * S2τ) / ε)) ∧
     (∀ y ∈ Set.Icc (0 : ℝ) L, ∀ ε : ℝ, 0 < ε →
       MeasurableSet (Z_vert P y ε) ∧
-      volume (Z_vert P y ε) ≤ ENNReal.ofReal ((C_sec / ε) * (D / τ + S2τ))) ∧
+      volume (Z_vert P y ε) ≤ ENNReal.ofReal ((C_sec_D * (D / τ) + C_sec_S * S2τ) / ε)) ∧
     (∀ (ax : Fin 2), ∀ x ∈ Set.Icc (0 : ℝ) L,
       IntegrableOn (fun y : ℝ => ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖) (Set.Icc (0 : ℝ) L) volume ∧
       ∫ y in Set.Icc (0 : ℝ) L, ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖ ≤
-        (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) := by
+        C_sec_D * (D / τ)) := by
   intro D S2τ
   classical
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
@@ -1952,15 +1956,15 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
       (∀ ε : ℝ, 0 < ε →
         MeasurableSet {y ∈ Set.Icc (0 : ℝ) L | ε ≤ ‖uAx P ax (ptAx ax x y) - 1‖} ∧
         volume {y ∈ Set.Icc (0 : ℝ) L | ε ≤ ‖uAx P ax (ptAx ax x y) - 1‖} ≤
-          ENNReal.ofReal ((C_sec / ε) * (D / τ + S2τ))) ∧
+          ENNReal.ofReal ((C_sec_D * (D / τ) + C_sec_S * S2τ) / ε)) ∧
       (IntegrableOn (fun y : ℝ => ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖) (Set.Icc (0 : ℝ) L) volume ∧
         ∫ y in Set.Icc (0 : ℝ) L, ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖ ≤
-          (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) := by
+          C_sec_D * (D / τ)) := by
     intro ax x hx
     have hbad := badSets_and_liouville hL hτ0 hτ1 P ax
     have hacc := goodTrajectory_accuracy hL hτ0 hτ1 P ax hx
     have hE_m : MeasurableSet (EbadAx P τ ax x) := (hbad.2.2.1 x hx).1
-    have hE_vol : volume (EbadAx P τ ax x) ≤ ENNReal.ofReal ((C_fl + 12 * C_con) * D / τ) := (hbad.2.2.1 x hx).2
+    have hE_vol : volume (EbadAx P τ ax x) ≤ ENNReal.ofReal (C_fl * D / τ) := (hbad.2.2.1 x hx).2
     have hpt_cont : Continuous (fun p : ℝ × ℝ => ptAx ax p.1 p.2) := by
       fin_cases ax
       · exact continuous_pi fun i => by fin_cases i; exact continuous_fst; exact continuous_snd
@@ -1970,10 +1974,10 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
       have hfn : (fun p : ℝ × ℝ => ptAx ax p.1 p.2) = ptAxEquiv ax := funext fun p => (ptAxEquiv_apply ax p).symm
       rw [hfn]; exact hpt_e
     have hw_hyps : Continuous (Function.uncurry (wAx P τ ax)) ∧ Continuous (Function.uncurry (wyAx P τ ax)) ∧
-        (∀ t y, |wAx P τ ax t y| ≤ 3 * τ) ∧
+        (∀ t y, |wAx P τ ax t y| ≤ (21 / 10 : ℝ) * τ) ∧
         (∀ t y, HasDerivAt (wAx P τ ax t) (wyAx P τ ax t y) y) ∧
-        (∀ t y, |wyAx P τ ax t y| ≤ 60 * K1_mol2D * τ) ∧
-        (∀ t y₁ y₂, |wyAx P τ ax t y₁ - wyAx P τ ax t y₂| ≤ (1200 * K2_mol2D * τ) * |y₁ - y₂|) := by
+        (∀ t y, |wyAx P τ ax t y| ≤ 265 * K1_mol2D * τ) ∧
+        (∀ t y₁ y₂, |wyAx P τ ax t y₁ - wyAx P τ ax t y₂| ≤ (33000 * K2_mol2D * τ) * |y₁ - y₂|) := by
       fin_cases ax
       · have hw0 : wAx P τ ((fun i => i) ⟨0, by decide⟩) = wH_tau P τ := funext fun _ => funext fun _ => rfl
         have hwy0 : wyAx P τ ((fun i => i) ⟨0, by decide⟩) = wHy_tau P τ := funext fun _ => funext fun _ => rfl
@@ -1981,7 +1985,7 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
       · have hw1 : wAx P τ ((fun i => i) ⟨1, by decide⟩) = wV_tau P τ := funext fun _ => funext fun _ => rfl
         have hwy1 : wyAx P τ ((fun i => i) ⟨1, by decide⟩) = wVx_tau P τ := funext fun _ => funext fun _ => rfl
         rw [hw1, hwy1]; exact hV
-    have hw_lip : ∀ t y₁ y₂, |wAx P τ ax t y₁ - wAx P τ ax t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+    have hw_lip : ∀ t y₁ y₂, |wAx P τ ax t y₁ - wAx P τ ax t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
       have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hw_hyps.2.2.2.1 t y).differentiableAt)
         (fun y _ => by rw [(hw_hyps.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hw_hyps.2.2.2.2.1 t y)
         convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
@@ -2011,7 +2015,7 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
       · change Measurable (uVert P); exact uVert_measurable P
     let Gx : Set ℝ := Set.Icc (0 : ℝ) L \ EbadAx P τ ax x
     have hGx_m : MeasurableSet Gx := measurableSet_Icc.diff hE_m
-    have hw1_Gx : ∫ y in Gx, ‖wPhaseAx P τ ax (ptAx ax x y) - 1‖ ≤ 40 * S2τ := by
+    have hw1_Gx : ∫ y in Gx, ‖wPhaseAx P τ ax (ptAx ax x y) - 1‖ ≤ C_sec_S * S2τ := by
       let G0 : Set ℝ := (flowAx P τ ax x) ⁻¹' Gx
       have hG0_m : MeasurableSet G0 := (hflow_y x).measurable hGx_m
       have hG0_img : (flow1D (wAx P τ ax) (-2) x) '' G0 = Gx := by
@@ -2048,7 +2052,7 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
           abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2),
           abs_of_nonneg (setIntegral_nonneg measurableSet_Icc fun s _ => (hvh.2.2.2.2.1 _).1)] at hnorm_w
         linarith
-      have hL_le : ∫⁻ y in Gx, ENNReal.ofReal ‖wPhaseAx P τ ax (ptAx ax x y) - 1‖ ≤ ENNReal.ofReal (40 * S2τ) := by
+      have hL_le : ∫⁻ y in Gx, ENNReal.ofReal ‖wPhaseAx P τ ax (ptAx ax x y) - 1‖ ≤ ENNReal.ofReal (C_sec_S * S2τ) := by
         rw [hcov_x]
         have h1 : ∫⁻ y₀ in G0, ENNReal.ofReal (jacAx P τ ax x y₀) * ENNReal.ofReal ‖wPhaseAx P τ ax (ptAx ax x (flowAx P τ ax x y₀)) - 1‖ ≤
             ENNReal.ofReal (2 * Real.pi) * ∫⁻ y₀ in G0, ∫⁻ s in Set.Icc (-2 : ℝ) x, ENNReal.ofReal (hTauField P τ (ptAx ax s (flowAx P τ ax s y₀))) := by
@@ -2102,18 +2106,18 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
               rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← mul_assoc,
                 ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
               congr 1; ring
-          _ ≤ ENNReal.ofReal (40 * S2τ) := by
+          _ ≤ ENNReal.ofReal (C_sec_S * S2τ) := by
               apply ENNReal.ofReal_le_ofReal
               have hpi_t : Real.pi < 3.15 := Real.pi_lt_d2
-              have hhint : ∫ p : Fin 2 → ℝ, hTauField P τ p ≤ 3 * S2τ := hvh.2.2.2.2.2.2.2.1.2.1
+              have hhint : ∫ p : Fin 2 → ℝ, hTauField P τ p ≤ (101 / 100 : ℝ) * S2τ := hvh.2.2.2.2.2.2.2.1.2.1
               have hnn : 0 ≤ ∫ p : Fin 2 → ℝ, hTauField P τ p := integral_nonneg fun p => (hvh.2.2.2.2.1 p).1
-              nlinarith
+              unfold C_sec_S; nlinarith
       have hw1_i : IntegrableOn (fun y : ℝ => ‖wPhaseAx P τ ax (ptAx ax x y) - 1‖) Gx volume :=
         ((hwP_c.comp (hpt_cont.comp (continuous_const.prodMk continuous_id))).sub continuous_const).norm.integrableOn_Icc.mono_set Set.sdiff_subset
       have hL_eq := ofReal_integral_eq_lintegral_ofReal hw1_i (Eventually.of_forall fun _ => norm_nonneg _)
       have hle := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hL_eq.symm ▸ hL_le)
       rwa [ENNReal.toReal_ofReal (setIntegral_nonneg hGx_m fun _ _ => norm_nonneg _),
-        ENNReal.toReal_ofReal (by positivity)] at hle
+        ENNReal.toReal_ofReal (by have := C_sec_S_pos; positivity)] at hle
     have hint_all : IntegrableOn (fun y : ℝ => ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖) (Set.Icc (0 : ℝ) L) volume := by
       refine (integrableOn_const (C := (2 : ℝ)) (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)).mono'
         (((hu_meas.comp (hpt_cont.comp (continuous_const.prodMk continuous_id)).measurable).sub
@@ -2121,15 +2125,18 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
         (Eventually.of_forall fun y => by
           rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)]
           exact (norm_sub_le _ _).trans (by rw [hu_norm, hwP_norm]; norm_num))
+    have hD_le_32 : D ≤ (1 / 32 : ℝ) * (D / τ) := by
+      have h1 : (32 : ℝ) ≤ 1 / τ := by rw [le_div_iff₀ hτ0]; linarith
+      nlinarith [show D * (1 / τ) = D / τ by ring]
     have hslice_all : ∫ y in Set.Icc (0 : ℝ) L, ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖ ≤
-        (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ) := by
+        C_sec_D * (D / τ) := by
       have hsplit : Set.Icc (0 : ℝ) L = (Set.Icc (0 : ℝ) L ∩ EbadAx P τ ax x) ∪ Gx := by
         ext y; simp only [Set.mem_union, Set.mem_inter_iff, Gx, Set.mem_sdiff]; tauto
       have hdisj : Disjoint (Set.Icc (0 : ℝ) L ∩ EbadAx P τ ax x) Gx :=
         Set.disjoint_left.mpr fun _ h1 h2 => h2.2 h1.2
       rw [hsplit, setIntegral_union hdisj hGx_m (hint_all.mono_set Set.inter_subset_left) hacc.1]
       have hbad_int : ∫ y in Set.Icc (0 : ℝ) L ∩ EbadAx P τ ax x, ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖ ≤
-          2 * (C_fl + 12 * C_con) * (D / τ) := by
+          2 * C_fl * (D / τ) := by
         have hfin : volume (Set.Icc (0 : ℝ) L ∩ EbadAx P τ ax x) ≠ ⊤ :=
           ne_top_of_le_ne_top (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top) (measure_mono Set.inter_subset_left)
         calc _ ≤ ∫ _y in Set.Icc (0 : ℝ) L ∩ EbadAx P τ ax x, (2 : ℝ) :=
@@ -2137,16 +2144,19 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
                 (measurableSet_Icc.inter hE_m) fun y _ => (norm_sub_le _ _).trans (by rw [hu_norm, hwP_norm]; norm_num)
           _ = 2 * (volume (Set.Icc (0 : ℝ) L ∩ EbadAx P τ ax x)).toReal := by
               rw [setIntegral_const, Measure.real, smul_eq_mul, mul_comm]
-          _ ≤ 2 * ((C_fl + 12 * C_con) * D / τ) := by
+          _ ≤ 2 * (C_fl * D / τ) := by
               refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
               exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top ((measure_mono Set.inter_subset_right).trans hE_vol)).trans_eq
-                (ENNReal.toReal_ofReal (by have := C_fl_pos; have := C_con_pos; positivity))
-          _ = 2 * (C_fl + 12 * C_con) * (D / τ) := by ring
-      have hD_le : D ≤ D / τ := by
-        have h1 : (1 : ℝ) ≤ 1 / τ := by rw [le_div_iff₀ hτ0]; linarith
-        nlinarith [show D * (1 / τ) = D / τ by ring]
-      have hacc_le : C_fl_acc * D ≤ C_fl_acc * (D / τ) := mul_le_mul_of_nonneg_left hD_le C_fl_acc_pos.le
-      linarith [hacc.2, hbad_int, hacc_le]
+                (ENNReal.toReal_ofReal (by have := C_fl_pos; positivity))
+          _ = 2 * C_fl * (D / τ) := by ring
+      have hacc_le : C_fl_acc * D ≤ (C_fl_acc / 32) * (D / τ) := by
+        have := mul_le_mul_of_nonneg_left hD_le_32 C_fl_acc_pos.le
+        linarith [show C_fl_acc * ((1 / 32 : ℝ) * (D / τ)) = (C_fl_acc / 32) * (D / τ) by ring]
+      have hcomb_c : 2 * C_fl + C_fl_acc / 32 ≤ C_sec_D := by
+        unfold C_fl C_fl_acc C_sec_D; linarith [C_con_pos]
+      have hDt_nn : 0 ≤ D / τ := div_nonneg hD_nn hτ0.le
+      have hmul_c := mul_le_mul_of_nonneg_right hcomb_c hDt_nn
+      linarith [hacc.2, hbad_int, hacc_le, hmul_c]
     refine ⟨fun ε hε => ?_, hint_all, hslice_all⟩
     let Z : Set ℝ := {y ∈ Set.Icc (0 : ℝ) L | ε ≤ ‖uAx P ax (ptAx ax x y) - 1‖}
     have hZ_m : MeasurableSet Z := measurableSet_Icc.inter
@@ -2162,7 +2172,7 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
     · push Not at hε2
       have hsub : Z ⊆ EbadAx P τ ax x ∪ (Z ∩ Gx) := fun y hy => by
         by_cases hE : y ∈ EbadAx P τ ax x; exact Or.inl hE; exact Or.inr ⟨hy, hy.1, hE⟩
-      have hZG_vol : volume (Z ∩ Gx) ≤ ENNReal.ofReal ((1 / ε) * (C_fl_acc * D + 40 * S2τ)) := by
+      have hZG_vol : volume (Z ∩ Gx) ≤ ENNReal.ofReal ((1 / ε) * (C_fl_acc * D + C_sec_S * S2τ)) := by
         have hZG_m : MeasurableSet (Z ∩ Gx) := hZ_m.inter hGx_m
         have hZG_fin : volume (Z ∩ Gx) ≠ ⊤ :=
           ne_top_of_le_ne_top (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top) (measure_mono (Set.inter_subset_right.trans Set.sdiff_subset))
@@ -2172,7 +2182,7 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
             (Eventually.of_forall fun y => by rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)]; exact (norm_sub_le _ _).trans (by rw [hu_norm, norm_one]; norm_num))
         have hw1_i : IntegrableOn (fun y : ℝ => ‖wPhaseAx P τ ax (ptAx ax x y) - 1‖) Gx volume :=
           ((hwP_c.comp (hpt_cont.comp (continuous_const.prodMk continuous_id))).sub continuous_const).norm.integrableOn_Icc.mono_set Set.sdiff_subset
-        have hmarkov : ε * (volume (Z ∩ Gx)).toReal ≤ C_fl_acc * D + 40 * S2τ := by
+        have hmarkov : ε * (volume (Z ∩ Gx)).toReal ≤ C_fl_acc * D + C_sec_S * S2τ := by
           calc ε * (volume (Z ∩ Gx)).toReal
               = ∫ _y in Z ∩ Gx, ε := by rw [setIntegral_const, Measure.real, smul_eq_mul, mul_comm]
             _ ≤ ∫ y in Z ∩ Gx, ‖uAx P ax (ptAx ax x y) - 1‖ :=
@@ -2183,39 +2193,34 @@ theorem phase_defect_section_bound {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (h�
                 setIntegral_mono_on hu1_i (hacc.1.add hw1_i) hGx_m fun y _ => norm_sub_le_norm_sub_add_norm_sub _ _ _
             _ = (∫ y in Gx, ‖uAx P ax (ptAx ax x y) - wPhaseAx P τ ax (ptAx ax x y)‖) + (∫ y in Gx, ‖wPhaseAx P τ ax (ptAx ax x y) - 1‖) :=
                 integral_add hacc.1 hw1_i
-            _ ≤ C_fl_acc * D + 40 * S2τ := add_le_add hacc.2 hw1_Gx
-        have hreal : (volume (Z ∩ Gx)).toReal ≤ (1 / ε) * (C_fl_acc * D + 40 * S2τ) := by
+            _ ≤ C_fl_acc * D + C_sec_S * S2τ := add_le_add hacc.2 hw1_Gx
+        have hreal : (volume (Z ∩ Gx)).toReal ≤ (1 / ε) * (C_fl_acc * D + C_sec_S * S2τ) := by
           rw [one_div_mul_eq_div, le_div_iff₀ hε]; linarith
         rw [← ENNReal.ofReal_toReal hZG_fin]; exact ENNReal.ofReal_le_ofReal hreal
       calc volume Z
           ≤ volume (EbadAx P τ ax x) + volume (Z ∩ Gx) := (measure_mono hsub).trans (measure_union_le _ _)
-        _ ≤ ENNReal.ofReal ((C_fl + 12 * C_con) * D / τ) + ENNReal.ofReal ((1 / ε) * (C_fl_acc * D + 40 * S2τ)) :=
+        _ ≤ ENNReal.ofReal (C_fl * D / τ) + ENNReal.ofReal ((1 / ε) * (C_fl_acc * D + C_sec_S * S2τ)) :=
             add_le_add hE_vol hZG_vol
-        _ = ENNReal.ofReal ((C_fl + 12 * C_con) * D / τ + (1 / ε) * (C_fl_acc * D + 40 * S2τ)) :=
-            (ENNReal.ofReal_add (by have := C_fl_pos; have := C_con_pos; positivity) (by have := C_fl_acc_pos; positivity)).symm
-        _ ≤ ENNReal.ofReal ((C_sec / ε) * (D / τ + S2τ)) := by
+        _ = ENNReal.ofReal (C_fl * D / τ + (1 / ε) * (C_fl_acc * D + C_sec_S * S2τ)) :=
+            (ENNReal.ofReal_add (by have := C_fl_pos; positivity) (by have := C_fl_acc_pos; have := C_sec_S_pos; positivity)).symm
+        _ ≤ ENNReal.ofReal ((C_sec_D * (D / τ) + C_sec_S * S2τ) / ε) := by
             apply ENNReal.ofReal_le_ofReal
             have h1ε : (1 : ℝ) ≤ 2 / ε := by rw [le_div_iff₀ hε]; linarith
-            have h1τ : D ≤ D / τ := by
-              have : (1 : ℝ) ≤ 1 / τ := by rw [le_div_iff₀ hτ0]; linarith
-              nlinarith [show D * (1 / τ) = D / τ by ring]
-            have hE1 : (C_fl + 12 * C_con) * D / τ ≤ (2 * (C_fl + 12 * C_con) / ε) * (D / τ) := by
-              have hnn : 0 ≤ (C_fl + 12 * C_con) * (D / τ) := by have := C_fl_pos; have := C_con_pos; positivity
+            have hE1 : C_fl * D / τ ≤ (2 * C_fl * (D / τ)) / ε := by
+              have hnn : 0 ≤ C_fl * (D / τ) := by have := C_fl_pos; positivity
               have := mul_le_mul_of_nonneg_right h1ε hnn
-              linarith [show (C_fl + 12 * C_con) * D / τ = 1 * ((C_fl + 12 * C_con) * (D / τ)) by ring,
-                show 2 / ε * ((C_fl + 12 * C_con) * (D / τ)) = 2 * (C_fl + 12 * C_con) / ε * (D / τ) by ring]
-            have hC1 : (1 / ε) * (C_fl_acc * D + 40 * S2τ) ≤ (C_fl_acc / ε) * (D / τ) + (40 / ε) * S2τ := by
-              have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h1τ C_fl_acc_pos.le) (by positivity : (0 : ℝ) ≤ 1 / ε)
-              linarith [show (1 / ε) * (C_fl_acc * D + 40 * S2τ) = (1 / ε) * (C_fl_acc * D) + (40 / ε) * S2τ by ring,
-                show (1 / ε) * (C_fl_acc * (D / τ)) = (C_fl_acc / ε) * (D / τ) by ring]
-            unfold C_sec
-            have heq : ((2 * (C_fl + 12 * C_con) + C_fl_acc + 40) / ε) * (D / τ + S2τ) =
-                (2 * (C_fl + 12 * C_con) / ε) * (D / τ) + (C_fl_acc / ε) * (D / τ) + (40 / ε) * S2τ +
-                (40 / ε) * (D / τ) + ((2 * (C_fl + 12 * C_con) + C_fl_acc) / ε) * S2τ := by ring
-            have hnn1 : 0 ≤ (40 / ε) * (D / τ) := by positivity
-            have hnn2 : 0 ≤ ((2 * (C_fl + 12 * C_con) + C_fl_acc) / ε) * S2τ := by
-              have := C_fl_pos; have := C_con_pos; have := C_fl_acc_pos; positivity
-            linarith
+              linarith [show C_fl * D / τ = 1 * (C_fl * (D / τ)) by ring,
+                show 2 / ε * (C_fl * (D / τ)) = (2 * C_fl * (D / τ)) / ε by ring]
+            have hC1 : (1 / ε) * (C_fl_acc * D + C_sec_S * S2τ) ≤ ((C_fl_acc / 32) * (D / τ) + C_sec_S * S2τ) / ε := by
+              have h1 := mul_le_mul_of_nonneg_left hD_le_32 C_fl_acc_pos.le
+              have h2 := mul_le_mul_of_nonneg_left (show C_fl_acc * D + C_sec_S * S2τ ≤ (C_fl_acc / 32) * (D / τ) + C_sec_S * S2τ by linarith) (by positivity : (0 : ℝ) ≤ 1 / ε)
+              linarith [show (1 / ε) * ((C_fl_acc / 32) * (D / τ) + C_sec_S * S2τ) = ((C_fl_acc / 32) * (D / τ) + C_sec_S * S2τ) / ε by ring]
+            have hcomb_c : 2 * C_fl + C_fl_acc / 32 ≤ C_sec_D := by
+              unfold C_fl C_fl_acc C_sec_D; linarith [C_con_pos]
+            have hmul_c := mul_le_mul_of_nonneg_right hcomb_c (div_nonneg hD_nn hτ0.le)
+            have hdiv_c := div_le_div_of_nonneg_right (show 2 * C_fl * (D / τ) + (C_fl_acc / 32) * (D / τ) + C_sec_S * S2τ ≤ C_sec_D * (D / τ) + C_sec_S * S2τ by linarith) hε.le
+            linarith [show (2 * C_fl * (D / τ)) / ε + ((C_fl_acc / 32) * (D / τ) + C_sec_S * S2τ) / ε =
+              (2 * C_fl * (D / τ) + (C_fl_acc / 32) * (D / τ) + C_sec_S * S2τ) / ε by ring]
   refine ⟨fun x hx ε hε => ?_, fun y hy ε hε => ?_, fun ax x hx => (hunif ax x hx).2⟩
   · simpa only [Z_horiz, uAx, ptAx, ↓reduceIte] using (hunif 0 x hx).1 ε hε
   · simpa only [Z_vert, uAx, ptAx, Fin.reduceEq, ↓reduceIte] using (hunif 1 y hy).1 ε hε
@@ -2330,7 +2335,7 @@ theorem weighted_phase_prediction_error {L τ Λ' : ℝ} (hL : 0 < L)
     rw [hcomp, Measure.volume_eq_prod, setIntegral_prod_real hfH_prod]
     have hslice_x : ∀ x ∈ Set.Icc (0 : ℝ) L,
         ∫ y in Set.Icc (0 : ℝ) L, fH (vec2 x y) ≤
-          (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * supX x := fun x hx => by
+          (8 * Λ' * C_sec_D * (D / τ)) * supX x := fun x hx => by
       have hpt_y : ∀ y ∈ Set.Icc (0 : ℝ) L, fH (vec2 x y) ≤ (8 * Λ' * supX x) * ‖uHoriz P (vec2 x y) - wHoriz P τ (vec2 x y)‖ := fun y _ => by
         dsimp only [fH]
         have hρb := hρ.1 (vec2 x y)
@@ -2351,28 +2356,28 @@ theorem weighted_phase_prediction_error {L τ Λ' : ℝ} (hL : 0 < L)
           ≤ ∫ y in Set.Icc (0 : ℝ) L, (8 * Λ' * supX x) * ‖uHoriz P (vec2 x y) - wHoriz P τ (vec2 x y)‖ :=
             setIntegral_mono_on hfH_x (hax0.1.const_mul _) measurableSet_Icc hpt_y
         _ = (8 * Λ' * supX x) * ∫ y in Set.Icc (0 : ℝ) L, ‖uHoriz P (vec2 x y) - wHoriz P τ (vec2 x y)‖ := integral_const_mul _ _
-        _ ≤ (8 * Λ' * supX x) * ((2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) :=
+        _ ≤ (8 * Λ' * supX x) * (C_sec_D * (D / τ)) :=
             mul_le_mul_of_nonneg_left hax0.2 (by have := hsupX_nn x; positivity)
-        _ = (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * supX x := by ring
+        _ = (8 * Λ' * C_sec_D * (D / τ)) * supX x := by ring
     rw [IntegrableOn, ← Measure.prod_restrict] at hfH_prod
-    have hconst_nn : 0 ≤ 8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ) := by
-      have := C_fl_pos; have := C_con_pos; have := C_fl_acc_pos; positivity
+    have hconst_nn : 0 ≤ 8 * Λ' * C_sec_D * (D / τ) := by
+      have := C_con_pos; have := C_sec_D_pos; positivity
     calc ∫ x in Set.Icc (0 : ℝ) L, ∫ y in Set.Icc (0 : ℝ) L, fH (vec2 x y)
-        ≤ ∫ x in Set.Icc (0 : ℝ) L, (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * supX x :=
+        ≤ ∫ x in Set.Icc (0 : ℝ) L, (8 * Λ' * C_sec_D * (D / τ)) * supX x :=
           setIntegral_mono_on hfH_prod.integral_prod_left (hsupX_int.const_mul _).integrableOn measurableSet_Icc hslice_x
-      _ = (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * ∫ x in Set.Icc (0 : ℝ) L, supX x := integral_const_mul _ _
-      _ ≤ (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * ∫ x : ℝ, supX x :=
+      _ = (8 * Λ' * C_sec_D * (D / τ)) * ∫ x in Set.Icc (0 : ℝ) L, supX x := integral_const_mul _ _
+      _ ≤ (8 * Λ' * C_sec_D * (D / τ)) * ∫ x : ℝ, supX x :=
           mul_le_mul_of_nonneg_left (setIntegral_le_integral hsupX_int (Eventually.of_forall hsupX_nn)) hconst_nn
-      _ ≤ (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * ((1 / 2 : ℝ) * C_con * D) :=
+      _ ≤ (8 * Λ' * C_sec_D * (D / τ)) * ((1 / 2 : ℝ) * C_con * D) :=
           mul_le_mul_of_nonneg_left hsupX_L1 hconst_nn
       _ ≤ (C_pred / 2) * (Λ' / τ) * D ^ 2 := by
           unfold C_pred
-          have hnn : 0 ≤ C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (Λ' / τ) * D ^ 2 := by
-            have := C_fl_pos; have := C_con_pos; have := C_fl_acc_pos; positivity
-          have heq1 : 8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ) * ((1 / 2 : ℝ) * C_con * D) =
-              4 * (C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (Λ' / τ) * D ^ 2) := by ring
-          have heq2 : 16 * C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) / 2 * (Λ' / τ) * D ^ 2 =
-              8 * (C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (Λ' / τ) * D ^ 2) := by ring
+          have hnn : 0 ≤ C_con * C_sec_D * (Λ' / τ) * D ^ 2 := by
+            have := C_con_pos; have := C_sec_D_pos; positivity
+          have heq1 : 8 * Λ' * C_sec_D * (D / τ) * ((1 / 2 : ℝ) * C_con * D) =
+              4 * (C_con * C_sec_D * (Λ' / τ) * D ^ 2) := by ring
+          have heq2 : 8 * C_con * C_sec_D / 2 * (Λ' / τ) * D ^ 2 =
+              4 * (C_con * C_sec_D * (Λ' / τ) * D ^ 2) := by ring
           linarith
   have hV_le : ∫ p : Fin 2 → ℝ, fV p ≤ (C_pred / 2) * (Λ' / τ) * D ^ 2 := by
     have heq_box : ∫ p : Fin 2 → ℝ, fV p = ∫ p in box0L L, fV p := by
@@ -2398,7 +2403,7 @@ theorem weighted_phase_prediction_error {L τ Λ' : ℝ} (hL : 0 < L)
     rw [hcomp, Measure.volume_eq_prod, setIntegral_prod_symm_real hfV_prod]
     have hslice_y : ∀ y ∈ Set.Icc (0 : ℝ) L,
         ∫ x in Set.Icc (0 : ℝ) L, fV (vec2 x y) ≤
-          (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * supY y := fun y hy => by
+          (8 * Λ' * C_sec_D * (D / τ)) * supY y := fun y hy => by
       have hpt_x : ∀ x ∈ Set.Icc (0 : ℝ) L, fV (vec2 x y) ≤ (8 * Λ' * supY y) * ‖uVert P (vec2 x y) - wVert P τ (vec2 x y)‖ := fun x _ => by
         dsimp only [fV]
         have hρb := hρ.1 (vec2 x y)
@@ -2419,28 +2424,28 @@ theorem weighted_phase_prediction_error {L τ Λ' : ℝ} (hL : 0 < L)
           ≤ ∫ x in Set.Icc (0 : ℝ) L, (8 * Λ' * supY y) * ‖uVert P (vec2 x y) - wVert P τ (vec2 x y)‖ :=
             setIntegral_mono_on hfV_y (hax1.1.const_mul _) measurableSet_Icc hpt_x
         _ = (8 * Λ' * supY y) * ∫ x in Set.Icc (0 : ℝ) L, ‖uVert P (vec2 x y) - wVert P τ (vec2 x y)‖ := integral_const_mul _ _
-        _ ≤ (8 * Λ' * supY y) * ((2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) :=
+        _ ≤ (8 * Λ' * supY y) * (C_sec_D * (D / τ)) :=
             mul_le_mul_of_nonneg_left hax1.2 (by have := hsupY_nn y; positivity)
-        _ = (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * supY y := by ring
+        _ = (8 * Λ' * C_sec_D * (D / τ)) * supY y := by ring
     rw [IntegrableOn, ← Measure.prod_restrict] at hfV_prod
-    have hconst_nn : 0 ≤ 8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ) := by
-      have := C_fl_pos; have := C_con_pos; have := C_fl_acc_pos; positivity
+    have hconst_nn : 0 ≤ 8 * Λ' * C_sec_D * (D / τ) := by
+      have := C_con_pos; have := C_sec_D_pos; positivity
     calc ∫ y in Set.Icc (0 : ℝ) L, ∫ x in Set.Icc (0 : ℝ) L, fV (vec2 x y)
-        ≤ ∫ y in Set.Icc (0 : ℝ) L, (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * supY y :=
+        ≤ ∫ y in Set.Icc (0 : ℝ) L, (8 * Λ' * C_sec_D * (D / τ)) * supY y :=
           setIntegral_mono_on hfV_prod.integral_prod_right (hsupY_int.const_mul _).integrableOn measurableSet_Icc hslice_y
-      _ = (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * ∫ y in Set.Icc (0 : ℝ) L, supY y := integral_const_mul _ _
-      _ ≤ (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * ∫ y : ℝ, supY y :=
+      _ = (8 * Λ' * C_sec_D * (D / τ)) * ∫ y in Set.Icc (0 : ℝ) L, supY y := integral_const_mul _ _
+      _ ≤ (8 * Λ' * C_sec_D * (D / τ)) * ∫ y : ℝ, supY y :=
           mul_le_mul_of_nonneg_left (setIntegral_le_integral hsupY_int (Eventually.of_forall hsupY_nn)) hconst_nn
-      _ ≤ (8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ)) * ((1 / 2 : ℝ) * C_con * D) :=
+      _ ≤ (8 * Λ' * C_sec_D * (D / τ)) * ((1 / 2 : ℝ) * C_con * D) :=
           mul_le_mul_of_nonneg_left hsupY_L1 hconst_nn
       _ ≤ (C_pred / 2) * (Λ' / τ) * D ^ 2 := by
           unfold C_pred
-          have hnn : 0 ≤ C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (Λ' / τ) * D ^ 2 := by
-            have := C_fl_pos; have := C_con_pos; have := C_fl_acc_pos; positivity
-          have heq1 : 8 * Λ' * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (D / τ) * ((1 / 2 : ℝ) * C_con * D) =
-              4 * (C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (Λ' / τ) * D ^ 2) := by ring
-          have heq2 : 16 * C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) / 2 * (Λ' / τ) * D ^ 2 =
-              8 * (C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc) * (Λ' / τ) * D ^ 2) := by ring
+          have hnn : 0 ≤ C_con * C_sec_D * (Λ' / τ) * D ^ 2 := by
+            have := C_con_pos; have := C_sec_D_pos; positivity
+          have heq1 : 8 * Λ' * C_sec_D * (D / τ) * ((1 / 2 : ℝ) * C_con * D) =
+              4 * (C_con * C_sec_D * (Λ' / τ) * D ^ 2) := by ring
+          have heq2 : 8 * C_con * C_sec_D / 2 * (Λ' / τ) * D ^ 2 =
+              4 * (C_con * C_sec_D * (Λ' / τ) * D ^ 2) := by ring
           linarith
   have htot := integral_mono hmain_int (hfH_int.add hfV_int) hpt_tri
   change ∫ p, _ ≤ ∫ p, fH p + fV p at htot

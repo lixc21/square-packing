@@ -95,7 +95,7 @@ private theorem zeroEndPrim_props {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 
     Continuous (zeroEndPrim L) ∧
     (∀ t : ℝ, HasDerivAt (zeroEndPrim L)
       (Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I) - zeroEndMean L) t) ∧
-    (∀ t ∈ Set.Icc (0 : ℝ) L, ‖zeroEndPrim L t‖ ≤ 1) := by
+    (∀ t ∈ Set.Icc (0 : ℝ) L, ‖zeroEndPrim L t‖ ≤ 1 / Real.pi) := by
   intro L
   have hkR : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
   have hL : 0 < L := by dsimp only [L]; linarith only [hkR, hδ1]
@@ -142,25 +142,36 @@ private theorem zeroEndPrim_props {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 
     exact h2.sub h3
   have hP_cont : Continuous (zeroEndPrim L) :=
     continuous_iff_continuousAt.mpr fun t => (hP_deriv t).continuousAt
-  have hP_bd : ∀ t ∈ Set.Icc (0 : ℝ) L, ‖zeroEndPrim L t‖ ≤ 1 := fun t ht => by
-    unfold zeroEndPrim
-    have h1 : ‖(Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I) - 1) / (2 * Real.pi * Complex.I)‖ ≤ 1 / Real.pi := by
-      rw [norm_div, hnorm_2pi]
-      have hn : ‖Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I) - 1‖ ≤ 2 := by
-        have hrew : (2 * Real.pi * (t : ℂ) * Complex.I : ℂ) = ((2 * Real.pi * t : ℝ) : ℂ) * Complex.I := by push_cast; ring
-        calc _ ≤ ‖Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
-          _ = 2 := by rw [hrew, Complex.norm_exp_ofReal_mul_I, norm_one]; norm_num
-      calc _ ≤ 2 / (2 * Real.pi) := div_le_div_of_nonneg_right hn (by positivity)
-        _ = 1 / Real.pi := by field_simp [Real.pi_pos.ne']
-    have h2 : ‖zeroEndMean L * (t : ℂ)‖ ≤ δ := by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht.1]
-      calc ‖zeroEndMean L‖ * t ≤ (δ / L) * L := mul_le_mul hmean_bd ht.2 ht.1 (by positivity)
-        _ = δ := div_mul_cancel₀ δ hL.ne'
-    have hpi : 1 / Real.pi ≤ 1 / 3 := by
-      rw [div_le_div_iff₀ Real.pi_pos (by norm_num)]; linarith only [Real.pi_gt_three]
-    calc ‖_ - _‖ ≤ ‖_‖ + ‖_‖ := norm_sub_le _ _
-      _ ≤ 1 / Real.pi + δ := add_le_add h1 h2
-      _ ≤ 1 := by linarith only [hpi, hδ1]
+  have hP_bd : ∀ t ∈ Set.Icc (0 : ℝ) L, ‖zeroEndPrim L t‖ ≤ 1 / Real.pi := fun t ht => by
+    unfold zeroEndPrim zeroEndMean
+    have hrew : (Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I) - 1) / (2 * Real.pi * Complex.I) -
+        (Complex.exp (2 * Real.pi * (L : ℂ) * Complex.I) - 1) / (2 * Real.pi * Complex.I * (L : ℂ)) * (t : ℂ) =
+        (Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I) -
+          (((1 - t / L : ℝ) : ℂ) + ((t / L : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (L : ℂ) * Complex.I))) /
+        (2 * Real.pi * Complex.I) := by
+      push_cast; field_simp [h2pi_ne, hL_ne]; ring
+    rw [hrew, norm_div, hnorm_2pi]
+    have hne_t : ‖Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I)‖ = 1 := by
+      rw [show (2 * Real.pi * (t : ℂ) * Complex.I : ℂ) = ((2 * Real.pi * t : ℝ) : ℂ) * Complex.I by push_cast; ring,
+        Complex.norm_exp_ofReal_mul_I]
+    have hne_L : ‖Complex.exp (2 * Real.pi * (L : ℂ) * Complex.I)‖ = 1 := by
+      rw [show (2 * Real.pi * (L : ℂ) * Complex.I : ℂ) = ((2 * Real.pi * L : ℝ) : ℂ) * Complex.I by push_cast; ring,
+        Complex.norm_exp_ofReal_mul_I]
+    have htL0 : 0 ≤ t / L := div_nonneg ht.1 hL.le
+    have htL1 : t / L ≤ 1 := (div_le_one hL).mpr ht.2
+    have hconv : ‖(((1 - t / L : ℝ) : ℂ) + ((t / L : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (L : ℂ) * Complex.I))‖ ≤ 1 := by
+      calc _ ≤ ‖((1 - t / L : ℝ) : ℂ)‖ + ‖((t / L : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (L : ℂ) * Complex.I)‖ := norm_add_le _ _
+        _ = (1 - t / L) + t / L := by
+            rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith),
+              norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg htL0, hne_L, mul_one]
+        _ = 1 := by ring
+    have hnum : ‖Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I) -
+        (((1 - t / L : ℝ) : ℂ) + ((t / L : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (L : ℂ) * Complex.I))‖ ≤ 2 := by
+      calc _ ≤ ‖Complex.exp (2 * Real.pi * (t : ℂ) * Complex.I)‖ + _ := norm_sub_le _ _
+        _ ≤ 1 + 1 := add_le_add hne_t.le hconv
+        _ = 2 := by norm_num
+    calc _ ≤ 2 / (2 * Real.pi) := div_le_div_of_nonneg_right hnum (by positivity)
+      _ = 1 / Real.pi := by field_simp [Real.pi_pos.ne']
   exact ⟨hL, hmean_bd, hP0, hPL, hP_cont, hP_deriv, hP_bd⟩
 
 /-- 1D complex zero-endpoint integration by parts on `[0, L]`. -/
@@ -199,10 +210,12 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
     (hψd01 : ∀ x, HasDerivAt (fun s : ℝ => ψ0 (x + s • stdBasis2 1)) (ψ01 x) 0) :
     let L : ℝ := (k : ℝ) - δ
     ‖∫ x in box0L L, (G x : ℂ) * ψ x * Complex.exp (2 * Real.pi * ((x 0 + x 1 : ℝ) : ℂ) * Complex.I)‖ ≤
-      (∫ x in box0L L, (|d01 x| + |d0 x| * ‖ψ1 x‖ + |d1 x| * ‖ψ0 x‖ + ‖ψ01 x‖)) +
-      (δ / L) * (∫ x in box0L L, (|d0 x| + ‖ψ0 x‖ + |d1 x| + ‖ψ1 x‖)) + δ ^ 2 := by
+      (1 / 9 : ℝ) * (∫ x in box0L L, (|d01 x| + |d0 x| * ‖ψ1 x‖ + |d1 x| * ‖ψ0 x‖ + ‖ψ01 x‖)) +
+      ((1 / 3 : ℝ) * (δ / L)) * (∫ x in box0L L, (|d0 x| + ‖ψ0 x‖ + |d1 x| + ‖ψ1 x‖)) + δ ^ 2 := by
   intro L
   have hp := zeroEndPrim_props hk hδ0 hδ1
+  have hpi3 : 1 / Real.pi ≤ 1 / 3 := by
+    rw [div_le_div_iff₀ Real.pi_pos (by norm_num)]; linarith only [Real.pi_gt_three]
   have hL : 0 < L := hp.1
   have hbox_c := box0L_isCompact L
   have hbox_m := box0L_measurableSet L
@@ -321,7 +334,7 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
     rw [integral_add iABC iD, integral_add iAB iC, integral_add iA iB]
   -- Term A: double zero-endpoint IBP
   have hTermA : ‖∫ x in box0L L, F x * e1 (x 0) * e1 (x 1)‖ ≤
-      ∫ x in box0L L, (|d01 x| + |d0 x| * ‖ψ1 x‖ + |d1 x| * ‖ψ0 x‖ + ‖ψ01 x‖) := by
+      (1 / 9 : ℝ) * ∫ x in box0L L, (|d01 x| + |d0 x| * ‖ψ1 x‖ + |d1 x| * ‖ψ0 x‖ + ‖ψ01 x‖) := by
     have heqA : ∫ x in box0L L, F x * e1 (x 0) * e1 (x 1) =
         ∫ x in box0L L, F01 x * PL (x 0) * PL (x 1) := by
       have h1 : ∫ x in box0L L, F x * e1 (x 0) * e1 (x 1) =
@@ -359,14 +372,14 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
             (hF01c.comp (continuous_pi fun i => by fin_cases i; exact continuous_const; exact continuous_id))
             (hF0d1_line x), mul_neg]
       rw [h1, h2, neg_neg]
-    rw [heqA]
+    rw [heqA, ← integral_const_mul]
     refine (norm_integral_le_integral_norm _).trans (setIntegral_mono_on
       (((hF01c.mul (hp.2.2.2.2.1.comp (continuous_apply 0))).mul (hp.2.2.2.2.1.comp (continuous_apply 1))).norm.continuousOn.integrableOn_compact hbox_c)
-      (((hd01c.abs.add (hd0c.abs.mul hψ1c.norm)).add (hd1c.abs.mul hψ0c.norm)).add hψ01c.norm |>.continuousOn.integrableOn_compact hbox_c)
+      ((((hd01c.abs.add (hd0c.abs.mul hψ1c.norm)).add (hd1c.abs.mul hψ0c.norm)).add hψ01c.norm |>.continuousOn.integrableOn_compact hbox_c).const_mul (1 / 9 : ℝ))
       hbox_m fun x hx => ?_)
     rw [norm_mul, norm_mul]
-    have hP0 : ‖PL (x 0)‖ ≤ 1 := hp.2.2.2.2.2.2 (x 0) ⟨hx.1, hx.2.1⟩
-    have hP1 : ‖PL (x 1)‖ ≤ 1 := hp.2.2.2.2.2.2 (x 1) ⟨hx.2.2.1, hx.2.2.2⟩
+    have hP0 : ‖PL (x 0)‖ ≤ 1 / 3 := (hp.2.2.2.2.2.2 (x 0) ⟨hx.1, hx.2.1⟩).trans hpi3
+    have hP1 : ‖PL (x 1)‖ ≤ 1 / 3 := (hp.2.2.2.2.2.2 (x 1) ⟨hx.2.2.1, hx.2.2.2⟩).trans hpi3
     have hF01_bd : ‖F01 x‖ ≤ |d01 x| + |d0 x| * ‖ψ1 x‖ + |d1 x| * ‖ψ0 x‖ + ‖ψ01 x‖ := by
       dsimp only [F01]
       have h1 := norm_add_le ((d01 x : ℂ) * ψ x + (d0 x : ℂ) * ψ1 x + (d1 x : ℂ) * ψ0 x) ((G x : ℂ) * ψ01 x)
@@ -379,12 +392,13 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
       have ht4 : ‖(G x : ℂ) * ψ01 x‖ ≤ ‖ψ01 x‖ := by
         rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]; exact (mul_le_mul_of_nonneg_right (hGbd x) (norm_nonneg _)).trans_eq (one_mul _)
       linarith only [h1, h2, h3, ht1, ht2, ht3, ht4]
-    have hprod1 : ‖F01 x‖ * ‖PL (x 0)‖ * ‖PL (x 1)‖ ≤ ‖F01 x‖ :=
-      (mul_le_mul_of_nonneg_left hP1 (mul_nonneg (norm_nonneg _) (norm_nonneg _))).trans
-        (by rw [mul_one]; exact (mul_le_mul_of_nonneg_left hP0 (norm_nonneg _)).trans_eq (mul_one _))
-    exact hprod1.trans hF01_bd
+    have hprod1 : ‖F01 x‖ * ‖PL (x 0)‖ * ‖PL (x 1)‖ ≤ (1 / 9 : ℝ) * ‖F01 x‖ := by
+      have h1 := mul_le_mul_of_nonneg_left hP1 (mul_nonneg (norm_nonneg (F01 x)) (norm_nonneg (PL (x 0))))
+      have h2 := mul_le_mul_of_nonneg_left hP0 (norm_nonneg (F01 x))
+      nlinarith only [h1, h2, norm_nonneg (F01 x)]
+    exact hprod1.trans (mul_le_mul_of_nonneg_left hF01_bd (by norm_num))
   -- Term B: 1D zero-endpoint IBP in `x 0`
-  have hTermB : ‖∫ x in box0L L, μL * (F x * e1 (x 0))‖ ≤ (δ / L) * ∫ x in box0L L, (|d0 x| + ‖ψ0 x‖) := by
+  have hTermB : ‖∫ x in box0L L, μL * (F x * e1 (x 0))‖ ≤ ((1 / 3 : ℝ) * (δ / L)) * ∫ x in box0L L, (|d0 x| + ‖ψ0 x‖) := by
     have heqB : ∫ x in box0L L, μL * (F x * e1 (x 0)) = -(μL * ∫ x in box0L L, F0 x * PL (x 0)) := by
       rw [integral_const_mul, (hbox_to_iter (fun x => F x * e1 (x 0)) (hFc.mul (he1c.comp (continuous_apply 0)))).2,
         (hbox_to_iter (fun x => F0 x * PL (x 0)) (hF0c.mul (hp.2.2.2.2.1.comp (continuous_apply 0)))).2, ← mul_neg, ← intervalIntegral.integral_neg]
@@ -395,12 +409,13 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
         (hF0c.comp (continuous_pi fun i => by fin_cases i; exact continuous_id; exact continuous_const))
         (hFd0_line y)
     rw [heqB, norm_neg, norm_mul]
-    have hintB : ‖∫ x in box0L L, F0 x * PL (x 0)‖ ≤ ∫ x in box0L L, (|d0 x| + ‖ψ0 x‖) := by
+    have hintB : ‖∫ x in box0L L, F0 x * PL (x 0)‖ ≤ (1 / 3 : ℝ) * ∫ x in box0L L, (|d0 x| + ‖ψ0 x‖) := by
+      rw [← integral_const_mul]
       refine (norm_integral_le_integral_norm _).trans (setIntegral_mono_on
         ((hF0c.mul (hp.2.2.2.2.1.comp (continuous_apply 0))).norm.continuousOn.integrableOn_compact hbox_c)
-        ((hd0c.abs.add hψ0c.norm).continuousOn.integrableOn_compact hbox_c) hbox_m fun x hx => ?_)
+        (((hd0c.abs.add hψ0c.norm).continuousOn.integrableOn_compact hbox_c).const_mul (1 / 3 : ℝ)) hbox_m fun x hx => ?_)
       rw [norm_mul]
-      have hP0 : ‖PL (x 0)‖ ≤ 1 := hp.2.2.2.2.2.2 (x 0) ⟨hx.1, hx.2.1⟩
+      have hP0 : ‖PL (x 0)‖ ≤ 1 / 3 := (hp.2.2.2.2.2.2 (x 0) ⟨hx.1, hx.2.1⟩).trans hpi3
       have hF0_bd : ‖F0 x‖ ≤ |d0 x| + ‖ψ0 x‖ := by
         dsimp only [F0]
         calc ‖(d0 x : ℂ) * ψ x + (G x : ℂ) * ψ0 x‖
@@ -408,10 +423,13 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
           _ ≤ |d0 x| + ‖ψ0 x‖ := add_le_add
               (by rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]; exact (mul_le_mul_of_nonneg_left (hψbd x) (abs_nonneg _)).trans_eq (mul_one _))
               (by rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]; exact (mul_le_mul_of_nonneg_right (hGbd x) (norm_nonneg _)).trans_eq (one_mul _))
-      exact ((mul_le_mul_of_nonneg_left hP0 (norm_nonneg _)).trans_eq (mul_one _)).trans hF0_bd
-    exact mul_le_mul hp.2.1 hintB (norm_nonneg _) (by positivity)
+      have h1 := mul_le_mul_of_nonneg_left hP0 (norm_nonneg (F0 x))
+      have h2 := mul_le_mul_of_nonneg_left hF0_bd (by norm_num : (0 : ℝ) ≤ 1 / 3)
+      linarith only [h1, h2]
+    have hmul := mul_le_mul hp.2.1 hintB (norm_nonneg _) (by positivity)
+    linarith only [hmul]
   -- Term C: 1D zero-endpoint IBP in `x 1`
-  have hTermC : ‖∫ x in box0L L, μL * (F x * e1 (x 1))‖ ≤ (δ / L) * ∫ x in box0L L, (|d1 x| + ‖ψ1 x‖) := by
+  have hTermC : ‖∫ x in box0L L, μL * (F x * e1 (x 1))‖ ≤ ((1 / 3 : ℝ) * (δ / L)) * ∫ x in box0L L, (|d1 x| + ‖ψ1 x‖) := by
     have heqC : ∫ x in box0L L, μL * (F x * e1 (x 1)) = -(μL * ∫ x in box0L L, F1 x * PL (x 1)) := by
       rw [integral_const_mul, (hbox_to_iter (fun x => F x * e1 (x 1)) (hFc.mul (he1c.comp (continuous_apply 1)))).1,
         (hbox_to_iter (fun x => F1 x * PL (x 1)) (hF1c.mul (hp.2.2.2.2.1.comp (continuous_apply 1)))).1, ← mul_neg, ← intervalIntegral.integral_neg]
@@ -422,12 +440,13 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
         (hF1c.comp (continuous_pi fun i => by fin_cases i; exact continuous_const; exact continuous_id))
         (hFd1_line x)
     rw [heqC, norm_neg, norm_mul]
-    have hintC : ‖∫ x in box0L L, F1 x * PL (x 1)‖ ≤ ∫ x in box0L L, (|d1 x| + ‖ψ1 x‖) := by
+    have hintC : ‖∫ x in box0L L, F1 x * PL (x 1)‖ ≤ (1 / 3 : ℝ) * ∫ x in box0L L, (|d1 x| + ‖ψ1 x‖) := by
+      rw [← integral_const_mul]
       refine (norm_integral_le_integral_norm _).trans (setIntegral_mono_on
         ((hF1c.mul (hp.2.2.2.2.1.comp (continuous_apply 1))).norm.continuousOn.integrableOn_compact hbox_c)
-        ((hd1c.abs.add hψ1c.norm).continuousOn.integrableOn_compact hbox_c) hbox_m fun x hx => ?_)
+        (((hd1c.abs.add hψ1c.norm).continuousOn.integrableOn_compact hbox_c).const_mul (1 / 3 : ℝ)) hbox_m fun x hx => ?_)
       rw [norm_mul]
-      have hP1 : ‖PL (x 1)‖ ≤ 1 := hp.2.2.2.2.2.2 (x 1) ⟨hx.2.2.1, hx.2.2.2⟩
+      have hP1 : ‖PL (x 1)‖ ≤ 1 / 3 := (hp.2.2.2.2.2.2 (x 1) ⟨hx.2.2.1, hx.2.2.2⟩).trans hpi3
       have hF1_bd : ‖F1 x‖ ≤ |d1 x| + ‖ψ1 x‖ := by
         dsimp only [F1]
         calc ‖(d1 x : ℂ) * ψ x + (G x : ℂ) * ψ1 x‖
@@ -435,8 +454,11 @@ theorem zero_endpoint_ibp_box_2D {k : ℕ} {δ : ℝ} (hk : 2 ≤ k) (hδ0 : 0 <
           _ ≤ |d1 x| + ‖ψ1 x‖ := add_le_add
               (by rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]; exact (mul_le_mul_of_nonneg_left (hψbd x) (abs_nonneg _)).trans_eq (mul_one _))
               (by rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]; exact (mul_le_mul_of_nonneg_right (hGbd x) (norm_nonneg _)).trans_eq (one_mul _))
-      exact ((mul_le_mul_of_nonneg_left hP1 (norm_nonneg _)).trans_eq (mul_one _)).trans hF1_bd
-    exact mul_le_mul hp.2.1 hintC (norm_nonneg _) (by positivity)
+      have h1 := mul_le_mul_of_nonneg_left hP1 (norm_nonneg (F1 x))
+      have h2 := mul_le_mul_of_nonneg_left hF1_bd (by norm_num : (0 : ℝ) ≤ 1 / 3)
+      linarith only [h1, h2]
+    have hmul := mul_le_mul hp.2.1 hintC (norm_nonneg _) (by positivity)
+    linarith only [hmul]
   -- Term D: mean-squared term `≤ δ^2`
   have hTermD : ‖∫ x in box0L L, μL ^ 2 * F x‖ ≤ δ ^ 2 := by
     rw [integral_const_mul, norm_mul, norm_pow]
@@ -844,9 +866,9 @@ theorem openRegion_osc_slice_le (q : UnitSquare) :
 
 /-- Unified pairing bound for any nonnegative measurable weight `W` against `‖psiMode_d1 P τ j‖`:
 1. Given `W ≤ B_inf`, `∫⁻ W ≤ ofReal A_1`, and transverse slice majorant `supT` (`∫ supT ≤ A_sup`),
-   `∫⁻ p, ofReal (W p * ‖psiMode_d1 P τ j p‖) ≤ ofReal (7 * (4 * τ² * A_1 + 120 C_con² τ D² B_inf + 20 C_con τ D A_sup))`.
+   `∫⁻ p, ofReal (W p * ‖psiMode_d1 P τ j p‖) ≤ ofReal ((63/10) * ((41/20) * τ² * A_1 + 3 C_con² τ D² B_inf + 2 C_con τ D A_sup))`.
 2. Given `W ≤ B_h` (for the secant term), `W ≤ B_inf`, and `supT`,
-   `∫⁻ p, ofReal (W p * ‖psiMode_d1 P τ j p‖) ≤ ofReal (7 * ((3/2) C_sob D² B_h + 120 C_con² τ D² B_inf + 20 C_con τ D A_sup))`. -/
+   `∫⁻ p, ofReal (W p * ‖psiMode_d1 P τ j p‖) ≤ ofReal ((63/10) * ((101/200) C_sob D² B_h + 3 C_con² τ D² B_inf + 2 C_con τ D A_sup))`. -/
 theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1 / 32)
     (P : Packing L) (j : Fin 2)
     {W : (Fin 2 → ℝ) → ℝ} {supT : ℝ → ℝ} {B_inf A_sup : ℝ}
@@ -856,10 +878,10 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
     let D := wastedArea P
     (∀ A_1 : ℝ, 0 ≤ A_1 → ∫⁻ p, ENNReal.ofReal (W p) ≤ ENNReal.ofReal A_1 →
       ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * ‖psiMode_d1 P τ j p‖) ≤
-        ENNReal.ofReal (7 * (4 * τ ^ 2 * A_1 + 120 * C_con ^ 2 * τ * D ^ 2 * B_inf + 20 * C_con * τ * D * A_sup))) ∧
+        ENNReal.ofReal ((63 / 10 : ℝ) * ((41 / 20 : ℝ) * τ ^ 2 * A_1 + 3 * C_con ^ 2 * τ * D ^ 2 * B_inf + 2 * C_con * τ * D * A_sup))) ∧
     (∀ B_h : ℝ, 0 ≤ B_h → (∀ p, W p ≤ B_h) →
       ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * ‖psiMode_d1 P τ j p‖) ≤
-        ENNReal.ofReal (7 * ((3 / 2 : ℝ) * C_sob * D ^ 2 * B_h + 120 * C_con ^ 2 * τ * D ^ 2 * B_inf + 20 * C_con * τ * D * A_sup))) := by
+        ENNReal.ofReal ((63 / 10 : ℝ) * ((101 / 200 : ℝ) * C_sob * D ^ 2 * B_h + 3 * C_con ^ 2 * τ * D ^ 2 * B_inf + 2 * C_con * τ * D * A_sup))) := by
   intro D
   have hvh := vTau_hTau_props hL hτ0 hτ1 P
   have hder := phiHoriz_phiVert_derivs hL hτ0 hτ1 P
@@ -902,11 +924,11 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
     refine (ENNReal.ofReal_le_ofReal hR).trans ((ofReal_integral_le_lintegral_ofReal' fun z =>
       mul_nonneg (mol2D_nonneg hρ_pos z) (mul_nonneg (hWnn p) (norm_nonneg _))).trans_eq ?_)
     refine lintegral_congr fun z => ENNReal.ofReal_mul (mol2D_nonneg hρ_pos z)
-  have hpi7 : 2 * Real.pi ≤ 7 := by linarith only [Real.pi_lt_d2]
+  have hpi63 : 2 * Real.pi ≤ 63 / 10 := by linarith only [Real.pi_lt_d2]
   -- Common bounds for the `v_τ * φ_other` and `φ_trans` parts for any shift `z`
   have hvp_bound : ∀ z : Fin 2 → ℝ,
       ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * (if j = 0 then |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)| else |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) ≤
-        ENNReal.ofReal (120 * C_con ^ 2 * τ * D ^ 2 * B_inf) := fun z => by
+        ENNReal.ofReal (3 * C_con ^ 2 * τ * D ^ 2 * B_inf) := fun z => by
     have hstep : ∀ p, ENNReal.ofReal (W p * (if j = 0 then |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)| else |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) ≤
         ENNReal.ofReal B_inf * ENNReal.ofReal (if j = 0 then |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)| else |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) := fun p => by
       rw [← ENNReal.ofReal_mul hBinf]
@@ -926,7 +948,7 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
       exact ENNReal.ofReal_le_ofReal (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right htr.2.2.2.2.1.2 hBinf)
   have htr_bound : ∀ z : Fin 2 → ℝ,
       ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * (if j = 0 then |phiVert_d0 P τ (p - z)| else |phiHoriz_d1 P τ (p - z)|)) ≤
-        ENNReal.ofReal (20 * C_con * τ * D * A_sup) := fun z => by
+        ENNReal.ofReal (2 * C_con * τ * D * A_sup) := fun z => by
     have hvec_c : Continuous (fun q : ℝ × ℝ => vec2 q.1 q.2) :=
       continuous_pi fun i => by fin_cases i; exact continuous_fst; exact continuous_snd
     have hrew : ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * (if j = 0 then |phiVert_d0 P τ (p - z)| else |phiHoriz_d1 P τ (p - z)|)) =
@@ -952,7 +974,7 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
           ((hder.1.2.2.2.2.1.comp (continuous_pi fun i => by fin_cases i; exact continuous_fst.sub continuous_const; exact continuous_snd.sub continuous_const)).abs.aemeasurable)).ennreal_ofReal
       rw [lintegral_prod_symm _ hae_m]
       calc ∫⁻ y : ℝ, ∫⁻ x : ℝ, ENNReal.ofReal (supT y * |phiVert_d0 P τ (vec2 (x - z 0) (y - z 1))|)
-          ≤ ∫⁻ y : ℝ, ENNReal.ofReal (supT y) * ENNReal.ofReal (20 * C_con * τ * D) := by
+          ≤ ∫⁻ y : ℝ, ENNReal.ofReal (supT y) * ENNReal.ofReal (2 * C_con * τ * D) := by
             refine lintegral_mono fun y => ?_
             simp_rw [ENNReal.ofReal_mul (hsup_nn y)]
             rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -961,9 +983,9 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
             rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall fun _ => abs_nonneg _),
               integral_sub_right_eq_self (fun x => |phiVert_d0 P τ (vec2 x (y - z 1))|) (z 0)]
             exact ENNReal.ofReal_le_ofReal (htr.2.1 (y - z 1)).2
-        _ = ENNReal.ofReal (20 * C_con * τ * D) * ∫⁻ y : ℝ, ENNReal.ofReal (supT y) := by
+        _ = ENNReal.ofReal (2 * C_con * τ * D) * ∫⁻ y : ℝ, ENNReal.ofReal (supT y) := by
             simp_rw [mul_comm (ENNReal.ofReal (supT _))]; rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        _ ≤ ENNReal.ofReal (20 * C_con * τ * D * A_sup) := by
+        _ ≤ ENNReal.ofReal (2 * C_con * τ * D * A_sup) := by
             rw [← ofReal_integral_eq_lintegral_ofReal hsup_int (Eventually.of_forall hsup_nn),
               ← ENNReal.ofReal_mul (by have := C_con_pos; positivity)]
             exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hsup_L1 (by have := C_con_pos; positivity))
@@ -977,7 +999,7 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
           ((hder.1.2.2.2.1.comp (continuous_pi fun i => by fin_cases i; exact continuous_fst.sub continuous_const; exact continuous_snd.sub continuous_const)).abs.aemeasurable)).ennreal_ofReal
       rw [lintegral_prod _ hae_m]
       calc ∫⁻ x : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal (supT x * |phiHoriz_d1 P τ (vec2 (x - z 0) (y - z 1))|)
-          ≤ ∫⁻ x : ℝ, ENNReal.ofReal (supT x) * ENNReal.ofReal (20 * C_con * τ * D) := by
+          ≤ ∫⁻ x : ℝ, ENNReal.ofReal (supT x) * ENNReal.ofReal (2 * C_con * τ * D) := by
             refine lintegral_mono fun x => ?_
             simp_rw [ENNReal.ofReal_mul (hsup_nn x)]
             rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -986,9 +1008,9 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
             rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall fun _ => abs_nonneg _),
               integral_sub_right_eq_self (fun y => |phiHoriz_d1 P τ (vec2 (x - z 0) y)|) (z 1)]
             exact ENNReal.ofReal_le_ofReal (htr.1 (x - z 0)).2
-        _ = ENNReal.ofReal (20 * C_con * τ * D) * ∫⁻ x : ℝ, ENNReal.ofReal (supT x) := by
+        _ = ENNReal.ofReal (2 * C_con * τ * D) * ∫⁻ x : ℝ, ENNReal.ofReal (supT x) := by
             simp_rw [mul_comm (ENNReal.ofReal (supT _))]; rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        _ ≤ ENNReal.ofReal (20 * C_con * τ * D * A_sup) := by
+        _ ≤ ENNReal.ofReal (2 * C_con * τ * D * A_sup) := by
             rw [← ofReal_integral_eq_lintegral_ofReal hsup_int (Eventually.of_forall hsup_nn),
               ← ENNReal.ofReal_mul (by have := C_con_pos; positivity)]
             exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hsup_L1 (by have := C_con_pos; positivity))
@@ -996,9 +1018,9 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
   have hcombine : ∀ H : ℝ, 0 ≤ H →
       (∀ z : Fin 2 → ℝ, ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z))) ≤ ENNReal.ofReal H) →
       ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * ‖psiMode_d1 P τ j p‖) ≤
-        ENNReal.ofReal (7 * (H + 120 * C_con ^ 2 * τ * D ^ 2 * B_inf + 20 * C_con * τ * D * A_sup)) := by
+        ENNReal.ofReal ((63 / 10 : ℝ) * (H + 3 * C_con ^ 2 * τ * D ^ 2 * B_inf + 2 * C_con * τ * D * A_sup)) := by
     intro H hHnn hHbd
-    have hdu_split : ∀ p z : Fin 2 → ℝ, ‖du (p - z)‖ ≤ 7 * ((1 / 2 : ℝ) * hTauField P τ (p - z) +
+    have hdu_split : ∀ p z : Fin 2 → ℝ, ‖du (p - z)‖ ≤ (63 / 10 : ℝ) * ((1 / 2 : ℝ) * hTauField P τ (p - z) +
         (if j = 0 then |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)| else |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|) +
         (if j = 0 then |phiVert_d0 P τ (p - z)| else |phiHoriz_d1 P τ (p - z)|)) := fun p z => by
       fin_cases j
@@ -1008,19 +1030,19 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
         have h1 := abs_add_le ((1 / 2 : ℝ) * hTauField P τ (p - z) - vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)) (phiVert_d0 P τ (p - z))
         have h2 := abs_sub ((1 / 2 : ℝ) * hTauField P τ (p - z)) (vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z))
         rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), abs_of_nonneg (hvh.2.2.2.2.1 _).1] at h2
-        nlinarith only [hpi7, h1, h2, abs_nonneg ((1 / 2 : ℝ) * hTauField P τ (p - z) - vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z) + phiVert_d0 P τ (p - z))]
+        nlinarith only [hpi63, h1, h2, abs_nonneg ((1 / 2 : ℝ) * hTauField P τ (p - z) - vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z) + phiVert_d0 P τ (p - z))]
       · simp only [Fin.mk_one, Fin.isValue, du, Fin.reduceEq, ↓reduceIte]; unfold uPred_d1 phiVert_d1
         rw [norm_mul, hu_norm, mul_one, norm_mul, Complex.norm_I, mul_one, norm_mul, norm_mul, Complex.norm_ofNat,
           Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, Complex.norm_real, Real.norm_eq_abs]
         have h1 := abs_add_le (phiHoriz_d1 P τ (p - z)) ((1 / 2 : ℝ) * hTauField P τ (p - z) + vTauField P τ (p - z) * phiVert_d0 P τ (p - z))
         have h2 := abs_add_le ((1 / 2 : ℝ) * hTauField P τ (p - z)) (vTauField P τ (p - z) * phiVert_d0 P τ (p - z))
         rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), abs_of_nonneg (hvh.2.2.2.2.1 _).1] at h2
-        nlinarith only [hpi7, h1, h2, abs_nonneg (phiHoriz_d1 P τ (p - z) + ((1 / 2 : ℝ) * hTauField P τ (p - z) + vTauField P τ (p - z) * phiVert_d0 P τ (p - z)))]
+        nlinarith only [hpi63, h1, h2, abs_nonneg (phiHoriz_d1 P τ (p - z) + ((1 / 2 : ℝ) * hTauField P τ (p - z) + vTauField P τ (p - z) * phiVert_d0 P τ (p - z)))]
     have hm_pz : Measurable (fun q : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
         ENNReal.ofReal (mol2D ρ q.2) * ENNReal.ofReal (W q.1 * ‖du (q.1 - q.2)‖)) :=
       (ENNReal.measurable_ofReal.comp ((mol2D_continuous ρ).comp continuous_snd).measurable).mul
         (ENNReal.measurable_ofReal.comp ((hWm.comp measurable_fst).mul (hdu_c.norm.comp (continuous_fst.sub continuous_snd)).measurable))
-    have hRHS_nn : 0 ≤ 7 * (H + 120 * C_con ^ 2 * τ * D ^ 2 * B_inf + 20 * C_con * τ * D * A_sup) := by
+    have hRHS_nn : 0 ≤ (63 / 10 : ℝ) * (H + 3 * C_con ^ 2 * τ * D ^ 2 * B_inf + 2 * C_con * τ * D * A_sup) := by
       have := C_con_pos; positivity
     calc ∫⁻ p : Fin 2 → ℝ, ENNReal.ofReal (W p * ‖psiMode_d1 P τ j p‖)
         ≤ ∫⁻ p : Fin 2 → ℝ, ∫⁻ z : Fin 2 → ℝ, ENNReal.ofReal (mol2D ρ z) * ENNReal.ofReal (W p * ‖du (p - z)‖) := lintegral_mono hpt
@@ -1028,7 +1050,7 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
           rw [lintegral_lintegral_swap hm_pz.aemeasurable]
           refine lintegral_congr fun z => lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
       _ ≤ ∫⁻ z : Fin 2 → ℝ, ENNReal.ofReal (mol2D ρ z) *
-            ENNReal.ofReal (7 * (H + 120 * C_con ^ 2 * τ * D ^ 2 * B_inf + 20 * C_con * τ * D * A_sup)) := by
+            ENNReal.ofReal ((63 / 10 : ℝ) * (H + 3 * C_con ^ 2 * τ * D ^ 2 * B_inf + 2 * C_con * τ * D * A_sup)) := by
           refine lintegral_mono fun z => mul_le_mul_of_nonneg_left ?_ bot_le
           have hm1 : Measurable (fun p => ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z)))) :=
             ENNReal.measurable_ofReal.comp (hWm.mul (measurable_const.mul (hvh.2.1.1.comp (continuous_id.sub continuous_const)).measurable))
@@ -1045,7 +1067,7 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
           have hm12 : Measurable (fun p => ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z))) +
               ENNReal.ofReal (W p * (if j = 0 then |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)| else |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|))) := hm1.add hm2
           calc ∫⁻ p, ENNReal.ofReal (W p * ‖du (p - z)‖)
-              ≤ ∫⁻ p, ENNReal.ofReal 7 * (ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z))) +
+              ≤ ∫⁻ p, ENNReal.ofReal (63 / 10 : ℝ) * (ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z))) +
                   ENNReal.ofReal (W p * (if j = 0 then |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)| else |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|)) +
                   ENNReal.ofReal (W p * (if j = 0 then |phiVert_d0 P τ (p - z)| else |phiHoriz_d1 P τ (p - z)|))) := by
                 refine lintegral_mono fun p => ?_
@@ -1054,40 +1076,40 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
                   ← ENNReal.ofReal_add (add_nonneg (mul_nonneg (hWnn p) (mul_nonneg (by norm_num) (hvh.2.2.2.2.1 _).1))
                     (mul_nonneg (hWnn p) (by split_ifs <;> exact abs_nonneg _)))
                     (mul_nonneg (hWnn p) (by split_ifs <;> exact abs_nonneg _)),
-                  ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 7)]
+                  ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 63 / 10)]
                 exact ENNReal.ofReal_le_ofReal (by
                   have h1 := mul_le_mul_of_nonneg_left (hdu_split p z) (hWnn p); linarith only [h1])
-            _ = ENNReal.ofReal 7 * ((∫⁻ p, ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z)))) +
+            _ = ENNReal.ofReal (63 / 10 : ℝ) * ((∫⁻ p, ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z)))) +
                   (∫⁻ p, ENNReal.ofReal (W p * (if j = 0 then |vTauField P τ (p - z) * phiHoriz_d1 P τ (p - z)| else |vTauField P τ (p - z) * phiVert_d0 P τ (p - z)|))) +
                   (∫⁻ p, ENNReal.ofReal (W p * (if j = 0 then |phiVert_d0 P τ (p - z)| else |phiHoriz_d1 P τ (p - z)|)))) := by
                 rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_left hm12, lintegral_add_left hm1]
-            _ ≤ ENNReal.ofReal 7 * (ENNReal.ofReal H + ENNReal.ofReal (120 * C_con ^ 2 * τ * D ^ 2 * B_inf) +
-                  ENNReal.ofReal (20 * C_con * τ * D * A_sup)) :=
+            _ ≤ ENNReal.ofReal (63 / 10 : ℝ) * (ENNReal.ofReal H + ENNReal.ofReal (3 * C_con ^ 2 * τ * D ^ 2 * B_inf) +
+                  ENNReal.ofReal (2 * C_con * τ * D * A_sup)) :=
                 mul_le_mul_of_nonneg_left (add_le_add (add_le_add (hHbd z) (hvp_bound z)) (htr_bound z)) bot_le
-            _ = ENNReal.ofReal (7 * (H + 120 * C_con ^ 2 * τ * D ^ 2 * B_inf + 20 * C_con * τ * D * A_sup)) := by
+            _ = ENNReal.ofReal ((63 / 10 : ℝ) * (H + 3 * C_con ^ 2 * τ * D ^ 2 * B_inf + 2 * C_con * τ * D * A_sup)) := by
                 rw [← ENNReal.ofReal_add hHnn (by have := C_con_pos; positivity),
                   ← ENNReal.ofReal_add (by have := C_con_pos; positivity) (by have := C_con_pos; positivity),
-                  ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 7)]
-      _ = ENNReal.ofReal (7 * (H + 120 * C_con ^ 2 * τ * D ^ 2 * B_inf + 20 * C_con * τ * D * A_sup)) := by
+                  ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 63 / 10)]
+      _ = ENNReal.ofReal ((63 / 10 : ℝ) * (H + 3 * C_con ^ 2 * τ * D ^ 2 * B_inf + 2 * C_con * τ * D * A_sup)) := by
           rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
             ← ofReal_integral_eq_lintegral_ofReal hmol_i (Eventually.of_forall (mol2D_nonneg hρ_pos)),
             integral_mol2D hρ_pos, ENNReal.ofReal_one, one_mul]
   constructor
   · intro A_1 hA1 hWL1
-    refine hcombine (4 * τ ^ 2 * A_1) (by positivity) fun z => ?_
+    refine hcombine ((41 / 20 : ℝ) * τ ^ 2 * A_1) (by positivity) fun z => ?_
     have hstep : ∀ p, ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z))) ≤
-        ENNReal.ofReal (4 * τ ^ 2) * ENNReal.ofReal (W p) := fun p => by
-      rw [← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 4 * τ ^ 2)]
+        ENNReal.ofReal ((41 / 20 : ℝ) * τ ^ 2) * ENNReal.ofReal (W p) := fun p => by
+      rw [← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (41 / 20 : ℝ) * τ ^ 2)]
       exact ENNReal.ofReal_le_ofReal (by
         have hh := (hvh.2.2.2.2.1 (p - z)).2
-        have h1 := mul_le_mul_of_nonneg_left (show (1 / 2 : ℝ) * hTauField P τ (p - z) ≤ 4 * τ ^ 2 by linarith only [hh]) (hWnn p)
+        have h1 := mul_le_mul_of_nonneg_left (show (1 / 2 : ℝ) * hTauField P τ (p - z) ≤ (41 / 20 : ℝ) * τ ^ 2 by linarith only [hh]) (hWnn p)
         linarith only [h1])
-    calc _ ≤ ∫⁻ p, ENNReal.ofReal (4 * τ ^ 2) * ENNReal.ofReal (W p) := lintegral_mono hstep
-      _ = ENNReal.ofReal (4 * τ ^ 2) * ∫⁻ p, ENNReal.ofReal (W p) := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ ≤ ENNReal.ofReal (4 * τ ^ 2) * ENNReal.ofReal A_1 := mul_le_mul_of_nonneg_left hWL1 bot_le
-      _ = ENNReal.ofReal (4 * τ ^ 2 * A_1) := (ENNReal.ofReal_mul (by positivity)).symm
+    calc _ ≤ ∫⁻ p, ENNReal.ofReal ((41 / 20 : ℝ) * τ ^ 2) * ENNReal.ofReal (W p) := lintegral_mono hstep
+      _ = ENNReal.ofReal ((41 / 20 : ℝ) * τ ^ 2) * ∫⁻ p, ENNReal.ofReal (W p) := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ ≤ ENNReal.ofReal ((41 / 20 : ℝ) * τ ^ 2) * ENNReal.ofReal A_1 := mul_le_mul_of_nonneg_left hWL1 bot_le
+      _ = ENNReal.ofReal ((41 / 20 : ℝ) * τ ^ 2 * A_1) := (ENNReal.ofReal_mul (by positivity)).symm
   · intro B_h hBh hWBh
-    refine hcombine ((3 / 2 : ℝ) * C_sob * D ^ 2 * B_h) (by have := C_sob_pos; positivity) fun z => ?_
+    refine hcombine ((101 / 200 : ℝ) * C_sob * D ^ 2 * B_h) (by have := C_sob_pos; positivity) fun z => ?_
     have hstep : ∀ p, ENNReal.ofReal (W p * ((1 / 2 : ℝ) * hTauField P τ (p - z))) ≤
         ENNReal.ofReal ((1 / 2 : ℝ) * B_h) * ENNReal.ofReal (hTauField P τ (p - z)) := fun p => by
       rw [← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (1 / 2 : ℝ) * B_h)]
@@ -1100,7 +1122,7 @@ theorem pair_psiMode_d1_lintegral {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ
           rw [← ofReal_integral_eq_lintegral_ofReal (hvh.2.2.2.2.2.2.2.1.1.comp_sub_right z)
               (Eventually.of_forall fun _ => (hvh.2.2.2.2.1 _).1),
             integral_sub_right_eq_self _ z, ← ENNReal.ofReal_mul (by positivity)]
-      _ ≤ ENNReal.ofReal ((3 / 2 : ℝ) * C_sob * D ^ 2 * B_h) :=
+      _ ≤ ENNReal.ofReal ((101 / 200 : ℝ) * C_sob * D ^ 2 * B_h) :=
           ENNReal.ofReal_le_ofReal (by
             have h1 := mul_le_mul_of_nonneg_left hvh.2.2.2.2.2.2.2.1.2.2 (by positivity : (0 : ℝ) ≤ (1 / 2 : ℝ) * B_h)
             linarith only [h1])

@@ -533,37 +533,39 @@ private theorem convex_cross_right_edge (Q : UnitSquare) {p0 p1 : Fin 2 → ℝ}
         · exact ⟨by nlinarith only [hy0.1, hy1.1, ht0', ht1'], by nlinarith only [hy0.2, hy1.2, ht0', ht1']⟩
   exact Set.disjoint_left.mp hDisj hzQ hzS
 
-/-- Standardized edge-wedge void lemma: `S = (-1/2, 1/2)^2`, `p = (1/2, y3)` with `|y3| ≤ 1/2 - 1/500`. -/
-private theorem edge_wedge_void_std (S' : UnitSquare)
-    {y3 : ℝ} (hy3 : |y3| ≤ 1 / 2 - (1 / 500 : ℝ))
+/-- Parameterized standardized edge-wedge void lemma for `S = (-1/2, 1/2)^2`, `p = (1/2, y3)`. -/
+private theorem edge_wedge_void_std_gen (S' : UnitSquare)
+    {ρ g0 c_g y3 : ℝ}
+    (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 9 / 20)
+    (hcg0 : 0 < c_g) (hcg1 : c_g ≤ 1 / 10)
+    (hg0_pos : 0 < g0) (hg0_le : g0 ≤ c_g * ρ)
+    (hy3 : |y3| ≤ 1 / 2 - ρ)
     (hDisj : Disjoint stdOpenSquare S'.openRegion)
     {q' : Fin 2 → ℝ} (hq' : q' ∈ S'.openRegion)
-    (hdist : normSq2 (q' - vec2 (1 / 2) y3) < (1 / 5000 : ℝ) ^ 2)
+    (hdist : normSq2 (q' - vec2 (1 / 2) y3) < g0 ^ 2)
     (hNegSin : ∀ x : Fin 2 → ℝ, x ∈ S'.openRegion ↔
       |cosTilt S'.angle * (x 0 - S'.center 0) - sinTilt S'.angle * (x 1 - S'.center 1)| < 1 / 2 ∧
       |sinTilt S'.angle * (x 0 - S'.center 0) + cosTilt S'.angle * (x 1 - S'.center 1)| < 1 / 2) :
+    let L2 : ℝ := 1 - 2 * c_g - 5 / 1000
+    let t : ℝ := sinTilt S'.angle / cosTilt S'.angle
+    let a1 : ℝ := c_g / 2 + 1 / 100
+    let a2 : ℝ := L2 * (1 - t / 2) - c_g / 2 - 5 / 1000
     ∃ W : Set (Fin 2 → ℝ), MeasurableSet W ∧
-      W ⊆ openBall2 (vec2 (1 / 2) y3) (101 / 100) ∧
+      (∀ x ∈ W, 1 / 2 < x 0 ∧ x 0 < 1 / 2 + ρ ∧ -(1 / 2 : ℝ) < x 1 ∧ x 1 < 1 / 2) ∧
       Disjoint W stdOpenSquare ∧ Disjoint W S'.openRegion ∧
       (∀ Q : UnitSquare, Disjoint Q.openRegion stdOpenSquare → Disjoint Q.openRegion S'.openRegion →
         Disjoint W Q.openRegion) ∧
-      ENNReal.ofReal ((56 / 250000000 : ℝ) * unsignedTilt S'.angle) ≤ volume W := by
-  let ρ : ℝ := 1 / 500
-  let g0 : ℝ := 1 / 5000
+      ENNReal.ofReal (((a2 ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * t) ≤ volume W := by
+  intro L2 t a1 a2
   let c : ℝ := cosTilt S'.angle
   let s : ℝ := sinTilt S'.angle
   let θ : ℝ := unsignedTilt S'.angle
   have hθb := unsignedTilt_bounds S'.angle
   by_cases hs0 : s = 0
-  · have hθ0 : θ = 0 := by
-      have h1 : θ ≤ (Real.pi / 2) * s := hθb.2.2.2.2.2
-      rw [hs0, mul_zero] at h1; linarith only [hθb.1, h1]
-    refine ⟨∅, MeasurableSet.empty, Set.empty_subset _, empty_disjoint _,
+  · refine ⟨∅, MeasurableSet.empty, fun _ hx => False.elim hx, empty_disjoint _,
       empty_disjoint _, fun _ _ _ => empty_disjoint _, ?_⟩
-    change ENNReal.ofReal ((56 / 250000000 : ℝ) * θ) ≤ volume (∅ : Set (Fin 2 → ℝ))
-    rw [hθ0, mul_zero, ENNReal.ofReal_zero]; exact bot_le
-  have hρ_val : ρ = 1 / 500 := rfl
-  have hg0_val : g0 = 1 / 5000 := rfl
+    have ht0 : t = 0 := by dsimp only [t]; change s / c = 0; rw [hs0, zero_div]
+    rw [ht0, mul_zero, ENNReal.ofReal_zero]; exact bot_le
   have hcs : c ^ 2 + s ^ 2 = 1 := cosTilt_sq_add_sinTilt_sq S'.angle
   have hb := sinTilt_bounds S'.angle
   have hrt2 : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
@@ -579,40 +581,44 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
     have hcb : 1 / Real.sqrt 2 ≤ c := hb.2.2.1
     nlinarith only [hsq, hinv, hcb]
   have htan_le1 : s / c ≤ 1 := (div_le_one hc_pos).mpr hs_le_c
-  have htan_ge_θ : θ ≤ s / c := by
-    have hsin : Real.sin θ = s := hθb.2.2.1
-    have hcos : Real.cos θ = c := hθb.2.2.2.1
-    rw [← hsin, ← hcos]; exact le_sin_div_cos hθb.1 hθb.2.1
+  have htan_nn : 0 ≤ s / c := div_nonneg hs_pos.le hc_pos.le
   have hcot_ge1 : 1 ≤ c / s := (one_le_div hs_pos).mpr hs_le_c
-  have hg0_pos : 0 < g0 := by rw [hg0_val]; norm_num
+  have hL2_ge : (795 / 1000 : ℝ) ≤ L2 := by dsimp only [L2]; linarith only [hcg1]
+  have hL2_le : L2 ≤ 1 - 2 * c_g := by dsimp only [L2]; norm_num
+  have ha1_pos : 0 < a1 := by dsimp only [a1]; linarith only [hcg0]
+  have ha1_lt_a2 : a1 < a2 := by
+    dsimp only [a1, a2, L2, t]
+    change c_g / 2 + 1 / 100 < (1 - 2 * c_g - 5 / 1000) * (1 - (s / c) / 2) - c_g / 2 - 5 / 1000
+    nlinarith only [hcg0, hcg1, htan_le1, htan_nn]
+  have ha2_lt_L2 : a2 < L2 := by
+    dsimp only [a2, t]
+    change L2 * (1 - (s / c) / 2) - c_g / 2 - 5 / 1000 < L2
+    nlinarith only [hL2_ge, htan_nn, hcg0]
   have hx3_diff : |q' 0 - 1 / 2| < g0 := by
     have hsq : (q' 0 - 1 / 2) ^ 2 < g0 ^ 2 := by
       unfold normSq2 at hdist; simp only [Pi.sub_apply, vec2_zero, vec2_one] at hdist
-      rw [hg0_val]; nlinarith only [hdist, sq_nonneg (q' 1 - y3)]
+      nlinarith only [hdist, sq_nonneg (q' 1 - y3)]
     rw [← sq_abs] at hsq; nlinarith only [hsq, abs_nonneg (q' 0 - 1 / 2), hg0_pos]
   have hy3_diff : |q' 1 - y3| < g0 := by
     have hsq : (q' 1 - y3) ^ 2 < g0 ^ 2 := by
       unfold normSq2 at hdist; simp only [Pi.sub_apply, vec2_zero, vec2_one] at hdist
-      rw [hg0_val]; nlinarith only [hdist, sq_nonneg (q' 0 - 1 / 2)]
+      nlinarith only [hdist, sq_nonneg (q' 0 - 1 / 2)]
     rw [← sq_abs] at hsq; nlinarith only [hsq, abs_nonneg (q' 1 - y3), hg0_pos]
-  have hy3' : -(1 / 2 : ℝ) + 9 / 10 * ρ < q' 1 ∧ q' 1 < 1 / 2 - 9 / 10 * ρ := by
+  have hy3' : -(1 / 2 : ℝ) + (1 - c_g) * ρ < q' 1 ∧ q' 1 < 1 / 2 - (1 - c_g) * ρ := by
     rcases abs_le.mp hy3 with ⟨a, b⟩; rcases abs_lt.mp hy3_diff with ⟨d1, d2⟩
-    rw [hρ_val]; rw [hg0_val] at d1 d2
-    exact ⟨by linarith only [a, d1], by linarith only [b, d2]⟩
+    exact ⟨by nlinarith only [a, d1, hg0_le], by nlinarith only [b, d2, hg0_le]⟩
   have hx3_ge : (1 / 2 : ℝ) ≤ q' 0 := by
     by_contra hlt; push Not at hlt
     have hmem : q' ∈ stdOpenSquare := by
       intro i _; fin_cases i
       · change -(1 / 2 : ℝ) < q' 0 ∧ q' 0 < 1 / 2
-        rcases abs_lt.mp hx3_diff with ⟨d1, _⟩; rw [hg0_val] at d1
-        exact ⟨by linarith only [d1], hlt⟩
+        rcases abs_lt.mp hx3_diff with ⟨d1, _⟩
+        exact ⟨by nlinarith only [d1, hg0_le, hcg1, hρ1, hρ0], hlt⟩
       · change -(1 / 2 : ℝ) < q' 1 ∧ q' 1 < 1 / 2
-        have h1 := hy3'.1; have h2 := hy3'.2; rw [hρ_val] at h1 h2
-        exact ⟨by linarith only [h1], by linarith only [h2]⟩
+        exact ⟨by nlinarith only [hy3'.1, hcg1, hρ0], by nlinarith only [hy3'.2, hcg1, hρ0]⟩
     exact Set.disjoint_left.mp hDisj hmem hq'
-  have hx3_lt : q' 0 < 1 / 2 + 1 / 10 * ρ := by
-    rcases abs_lt.mp hx3_diff with ⟨_, d2⟩; rw [hρ_val]; rw [hg0_val] at d2; linarith only [d2]
-  -- Leftmost vertex `(xL, yL)` and left/right boundary functions of `S'`
+  have hx3_lt : q' 0 < 1 / 2 + c_g * ρ := by
+    rcases abs_lt.mp hx3_diff with ⟨_, d2⟩; linarith only [d2, hg0_le]
   let xL : ℝ := S'.center 0 - (c + s) / 2
   let yL : ℝ := S'.center 1 - (c - s) / 2
   let xSteep : ℝ → ℝ := fun y => xL + (s / c) * (y - yL)
@@ -668,9 +674,8 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
       ⟨by dsimp only [u0]; linarith only [hm_gt],
        by dsimp only [u0]; linarith only [min_le_right (1 / 2 : ℝ) (xRight y), hm_gt]⟩
     have hu0_lt : u0 < 1 / 2 := by dsimp only [u0]; linarith only [min_le_left (1 / 2 : ℝ) (xRight y), hm_gt]
-    dsimp only [ρ] at hy3'
     exact convex_cross_right_edge S' hu0_mem hq' hu0_lt hx3_ge ⟨hy1, hy2⟩
-      ⟨by linarith only [hy3'.1], by linarith only [hy3'.2]⟩ hDisj.symm
+      ⟨by nlinarith only [hy3'.1, hcg1, hρ0], by nlinarith only [hy3'.2, hcg1, hρ0]⟩ hDisj.symm
   have hxLeft_ge_closed : ∀ y : ℝ, -(1 / 2) ≤ y → y ≤ 1 / 2 → yL - s ≤ y → y ≤ yL + c → (1 / 2 : ℝ) ≤ xLeft y := by
     intro y hy1 hy2 hys hyc
     have hcont : Continuous xLeft :=
@@ -690,57 +695,59 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
         rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]; nlinarith only [hε, abs_nonneg (q' 1 - y)]
       exact h1.trans_lt h2
     have hlt' : xLeft y' < 1 / 2 := hball hy'_dist
-    dsimp only [ρ] at hy3'
+    have hq1_lo : -(1 / 2) < q' 1 := by nlinarith only [hy3'.1, hcg1, hρ0]
+    have hq1_hi : q' 1 < 1 / 2 := by nlinarith only [hy3'.2, hcg1, hρ0]
     have hge' : 1 / 2 ≤ xLeft y' := hxLeft_ge_open y'
-      (by dsimp only [y']; nlinarith only [hy1, hy3'.1, hα0, hα1])
-      (by dsimp only [y']; nlinarith only [hy2, hy3'.2, hα0, hα1])
+      (by dsimp only [y']; nlinarith only [hy1, hq1_lo, hα0, hα1])
+      (by dsimp only [y']; nlinarith only [hy2, hq1_hi, hα0, hα1])
       (by dsimp only [y']; nlinarith only [hys, hq'_range.1, hα0, hα1])
       (by dsimp only [y']; nlinarith only [hyc, hq'_range.2.1, hα0, hα1])
     linarith only [hlt', hge']
   have hyL_le : yL ≤ 1 / 2 := by
     by_contra hgt; push Not at hgt
+    have hq1_hi : q' 1 < 1 / 2 := by nlinarith only [hy3'.2, hcg1, hρ0]
     have h12 : (1 / 2 : ℝ) ≤ xLeft (1 / 2) :=
-      hxLeft_ge_closed (1 / 2) (by norm_num) le_rfl (by dsimp only [ρ] at hy3'; linarith only [hq'_range.1, hy3'.2]) (by linarith only [hgt, hc_pos])
+      hxLeft_ge_closed (1 / 2) (by norm_num) le_rfl (by linarith only [hq'_range.1, hq1_hi]) (by linarith only [hgt, hc_pos])
     have hxL12 : xLeft (1 / 2) = xShal (1 / 2) := max_eq_right (by
       dsimp only [xSteep, xShal]; nlinarith only [hgt, div_pos hs_pos hc_pos, div_pos hc_pos hs_pos])
     have hxLq' : xLeft (q' 1) = xShal (q' 1) := max_eq_right (by
-      dsimp only [xSteep, xShal]; dsimp only [ρ] at hy3'
-      nlinarith only [hgt, hy3'.2, div_pos hs_pos hc_pos, div_pos hc_pos hs_pos])
+      dsimp only [xSteep, xShal]; nlinarith only [hgt, hq1_hi, div_pos hs_pos hc_pos, div_pos hc_pos hs_pos])
     have hdiff : xShal (q' 1) - xShal (1 / 2) = (c / s) * (1 / 2 - q' 1) := by dsimp only [xShal]; ring
-    dsimp only [ρ] at hy3' hx3_lt
-    nlinarith only [hq'_range.2.2, h12, hxL12, hxLq', hdiff, hcot_ge1, hy3'.2, hx3_lt]
-  have hya_ex : ∃ ya : ℝ, -(1 / 2) ≤ ya ∧ ya + 8 / 10 * ρ ≤ 1 / 2 ∧
-      yL ≤ ya ∧ ya + 8 / 10 * ρ ≤ yL + c ∧
-      (1 / 2 : ℝ) ≤ xLeft ya ∧ xLeft ya < 1 / 2 + 1 / 10 * ρ := by
+    have h12_q : (1 - c_g) * ρ < 1 / 2 - q' 1 := by linarith only [hy3'.2]
+    have hcs_ge : (1 - c_g) * ρ < (c / s) * (1 / 2 - q' 1) := by nlinarith only [hcot_ge1, h12_q, hq1_hi]
+    nlinarith only [hq'_range.2.2, h12, hxL12, hxLq', hdiff, hcs_ge, hx3_lt, hcg1, hρ0]
+  have hya_ex : ∃ ya : ℝ, -(1 / 2) ≤ ya ∧ ya + (1 - 2 * c_g) * ρ ≤ 1 / 2 ∧
+      yL ≤ ya ∧ ya + (1 - 2 * c_g) * ρ ≤ yL + c ∧
+      (1 / 2 : ℝ) ≤ xLeft ya ∧ xLeft ya < 1 / 2 + c_g * ρ := by
     by_cases hcase : q' 1 < yL
-    · refine ⟨yL, by dsimp only [ρ] at hy3'; linarith only [hy3'.1, hcase], ?_, le_rfl,
-        by dsimp only [ρ]; linarith only [hc_gt], ?_, ?_⟩
+    · refine ⟨yL, by nlinarith only [hy3'.1, hcase, hcg1, hρ0], ?_, le_rfl,
+        by nlinarith only [hc_gt, hcg0, hρ0, hρ1], ?_, ?_⟩
       · have h1 : (1 / 2 : ℝ) ≤ xLeft yL :=
-          hxLeft_ge_closed yL (by dsimp only [ρ] at hy3'; linarith only [hy3'.1, hcase]) hyL_le
+          hxLeft_ge_closed yL (by nlinarith only [hy3'.1, hcase, hcg1, hρ0]) hyL_le
             (by linarith only [hs_pos]) (by linarith only [hc_pos])
         have h2 : xLeft yL = xL := by dsimp only [xLeft, xSteep, xShal]; simp
         have h3 : xLeft (q' 1) = xShal (q' 1) := max_eq_right (by
           dsimp only [xSteep, xShal]; nlinarith only [hcase, div_pos hs_pos hc_pos, div_pos hc_pos hs_pos])
-        have hgap : (c / s) * (yL - q' 1) < 1 / 10 * ρ := by
+        have hgap : (c / s) * (yL - q' 1) < c_g * ρ := by
           dsimp only [xShal] at h3; linarith only [hq'_range.2.2, h1, h2, h3, hx3_lt]
-        have hdyL : yL - q' 1 < 1 / 10 * ρ := by nlinarith only [hcot_ge1, hcase, hgap]
-        dsimp only [ρ] at hy3' ⊢; linarith only [hy3'.2, hdyL]
-      · exact hxLeft_ge_closed yL (by dsimp only [ρ] at hy3'; linarith only [hy3'.1, hcase]) hyL_le
+        have hdyL : yL - q' 1 < c_g * ρ := by nlinarith only [hcot_ge1, hcase, hgap]
+        nlinarith only [hy3'.2, hdyL]
+      · exact hxLeft_ge_closed yL (by nlinarith only [hy3'.1, hcase, hcg1, hρ0]) hyL_le
           (by linarith only [hs_pos]) (by linarith only [hc_pos])
       · have h2 : xLeft yL = xL := by dsimp only [xLeft, xSteep, xShal]; simp
         have h3 : xL ≤ xLeft (q' 1) := (by dsimp only [xShal]; nlinarith only [hcase, div_pos hc_pos hs_pos] : xL ≤ xShal (q' 1)).trans (le_max_right _ _)
         linarith only [hq'_range.2.2, hx3_lt, h2, h3]
     · push Not at hcase
       let ya : ℝ := max (-(1 / 2)) yL
-      have hya_le_q : ya ≤ q' 1 := max_le (by dsimp only [ρ] at hy3'; linarith only [hy3'.1]) hcase
-      have hya_top : ya + 8 / 10 * ρ ≤ yL + c := by
-        dsimp only [ya, ρ] at hy3' ⊢
+      have hya_le_q : ya ≤ q' 1 := max_le (by nlinarith only [hy3'.1, hcg1, hρ0]) hcase
+      have hya_top : ya + (1 - 2 * c_g) * ρ ≤ yL + c := by
+        dsimp only [ya]
         rcases le_total (-(1 / 2 : ℝ)) yL with h | h
-        · rw [max_eq_right h]; linarith only [hc_gt]
-        · rw [max_eq_left h]; linarith only [hq'_range.2.1, hy3'.1]
-      refine ⟨ya, le_max_left _ _, by dsimp only [ρ] at hy3' ⊢; linarith only [hya_le_q, hy3'.2], le_max_right _ _, hya_top,
-        hxLeft_ge_closed ya (le_max_left _ _) (by dsimp only [ρ] at hy3'; linarith only [hya_le_q, hy3'.2])
-          (by linarith only [le_max_right (-(1 / 2 : ℝ)) yL, hs_pos]) (by dsimp only [ρ] at hya_top; linarith only [hya_top]), ?_⟩
+        · rw [max_eq_right h]; nlinarith only [hc_gt, hcg0, hρ0, hρ1]
+        · rw [max_eq_left h]; nlinarith only [hq'_range.2.1, hy3'.1, hcg0, hρ0]
+      refine ⟨ya, le_max_left _ _, by nlinarith only [hya_le_q, hy3'.2, hcg0, hρ0], le_max_right _ _, hya_top,
+        hxLeft_ge_closed ya (le_max_left _ _) (by nlinarith only [hya_le_q, hy3'.2, hcg1, hρ0])
+          (by linarith only [le_max_right (-(1 / 2 : ℝ)) yL, hs_pos]) (by nlinarith only [hya_top, hcg1, hρ0]), ?_⟩
       have hx1 : xLeft ya = xSteep ya := max_eq_left (by
         dsimp only [xSteep, xShal]; nlinarith only [le_max_right (-(1 / 2 : ℝ)) yL, div_pos hs_pos hc_pos, div_pos hc_pos hs_pos])
       have hx2 : xSteep ya ≤ xSteep (q' 1) := by
@@ -749,8 +756,8 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
       linarith only [hq'_range.2.2, hx3_lt, hx1, hx2, hx3]
   rcases hya_ex with ⟨ya, hya_lo, hya_hi, hyL_ya, hya_c, hg_lo, hg_hi⟩
   let g : ℝ := xLeft ya - 1 / 2
-  have hg0 : 0 ≤ g := by dsimp only [g]; linarith only [hg_lo]
-  have hg1 : g < 1 / 10 * ρ := by dsimp only [g]; linarith only [hg_hi]
+  have hg0' : 0 ≤ g := by dsimp only [g]; linarith only [hg_lo]
+  have hg1 : g < c_g * ρ := by dsimp only [g]; linarith only [hg_hi]
   have hxLeft_lin : ∀ y : ℝ, ya ≤ y → xLeft y = 1 / 2 + g + (s / c) * (y - ya) := fun y hy => by
     have h1 : xLeft y = xSteep y := max_eq_left (by
       dsimp only [xSteep, xShal]; nlinarith only [hyL_ya, hy, div_pos hs_pos hc_pos, div_pos hc_pos hs_pos])
@@ -758,7 +765,7 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
       dsimp only [xSteep, xShal]; nlinarith only [hyL_ya, div_pos hs_pos hc_pos, div_pos hc_pos hs_pos])
     rw [h1]; dsimp only [g]; rw [h2]; dsimp only [xSteep]; ring
   let W : Set (Fin 2 → ℝ) :=
-    {x | ya + 6 / 100 * ρ < x 1 ∧ x 1 < ya + 34 / 100 * ρ ∧ 1 / 2 < x 0 ∧ x 0 < xLeft (x 1)}
+    {x | ya + a1 * ρ < x 1 ∧ x 1 < ya + a2 * ρ ∧ 1 / 2 < x 0 ∧ x 0 < xLeft (x 1)}
   have hW_meas : MeasurableSet W := by
     have hcL : Continuous (fun x : Fin 2 → ℝ => xLeft (x 1)) :=
       ((continuous_const.add (continuous_const.mul (continuous_id.sub continuous_const))).max
@@ -767,17 +774,15 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
       ((isOpen_lt (continuous_apply 1) continuous_const).inter
       ((isOpen_lt continuous_const (continuous_apply 0)).inter
       (isOpen_lt (continuous_apply 0) hcL)))).measurableSet
-  have hW_ball : W ⊆ openBall2 (vec2 (1 / 2) y3) (101 / 100) := fun x hx => by
-    have hlin := hxLeft_lin (x 1) (by linarith only [hx.1, hρ_val])
-    have hx0_bd : x 0 - 1 / 2 < 1 / 100 := by
-      nlinarith only [htan_le1, hx.1, hx.2.1, hx.2.2.2, hlin, hg1, hρ_val]
-    have hx0_nn : 0 < x 0 - 1 / 2 := by linarith only [hx.2.2.1]
-    have hy_bd : |x 1 - y3| ≤ 1 := by
-      rw [abs_le]; rcases abs_le.mp hy3 with ⟨a, b⟩
-      exact ⟨by linarith only [hx.1, hya_lo, b, hρ_val], by linarith only [hx.2.1, hya_hi, a, hρ_val]⟩
-    unfold openBall2 normSq2; simp only [Set.mem_ofPred_eq, Pi.sub_apply, vec2_zero, vec2_one]
-    have hy_sq : (x 1 - y3) ^ 2 ≤ 1 := by rw [← sq_abs]; nlinarith only [hy_bd, abs_nonneg (x 1 - y3)]
-    nlinarith only [hx0_bd, hx0_nn, hy_sq]
+  have hW_box : ∀ x ∈ W, 1 / 2 < x 0 ∧ x 0 < 1 / 2 + ρ ∧ -(1 / 2 : ℝ) < x 1 ∧ x 1 < 1 / 2 := fun x hx => by
+    have hya_le_x1 : ya ≤ x 1 := by nlinarith only [hx.1, ha1_pos, hρ0]
+    have hlin := hxLeft_lin (x 1) hya_le_x1
+    have hx0_hi : x 0 < 1 / 2 + ρ := by
+      have ha2_le : a2 ≤ 1 - c_g := by nlinarith only [ha2_lt_L2, hL2_le, hcg0]
+      have hsc_x : (s / c) * (x 1 - ya) ≤ x 1 - ya := by nlinarith only [htan_le1, hya_le_x1]
+      nlinarith only [hx.2.2.2, hlin, hg1, hsc_x, hx.2.1, ha2_le, hρ0]
+    refine ⟨hx.2.2.1, hx0_hi, by nlinarith only [hx.1, hya_lo, ha1_pos, hρ0],
+      by nlinarith only [hx.2.1, hya_hi, ha2_lt_L2, hL2_le, hρ0]⟩
   have hW_std : Disjoint W stdOpenSquare := by
     rw [Set.disjoint_left]; intro x hxW hxS
     have h0 := (hxS 0 (Set.mem_univ 0)).2; linarith only [hxW.2.2.1, h0]
@@ -789,9 +794,9 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
       Disjoint W Q.openRegion := by
     intro Q hQS hQS'
     rw [Set.disjoint_left]; intro x0 hxW hxQ
-    let y1 : ℝ := ya + 5 / 1000 * ρ
-    let y2 : ℝ := ya + 795 / 1000 * ρ
-    have hslice_in : ∀ yi : ℝ, ya < yi → yi < ya + 8 / 10 * ρ → Q.yMin < yi → yi < Q.yMax →
+    let y1 : ℝ := ya + (5 / 1000 : ℝ) * ρ
+    let y2 : ℝ := ya + L2 * ρ
+    have hslice_in : ∀ yi : ℝ, ya < yi → yi < ya + (1 - 2 * c_g) * ρ → Q.yMin < yi → yi < Q.yMax →
         min (2 * min (yi - Q.yMin) (Q.yMax - yi)) 1 ≤ xLeft yi - 1 / 2 := by
       intro yi hyi1 hyi2 hq1 hq2
       rcases (Q.horizSlice_bounds).2 yi hq1 hq2 with ⟨a, b, hab, hiff, hwidth⟩
@@ -803,13 +808,9 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
         have hu1_Q : vec2 u1 yi ∈ Q.openRegion := (hiff u1).mpr
           ⟨by dsimp only [u1]; linarith only [hm],
            by dsimp only [u1]; linarith only [min_le_right (1 / 2 : ℝ) b, hm]⟩
-        have hya_hi' : ya + 8 / 10 * (1 / 500) ≤ 1 / 2 := by rwa [hρ_val] at hya_hi
-        have hyi2' : yi < ya + 8 / 10 * (1 / 500) := by rwa [hρ_val] at hyi2
-        have hxW1' : ya + 6 / 100 * (1 / 500) < x0 1 := by have := hxW.1; rwa [hρ_val] at this
-        have hxW2' : x0 1 < ya + 34 / 100 * (1 / 500) := by have := hxW.2.1; rwa [hρ_val] at this
         exact convex_cross_right_edge Q hu1_Q hxQ hu1_lt hxW.2.2.1.le
-          ⟨by rw [vec2_one]; linarith only [hyi1, hya_lo], by rw [vec2_one]; linarith only [hyi2', hya_hi']⟩
-          ⟨by linarith only [hxW1', hya_lo], by linarith only [hxW2', hya_hi']⟩ hQS
+          ⟨by rw [vec2_one]; linarith only [hyi1, hya_lo], by rw [vec2_one]; linarith only [hyi2, hya_hi]⟩
+          ⟨(hW_box x0 hxW).2.2.1, (hW_box x0 hxW).2.2.2⟩ hQS
       have hb_le : b ≤ xLeft yi := by
         by_contra hgt; push Not at hgt
         let u1 : ℝ := (max a (xLeft yi) + b) / 2
@@ -826,24 +827,26 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
         have hts0 : 0 < tstar := div_pos (by linarith only [hf0]) (by linarith only [hf0, hf1])
         have hts1 : tstar < 1 := (div_lt_one (by linarith only [hf0, hf1])).mpr (by linarith only [hf1])
         let ystar : ℝ := (1 - tstar) * x0 1 + tstar * yi
-        have hystar_lo : ya < ystar := by dsimp only [ystar, ρ] at hxW hyi1 ⊢; nlinarith only [hxW.1, hyi1, hts0, hts1]
-        have hystar_hi : ystar < ya + 8 / 10 * ρ := by dsimp only [ystar, ρ] at hxW hyi2 ⊢; nlinarith only [hxW.2.1, hyi2, hts0, hts1]
+        have hx0_lo : ya < x0 1 := by nlinarith only [hxW.1, ha1_pos, hρ0]
+        have hx0_hi : x0 1 < ya + (1 - 2 * c_g) * ρ := by nlinarith only [hxW.2.1, ha2_lt_L2, hL2_le, hρ0]
+        have hystar_lo : ya < ystar := by dsimp only [ystar]; nlinarith only [hx0_lo, hyi1, hts0, hts1]
+        have hystar_hi : ystar < ya + (1 - 2 * c_g) * ρ := by dsimp only [ystar]; nlinarith only [hx0_hi, hyi2, hts0, hts1]
         have hgap_pos : 0 < xRight ystar - xLeft ystar :=
           sub_pos.mpr (hS'_nonempty_slice ystar (by linarith only [hystar_lo, hyL_ya, hs_pos]) (by linarith only [hystar_hi, hya_c]))
-        have hcontR : Continuous (fun t : ℝ => xRight ((1 - t) * x0 1 + t * yi) - ((1 - t) * x0 0 + t * u1)) := by
-          have hyc : Continuous (fun t : ℝ => (1 - t) * x0 1 + t * yi) :=
+        have hcontR : Continuous (fun r : ℝ => xRight ((1 - r) * x0 1 + r * yi) - ((1 - r) * x0 0 + r * u1)) := by
+          have hyc : Continuous (fun r : ℝ => (1 - r) * x0 1 + r * yi) :=
             ((continuous_const.sub continuous_id).mul continuous_const).add (continuous_id.mul continuous_const)
-          have hxc : Continuous (fun t : ℝ => (1 - t) * x0 0 + t * u1) :=
+          have hxc : Continuous (fun r : ℝ => (1 - r) * x0 0 + r * u1) :=
             ((continuous_const.sub continuous_id).mul continuous_const).add (continuous_id.mul continuous_const)
           have hRc : Continuous xRight :=
             continuous_const.add (((continuous_const.add (continuous_const.mul (continuous_id.sub continuous_const))).div_const c).min
               ((continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const))).div_const s))
           exact (hRc.comp hyc).sub hxc
-        have hlin_t : ∀ t : ℝ, 0 ≤ t → t ≤ 1 →
-            ((1 - t) * x0 0 + t * u1) - xLeft ((1 - t) * x0 1 + t * yi) = (1 - t) * f0 + t * f1 := fun t ht0 ht1 => by
-          have hy_ge : ya ≤ (1 - t) * x0 1 + t * yi := by nlinarith only [hxW.1, hyi1, ht0, ht1, hρ_val]
+        have hlin_t : ∀ r : ℝ, 0 ≤ r → r ≤ 1 →
+            ((1 - r) * x0 0 + r * u1) - xLeft ((1 - r) * x0 1 + r * yi) = (1 - r) * f0 + r * f1 := fun r hr0 hr1 => by
+          have hy_ge : ya ≤ (1 - r) * x0 1 + r * yi := by nlinarith only [hx0_lo, hyi1, hr0, hr1]
           dsimp only [f0, f1]
-          rw [hxLeft_lin _ hy_ge, hxLeft_lin (x0 1) (by linarith only [hxW.1, hρ_val]), hxLeft_lin yi hyi1.le]
+          rw [hxLeft_lin _ hy_ge, hxLeft_lin (x0 1) hx0_lo.le, hxLeft_lin yi hyi1.le]
           ring
         have hval_ts : 0 < xRight ystar - ((1 - tstar) * x0 0 + tstar * u1) := by
           have hzero : ((1 - tstar) * x0 0 + tstar * u1) - xLeft ystar = 0 := by
@@ -873,69 +876,90 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
       linarith only [hwidth, ha_ge, hb_le]
     have hq_range := (Q.horizSlice_bounds).1 x0 hxQ
     have hspan := Q.ySpan_ge_one
-    have hcap1 : xLeft y1 - 1 / 2 < 105 / 1000 * ρ := by
-      rw [hxLeft_lin y1 (by dsimp only [y1, ρ]; norm_num)]
-      dsimp only [y1, ρ] at hg1 ⊢; nlinarith only [htan_le1, hg1]
-    have hcap2 : xLeft y2 - 1 / 2 < 895 / 1000 * ρ := by
-      rw [hxLeft_lin y2 (by dsimp only [y2, ρ]; norm_num)]
-      dsimp only [y2, ρ] at hg1 ⊢; nlinarith only [htan_le1, hg1]
-    have hy0_1 : y1 < x0 1 := by dsimp only [y1, ρ] at hxW ⊢; linarith only [hxW.1]
-    have hy0_2 : x0 1 < y2 := by dsimp only [y2, ρ] at hxW ⊢; linarith only [hxW.2.1]
+    have hcap1 : xLeft y1 - 1 / 2 < (c_g + 5 / 1000) * ρ := by
+      rw [hxLeft_lin y1 (by dsimp only [y1]; linarith only [hρ0])]
+      dsimp only [y1]; nlinarith only [htan_le1, hg1, hρ0]
+    have hcap2 : xLeft y2 - 1 / 2 < (c_g + (s / c) * L2) * ρ := by
+      rw [hxLeft_lin y2 (by dsimp only [y2]; nlinarith only [hL2_ge, hρ0])]
+      dsimp only [y2]; nlinarith only [hg1, hρ0, hL2_ge]
+    have hcap1_lt1 : (c_g + 5 / 1000) * ρ < 1 := by nlinarith only [hcg1, hρ0, hρ1]
+    have hcap2_lt1 : (c_g + (s / c) * L2) * ρ < 1 := by
+      have hscL : (s / c) * L2 ≤ L2 := by nlinarith only [htan_le1, hL2_ge]
+      have h1 : c_g + (s / c) * L2 ≤ 1 - c_g - 5 / 1000 := by dsimp only [L2] at hscL ⊢; linarith only [hscL]
+      nlinarith only [h1, hcg0, hρ0, hρ1]
+    have hy0_1 : y1 < x0 1 := by dsimp only [y1]; nlinarith only [hxW.1, ha1_pos, hcg0, hρ0, show (5 / 1000 : ℝ) < a1 by dsimp only [a1]; linarith only [hcg0]]
+    have hy0_2 : x0 1 < y2 := by dsimp only [y2]; nlinarith only [hxW.2.1, ha2_lt_L2, hρ0]
+    have hy1_gt : ya < y1 := by dsimp only [y1]; linarith only [hρ0]
+    have hy1_lt : y1 < ya + (1 - 2 * c_g) * ρ := by dsimp only [y1]; nlinarith only [hcg1, hρ0]
+    have hy2_gt : ya < y2 := by dsimp only [y2]; nlinarith only [hL2_ge, hρ0]
+    have hy2_lt : y2 < ya + (1 - 2 * c_g) * ρ := by dsimp only [y2, L2]; linarith only [hρ0]
     by_cases h1 : Q.yMin < y1
     · by_cases h2 : y2 < Q.yMax
-      · have hs1 := hslice_in y1 (by dsimp only [y1, ρ]; norm_num) (by dsimp only [y1, ρ]; norm_num) h1 (by linarith only [hy0_1, hq_range.2])
-        have hs2 := hslice_in y2 (by dsimp only [y2, ρ]; norm_num) (by dsimp only [y2, ρ]; norm_num) (by linarith only [hq_range.1, hy0_2]) h2
-        have hlt1 : 2 * min (y1 - Q.yMin) (Q.yMax - y1) < 105 / 1000 * ρ := by
-          have h105 : 105 / 1000 * ρ < 1 := by dsimp only [ρ]; norm_num
-          rcases min_cases (2 * min (y1 - Q.yMin) (Q.yMax - y1)) 1 with ⟨he, _⟩ | ⟨he, _⟩ <;> linarith only [hs1, hcap1, h105, he]
-        have hy1_min : y1 - Q.yMin < 53 / 1000 * ρ := by
+      · have hs1 := hslice_in y1 hy1_gt hy1_lt h1 (by linarith only [hy0_1, hq_range.2])
+        have hs2 := hslice_in y2 hy2_gt hy2_lt (by linarith only [hq_range.1, hy0_2]) h2
+        have hlt1 : 2 * min (y1 - Q.yMin) (Q.yMax - y1) < (c_g + 5 / 1000) * ρ := by
+          rcases min_cases (2 * min (y1 - Q.yMin) (Q.yMax - y1)) 1 with ⟨he, _⟩ | ⟨he, _⟩ <;>
+            linarith only [hs1, hcap1, hcap1_lt1, he]
+        have hy1_min : y1 - Q.yMin < (c_g / 2 + 3 / 1000) * ρ := by
           rcases min_cases (y1 - Q.yMin) (Q.yMax - y1) with ⟨he, _⟩ | ⟨he, _⟩
-          · dsimp only [ρ] at hlt1 ⊢; linarith only [hlt1, he]
-          · dsimp only [y1, y2, ρ] at hlt1 h2 he ⊢; linarith only [hlt1, h2, he]
-        have hmin2_ge : 79 / 100 * ρ ≤ min (y2 - Q.yMin) (Q.yMax - y2) := by
+          · linarith only [hlt1, he, hρ0]
+          · have hy21 : (79 / 100 : ℝ) * ρ ≤ y2 - y1 := by dsimp only [y1, y2]; nlinarith only [hL2_ge, hρ0]
+            nlinarith only [hlt1, h2, he, hy21, hcg1, hρ0]
+        have hmin2_ge : (L2 - 5 / 1000) * ρ ≤ min (y2 - Q.yMin) (Q.yMax - y2) := by
           rw [le_min_iff]; dsimp only [y1, y2] at hy1_min h1 ⊢
-          exact ⟨by linarith only [h1, hρ_val], by linarith only [hy1_min, hspan, hρ_val]⟩
-        have hlt2 : 158 / 100 * ρ ≤ min (2 * min (y2 - Q.yMin) (Q.yMax - y2)) 1 := by
-          rw [le_min_iff]; dsimp only [ρ] at hmin2_ge ⊢
-          exact ⟨by linarith only [hmin2_ge], by norm_num⟩
-        dsimp only [ρ] at hs2 hcap2 hlt2; linarith only [hs2, hcap2, hlt2]
+          exact ⟨by linarith only [h1], by nlinarith only [hy1_min, hspan, hL2_le, hcg0, hcg1, hρ0, hρ1]⟩
+        have hlt2 : 2 * (L2 - 5 / 1000) * ρ ≤ min (2 * min (y2 - Q.yMin) (Q.yMax - y2)) 1 := by
+          rw [le_min_iff]
+          exact ⟨by linarith only [hmin2_ge], by nlinarith only [hL2_le, hcg0, hρ0, hρ1]⟩
+        have hcontra : (c_g + (s / c) * L2) * ρ ≤ 2 * (L2 - 5 / 1000) * ρ := by
+          have hcoef : c_g + (s / c) * L2 ≤ 2 * (L2 - 5 / 1000) := by
+            dsimp only [L2]; nlinarith only [htan_le1, hcg1, hL2_ge]
+          exact mul_le_mul_of_nonneg_right hcoef hρ0.le
+        linarith only [hs2, hcap2, hlt2, hcontra]
       · push Not at h2
-        have hs1 := hslice_in y1 (by dsimp only [y1, ρ]; norm_num) (by dsimp only [y1, ρ]; norm_num) h1 (by linarith only [hy0_1, hq_range.2])
-        have hlt1 : 2 * min (y1 - Q.yMin) (Q.yMax - y1) < 105 / 1000 * ρ := by
-          have h105 : 105 / 1000 * ρ < 1 := by dsimp only [ρ]; norm_num
-          rcases min_cases (2 * min (y1 - Q.yMin) (Q.yMax - y1)) 1 with ⟨he, _⟩ | ⟨he, _⟩ <;> linarith only [hs1, hcap1, h105, he]
-        have hqmax_lt : Q.yMax - y1 < 53 / 1000 * ρ := by
+        have hs1 := hslice_in y1 hy1_gt hy1_lt h1 (by linarith only [hy0_1, hq_range.2])
+        have hlt1 : 2 * min (y1 - Q.yMin) (Q.yMax - y1) < (c_g + 5 / 1000) * ρ := by
+          rcases min_cases (2 * min (y1 - Q.yMin) (Q.yMax - y1)) 1 with ⟨he, _⟩ | ⟨he, _⟩ <;>
+            linarith only [hs1, hcap1, hcap1_lt1, he]
+        have hqmax_lt : Q.yMax - y1 < (c_g / 2 + 5 / 1000) * ρ := by
           rcases min_cases (y1 - Q.yMin) (Q.yMax - y1) with ⟨he, _⟩ | ⟨he, _⟩
-          · dsimp only [y1, y2, ρ] at hlt1 h2 hspan he ⊢; linarith only [hlt1, h2, hspan, he]
-          · dsimp only [ρ] at hlt1 he ⊢; linarith only [hlt1, he]
-        dsimp only [y1, ρ] at hxW hqmax_lt hq_range; linarith only [hxW.1, hqmax_lt, hq_range.2]
+          · dsimp only [y1, y2] at hlt1 h2 hspan he ⊢
+            nlinarith only [hlt1, h2, hspan, he, hL2_le, hcg0, hcg1, hρ0, hρ1]
+          · linarith only [hlt1, he, hρ0]
+        have hx1 : ya + (c_g / 2 + 1 / 100) * ρ < x0 1 := hxW.1
+        dsimp only [y1] at hqmax_lt
+        nlinarith only [hx1, hqmax_lt, hq_range.2, hρ0]
     · push Not at h1
-      have h2 : y2 < Q.yMax := by dsimp only [y1, y2, ρ] at h1 hspan ⊢; linarith only [h1, hspan]
-      have hs2 := hslice_in y2 (by dsimp only [y2, ρ]; norm_num) (by dsimp only [y2, ρ]; norm_num) (by linarith only [hq_range.1, hy0_2]) h2
-      have hlt2 : 2 * min (y2 - Q.yMin) (Q.yMax - y2) < 895 / 1000 * ρ := by
-        have h895 : 895 / 1000 * ρ < 1 := by dsimp only [ρ]; norm_num
-        rcases min_cases (2 * min (y2 - Q.yMin) (Q.yMax - y2)) 1 with ⟨he, _⟩ | ⟨he, _⟩ <;> linarith only [hs2, hcap2, h895, he]
-      have hqmin_gt : y2 - Q.yMin < 448 / 1000 * ρ := by
+      have h2 : y2 < Q.yMax := by dsimp only [y1, y2] at h1 ⊢; nlinarith only [h1, hspan, hL2_le, hcg0, hρ0, hρ1]
+      have hs2 := hslice_in y2 hy2_gt hy2_lt (by linarith only [hq_range.1, hy0_2]) h2
+      have hlt2 : 2 * min (y2 - Q.yMin) (Q.yMax - y2) < (c_g + (s / c) * L2) * ρ := by
+        rcases min_cases (2 * min (y2 - Q.yMin) (Q.yMax - y2)) 1 with ⟨he, _⟩ | ⟨he, _⟩ <;>
+          linarith only [hs2, hcap2, hcap2_lt1, he]
+      have hqmin_gt : y2 - Q.yMin < ((c_g + (s / c) * L2) / 2) * ρ := by
         rcases min_cases (y2 - Q.yMin) (Q.yMax - y2) with ⟨he, _⟩ | ⟨he, _⟩
-        · dsimp only [ρ] at hlt2 he ⊢; linarith only [hlt2, he]
-        · dsimp only [y1, y2, ρ] at h1 hlt2 hspan he ⊢; linarith only [h1, hlt2, hspan, he]
-      dsimp only [y2, ρ] at hxW hqmin_gt hq_range; linarith only [hxW.2.1, hqmin_gt, hq_range.1]
-  have hW_vol : ENNReal.ofReal ((56 / 250000000 : ℝ) * θ) ≤ volume W := by
+        · linarith only [hlt2, he]
+        · dsimp only [y1, y2] at h1 hlt2 hspan he ⊢
+          nlinarith only [h1, hlt2, hspan, he, hL2_le, htan_le1, hcg0, hcg1, hρ0, hρ1]
+      have hx2 : x0 1 < ya + (L2 * (1 - (s / c) / 2) - c_g / 2 - 5 / 1000) * ρ := hxW.2.1
+      have hring : L2 * ρ - ((c_g + (s / c) * L2) / 2) * ρ = (L2 * (1 - (s / c) / 2) - c_g / 2) * ρ := by ring
+      dsimp only [y2] at hqmin_gt
+      linarith only [hx2, hqmin_gt, hq_range.1, hring, hρ0]
+  have hW_vol : ENNReal.ofReal (((a2 ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * t) ≤ volume W := by
     let Wp : Set (ℝ × ℝ) := fin2EquivProd '' W
     have hpre : fin2EquivProd ⁻¹' Wp = W := fin2EquivProd.injective.preimage_image W
     have hWp_meas : MeasurableSet Wp := fin2EquivProd.measurableEmbedding.measurableSet_image.mpr hW_meas
     rw [← hpre, fin2EquivProd_measurePreserving.measure_preimage hWp_meas.nullMeasurableSet,
       Measure.volume_eq_prod, Measure.prod_apply_symm hWp_meas]
-    let Iy : Set ℝ := Set.Ioo (ya + 6 / 100 * ρ) (ya + 34 / 100 * ρ)
+    let Iy : Set ℝ := Set.Ioo (ya + a1 * ρ) (ya + a2 * ρ)
     have hsub_y : ∫⁻ y in Iy, volume ((fun u : ℝ => (u, y)) ⁻¹' Wp) ≤ ∫⁻ y : ℝ, volume ((fun u : ℝ => (u, y)) ⁻¹' Wp) :=
       setLIntegral_le_lintegral Iy _
     have hslice_vol : ∀ y ∈ Iy, ENNReal.ofReal ((s / c) * (y - ya)) ≤ volume ((fun u : ℝ => (u, y)) ⁻¹' Wp) := by
       intro y hy
-      have hlin := hxLeft_lin y (by dsimp only [Iy] at hy; linarith only [hy.1, hρ_val])
+      have hlin := hxLeft_lin y (by dsimp only [Iy] at hy; nlinarith only [hy.1, ha1_pos, hρ0])
       have hsub : Set.Ioo (1 / 2 : ℝ) (1 / 2 + (s / c) * (y - ya)) ⊆ (fun u : ℝ => (u, y)) ⁻¹' Wp := by
         intro u hu
         refine ⟨vec2 u y, ⟨hy.1, hy.2, hu.1, ?_⟩, ?_⟩
-        · rw [vec2_zero, vec2_one, hlin]; linarith only [hu.2, hg0]
+        · rw [vec2_zero, vec2_one, hlin]; linarith only [hu.2, hg0']
         · ext <;> simp [fin2EquivProd]
       calc ENNReal.ofReal ((s / c) * (y - ya))
           = volume (Set.Ioo (1 / 2 : ℝ) (1 / 2 + (s / c) * (y - ya))) := by rw [Real.volume_Ioo]; congr 1; ring
@@ -943,39 +967,49 @@ private theorem edge_wedge_void_std (S' : UnitSquare)
     have hge1 : ∫⁻ y in Iy, ENNReal.ofReal ((s / c) * (y - ya)) ≤ ∫⁻ y in Iy, volume ((fun u : ℝ => (u, y)) ⁻¹' Wp) :=
       setLIntegral_mono' measurableSet_Ioo hslice_vol
     have hval : ∫⁻ y in Iy, ENNReal.ofReal ((s / c) * (y - ya)) =
-        ENNReal.ofReal ((56 / 1000 : ℝ) * ρ ^ 2 * (s / c)) := by
+        ENNReal.ofReal (((a2 ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * (s / c)) := by
       have hint : IntegrableOn (fun y : ℝ => (s / c) * (y - ya)) Iy volume :=
         ((continuous_const.mul (continuous_id.sub continuous_const)).continuousOn.integrableOn_compact isCompact_Icc).mono_set
           Set.Ioo_subset_Icc_self
       have hnn : 0 ≤ᵐ[volume.restrict Iy] fun y : ℝ => (s / c) * (y - ya) :=
         (ae_restrict_iff' measurableSet_Ioo).mpr (Eventually.of_forall fun y hy =>
-          mul_nonneg (div_nonneg hs_pos.le hc_pos.le) (by have h1 : ya + 6 / 100 * ρ < y := hy.1; rw [hρ_val] at h1; linarith only [h1]))
+          mul_nonneg htan_nn (by nlinarith only [hy.1, ha1_pos, hρ0]))
       rw [← ofReal_integral_eq_lintegral_ofReal hint hnn,
-        Measure.restrict_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le (by rw [hρ_val]; norm_num)]
-      have hF : ∀ y ∈ Set.uIcc (ya + 6 / 100 * ρ) (ya + 34 / 100 * ρ),
-          HasDerivAt (fun t : ℝ => (s / c) * ((t - ya) ^ 2 / 2)) ((s / c) * (y - ya)) y := fun y _ => by
+        Measure.restrict_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le (by nlinarith only [ha1_lt_a2, hρ0])]
+      have hF : ∀ y ∈ Set.uIcc (ya + a1 * ρ) (ya + a2 * ρ),
+          HasDerivAt (fun r : ℝ => (s / c) * ((r - ya) ^ 2 / 2)) ((s / c) * (y - ya)) y := fun y _ => by
         have h := (((hasDerivAt_pow 2 (y - ya)).comp y ((hasDerivAt_id y).sub_const ya)).div_const 2).const_mul (s / c)
         exact h.congr_deriv (by ring)
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF
         ((continuous_const.mul (continuous_id.sub continuous_const)).intervalIntegrable _ _)]
       congr 1; ring
-    have hnum : (56 / 250000000 : ℝ) * θ ≤ (56 / 1000 : ℝ) * ρ ^ 2 * (s / c) := by
-      dsimp only [ρ]; nlinarith only [htan_ge_θ]
-    exact (ENNReal.ofReal_le_ofReal hnum).trans (hval ▸ hge1.trans hsub_y)
-  exact ⟨W, hW_meas, hW_ball, hW_std, hW_S', hW_Q, hW_vol⟩
+    exact (hval ▸ hge1.trans hsub_y)
+  exact ⟨W, hW_meas, hW_box, hW_std, hW_S', hW_Q, hW_vol⟩
 
-/-- General edge-wedge void lemma for any two disjoint unit squares `S, S'`. -/
-theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.openRegion)
+/-- Parameterized general edge-wedge void lemma for any two disjoint unit squares `S, S'`. -/
+theorem edge_wedge_void_gen (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.openRegion)
+    {ρ g0 c_g : ℝ}
+    (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 9 / 20)
+    (hcg0 : 0 < c_g) (hcg1 : c_g ≤ 1 / 10)
+    (hg0_pos : 0 < g0) (hg0_le : g0 ≤ c_g * ρ)
     {p q' : Fin 2 → ℝ} (hp_cl : p ∈ S.closedRegion) (hp_not : p ∉ S.openRegion)
     (hp_vert : ∀ s0 s1 : ℝ, |s0| = 1 / 2 → |s1| = 1 / 2 →
-      (1 / 500 : ℝ) ^ 2 ≤ normSq2 (p - rigidEquiv S.center S.angle (vec2 s0 s1)))
-    (hq' : q' ∈ S'.openRegion) (hdist : normSq2 (q' - p) < (1 / 5000 : ℝ) ^ 2) :
+      ρ ^ 2 ≤ normSq2 (p - rigidEquiv S.center S.angle (vec2 s0 s1)))
+    (hq' : q' ∈ S'.openRegion) (hdist : normSq2 (q' - p) < g0 ^ 2) :
+    let L2 : ℝ := 1 - 2 * c_g - 5 / 1000
+    let θ : ℝ := angleDistC4 S.angle S'.angle
+    let t : ℝ := Real.sin θ / Real.cos θ
+    let a1 : ℝ := c_g / 2 + 1 / 100
+    let a2 : ℝ := L2 * (1 - t / 2) - c_g / 2 - 5 / 1000
     ∃ W : Set (Fin 2 → ℝ), MeasurableSet W ∧
-      W ⊆ openBall2 p (101 / 100) ∧
+      (∀ x ∈ W, normSq2 (x - S.center) < (1 / 2 + ρ) ^ 2 + (1 / 2) ^ 2) ∧
+      (∀ x ∈ W, normSq2 (x - p) < ρ ^ 2 + (1 - ρ) ^ 2) ∧
+      (normSq2 (p - S.center) = 1 / 4 → ∀ x ∈ W, normSq2 (x - p) < ρ ^ 2 + (1 / 2) ^ 2) ∧
       Disjoint W S.openRegion ∧ Disjoint W S'.openRegion ∧
       (∀ Q : UnitSquare, Disjoint Q.openRegion S.openRegion → Disjoint Q.openRegion S'.openRegion →
         Disjoint W Q.openRegion) ∧
-      ENNReal.ofReal ((56 / 250000000 : ℝ) * angleDistC4 S.angle S'.angle) ≤ volume W := by
+      ENNReal.ofReal (((a2 ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * t) ≤ volume W := by
+  intro L2 θ t a1 a2
   let tp := (rigidEquiv S.center S.angle).symm p
   have htp_cl : tp ∈ stdClosedSquare := by
     rw [← S.preimage_closedRegion]; change rigidEquiv S.center S.angle tp ∈ S.closedRegion
@@ -992,10 +1026,10 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
     apply htp_not; intro i _; fin_cases i
     · exact ⟨lt_of_le_of_ne h0.1 (Ne.symm hnone.2.1), lt_of_le_of_ne h0.2 hnone.1⟩
     · exact ⟨lt_of_le_of_ne h1.1 (Ne.symm hnone.2.2.2), lt_of_le_of_ne h1.2 hnone.2.2.1⟩
-  have hrot_ex : ∃ m : ℤ, ∃ y3 : ℝ, |y3| ≤ 1 / 2 - 1 / 500 ∧
+  have hrot_ex : ∃ m : ℤ, ∃ y3 : ℝ, |y3| ≤ 1 / 2 - ρ ∧
       (rigidEquiv S.center (S.angle + (m : ℝ) * (Real.pi / 2))).symm p = vec2 (1 / 2) y3 := by
     have hvert_tp : ∀ s0 s1 : ℝ, |s0| = 1 / 2 → |s1| = 1 / 2 →
-        (1 / 500 : ℝ) ^ 2 ≤ normSq2 (tp - vec2 s0 s1) := fun s0 s1 hs0 hs1 => by
+        ρ ^ 2 ≤ normSq2 (tp - vec2 s0 s1) := fun s0 s1 hs0 hs1 => by
       have h := hp_vert s0 s1 hs0 hs1
       have heq : p = rigidEquiv S.center S.angle tp := ((rigidEquiv S.center S.angle).apply_symm_apply p).symm
       rw [heq, rigidEquiv_preserves_normSq] at h; exact h
@@ -1010,12 +1044,12 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
       have hv1 := hvert_tp (1 / 2) (1 / 2) (by norm_num) (by norm_num)
       have hv2 := hvert_tp (1 / 2) (-(1 / 2)) (by norm_num) (by norm_num)
       unfold normSq2 at hv1 hv2; simp only [Pi.sub_apply, vec2_zero, vec2_one, h, sub_self] at hv1 hv2
-      rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h1.1, h1.2]
+      rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h1.1, h1.2, hρ0]
     · refine ⟨2, -tp 1, ?_, ?_⟩
       · have hv1 := hvert_tp (-(1 / 2)) (1 / 2) (by norm_num) (by norm_num)
         have hv2 := hvert_tp (-(1 / 2)) (-(1 / 2)) (by norm_num) (by norm_num)
         unfold normSq2 at hv1 hv2; simp only [Pi.sub_apply, vec2_zero, vec2_one, h, sub_self] at hv1 hv2
-        rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h1.1, h1.2]
+        rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h1.1, h1.2, hρ0]
       · ext i; fin_cases i <;> simp only [rigidEquiv_symm_apply, Int.cast_ofNat]
         · change Real.cos (S.angle + 2 * (Real.pi / 2)) * (p 0 - S.center 0) +
               Real.sin (S.angle + 2 * (Real.pi / 2)) * (p 1 - S.center 1) = 1 / 2
@@ -1029,7 +1063,7 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
       · have hv1 := hvert_tp (1 / 2) (1 / 2) (by norm_num) (by norm_num)
         have hv2 := hvert_tp (-(1 / 2)) (1 / 2) (by norm_num) (by norm_num)
         unfold normSq2 at hv1 hv2; simp only [Pi.sub_apply, vec2_zero, vec2_one, h, sub_self] at hv1 hv2
-        rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h0.1, h0.2]
+        rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h0.1, h0.2, hρ0]
       · ext i; fin_cases i <;> simp only [rigidEquiv_symm_apply, Int.cast_one, one_mul]
         · change Real.cos (S.angle + Real.pi / 2) * (p 0 - S.center 0) +
               Real.sin (S.angle + Real.pi / 2) * (p 1 - S.center 1) = 1 / 2
@@ -1041,7 +1075,7 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
       · have hv1 := hvert_tp (1 / 2) (-(1 / 2)) (by norm_num) (by norm_num)
         have hv2 := hvert_tp (-(1 / 2)) (-(1 / 2)) (by norm_num) (by norm_num)
         unfold normSq2 at hv1 hv2; simp only [Pi.sub_apply, vec2_zero, vec2_one, h, sub_self] at hv1 hv2
-        rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h0.1, h0.2]
+        rw [abs_le]; constructor <;> nlinarith only [hv1, hv2, h0.1, h0.2, hρ0]
       · ext i; fin_cases i <;> simp only [rigidEquiv_symm_apply, Int.cast_neg, Int.cast_one, neg_one_mul]
         · change Real.cos (S.angle + -(Real.pi / 2)) * (p 0 - S.center 0) +
               Real.sin (S.angle + -(Real.pi / 2)) * (p 1 - S.center 1) = 1 / 2
@@ -1087,14 +1121,16 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
         |cosTilt S2.angle * (x 0 - S2.center 0) - sinTilt S2.angle * (x 1 - S2.center 1)| < 1 / 2 ∧
         |sinTilt S2.angle * (x 0 - S2.center 0) + cosTilt S2.angle * (x 1 - S2.center 1)| < 1 / 2) →
       ∃ W : Set (Fin 2 → ℝ), MeasurableSet W ∧
-        W ⊆ openBall2 p (101 / 100) ∧
+        (∀ x ∈ W, normSq2 (x - S.center) < (1 / 2 + ρ) ^ 2 + (1 / 2) ^ 2) ∧
+        (∀ x ∈ W, normSq2 (x - p) < ρ ^ 2 + (1 - ρ) ^ 2) ∧
+        (normSq2 (p - S.center) = 1 / 4 → ∀ x ∈ W, normSq2 (x - p) < ρ ^ 2 + (1 / 2) ^ 2) ∧
         Disjoint W S.openRegion ∧ Disjoint W S'.openRegion ∧
         (∀ Q : UnitSquare, Disjoint Q.openRegion S.openRegion → Disjoint Q.openRegion S'.openRegion →
           Disjoint W Q.openRegion) ∧
-        ENNReal.ofReal ((56 / 250000000 : ℝ) * angleDistC4 S.angle S'.angle) ≤ volume W := by
+        ENNReal.ofReal (((a2 ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * t) ≤ volume W := by
     intro useRefl Φ S2 hNeg
     let y3' : ℝ := if useRefl then -y3 else y3
-    have hy3' : |y3'| ≤ 1 / 2 - 1 / 500 := by
+    have hy3' : |y3'| ≤ 1 / 2 - ρ := by
       dsimp only [y3']; cases useRefl
       · simp only [Bool.false_eq_true, ↓reduceIte]; exact hy3
       · simp only [↓reduceIte]; rwa [abs_neg]
@@ -1106,6 +1142,12 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
       dsimp only [Φ]; cases useRefl
       · exact rigidEquiv_preserves_normSq S.center φ u v
       · exact (rigidEquiv_preserves_normSq S.center φ _ _).trans (reflYEquiv_preserves_normSq u v)
+    have hΦ_zero : Φ 0 = S.center := by
+      dsimp only [Φ]; cases useRefl
+      · ext i; fin_cases i <;> simp [e, rigidEquiv_apply]
+      · have h0 : reflYEquiv (0 : Fin 2 → ℝ) = 0 := by ext i; fin_cases i <;> simp [reflYEquiv]
+        change e (reflYEquiv 0) = S.center; rw [h0]
+        ext i; fin_cases i <;> simp [e, rigidEquiv_apply]
     have hΦ_std : ∀ x, Φ x ∈ S.openRegion ↔ x ∈ stdOpenSquare := fun x => by
       dsimp only [Φ]; cases useRefl
       · change x ∈ e ⁻¹' S.openRegion ↔ x ∈ stdOpenSquare; rw [hS_pre]
@@ -1140,18 +1182,39 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
       dsimp only [S2]; cases useRefl
       · exact hS1_angle
       · change unsignedTilt (-S1.angle) = _; rw [unsignedTilt_neg, hS1_angle]
+    have hS2_t : sinTilt S2.angle / cosTilt S2.angle = t := by
+      have hb2 := unsignedTilt_bounds S2.angle
+      dsimp only [t, θ]; rw [← hS2_ang, hb2.2.2.1, hb2.2.2.2.1]
     have hDisj2 : Disjoint stdOpenSquare S2.openRegion := by
       rw [Set.disjoint_left]; intro x hx0 hx2
       exact Set.disjoint_left.mp hDisj ((hΦ_std x).mpr hx0) ((hΦ_S' x).mpr hx2)
     let q2 := Φ.symm q'
     have hq2 : q2 ∈ S2.openRegion := (hΦ_S' q2).mp (by simpa [q2] using hq')
-    have hdist2 : normSq2 (q2 - vec2 (1 / 2) y3') < (1 / 5000 : ℝ) ^ 2 := by
+    have hdist2 : normSq2 (q2 - vec2 (1 / 2) y3') < g0 ^ 2 := by
       rw [← hΦ_dist q2 (vec2 (1 / 2) y3'), hΦ_p]; simpa [q2] using hdist
-    rcases edge_wedge_void_std S2 hy3' hDisj2 hq2 hdist2 hNeg with ⟨W0, hW0_m, hW0_b, hW0_S, hW0_S', hW0_Q, hW0_v⟩
-    refine ⟨Φ '' W0, Φ.measurableEmbedding.measurableSet_image.mpr hW0_m, ?_, ?_, ?_, ?_, ?_⟩
+    rcases edge_wedge_void_std_gen S2 hρ0 hρ1 hcg0 hcg1 hg0_pos hg0_le hy3' hDisj2 hq2 hdist2 hNeg with
+      ⟨W0, hW0_m, hW0_box, hW0_S, hW0_S', hW0_Q, hW0_v⟩
+    refine ⟨Φ '' W0, Φ.measurableEmbedding.measurableSet_image.mpr hW0_m, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rintro _ ⟨x, hx, rfl⟩
-      change normSq2 (Φ x - p) < (101 / 100 : ℝ) ^ 2
-      rw [← hΦ_p, hΦ_dist]; exact hW0_b hx
+      rw [← hΦ_zero, hΦ_dist]
+      have hb := hW0_box x hx
+      unfold normSq2; simp only [Pi.sub_apply, Pi.zero_apply, sub_zero]
+      nlinarith only [hb.1, hb.2.1, hb.2.2.1, hb.2.2.2, hρ0]
+    · rintro _ ⟨x, hx, rfl⟩
+      rw [← hΦ_p, hΦ_dist]
+      have hb := hW0_box x hx
+      rcases abs_le.mp hy3' with ⟨hy_lo, hy_hi⟩
+      unfold normSq2; simp only [Pi.sub_apply, vec2_zero, vec2_one]
+      nlinarith only [hb.1, hb.2.1, hb.2.2.1, hb.2.2.2, hy_lo, hy_hi, hρ0, hρ1]
+    · rintro hmid _ ⟨x, hx, rfl⟩
+      have hy3_zero : y3' = 0 := by
+        rw [← hΦ_p, ← hΦ_zero, hΦ_dist] at hmid
+        unfold normSq2 at hmid; simp only [Pi.sub_apply, Pi.zero_apply, sub_zero, vec2_zero, vec2_one] at hmid
+        nlinarith only [hmid, sq_nonneg y3']
+      rw [← hΦ_p, hΦ_dist, hy3_zero]
+      have hb := hW0_box x hx
+      unfold normSq2; simp only [Pi.sub_apply, vec2_zero, vec2_one, sub_zero]
+      nlinarith only [hb.1, hb.2.1, hb.2.2.1, hb.2.2.2, hρ0]
     · rw [Set.disjoint_left]; rintro _ ⟨x, hx, rfl⟩ hS
       exact Set.disjoint_left.mp hW0_S hx ((hΦ_std x).mp hS)
     · rw [Set.disjoint_left]; rintro _ ⟨x, hx, rfl⟩ hS'
@@ -1175,7 +1238,9 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
         have hpre : Φ ⁻¹' (Φ '' W0) = W0 := Φ.injective.preimage_image W0
         conv_rhs => rw [← hpre]
         exact (hΦ_mp.measure_preimage (Φ.measurableEmbedding.measurableSet_image.mpr hW0_m).nullMeasurableSet).symm
-      rw [hvol, ← hS2_ang]; exact hW0_v
+      rw [hvol]
+      dsimp only [a2, a1, L2] at hW0_v ⊢
+      rwa [hS2_t] at hW0_v
   by_cases hneg : signedSin S1.angle ≤ 0
   · refine hfinish false fun x => ?_
     have hss : signedSin S1.angle = -sinTilt S1.angle := by
@@ -1205,5 +1270,141 @@ theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.op
     have h2 : -sinTilt S1.angle * (x 0 - S1.center 0) + cosTilt S1.angle * (-x 1 - S1.center 1) =
         -(sinTilt S1.angle * (x 0 - S1.center 0) + cosTilt S1.angle * (x 1 - -S1.center 1)) := by ring
     rw [h1, h2, abs_neg]
+
+/-- Global edge-wedge corollary: uniform lower bound linear in `angleDistC4 S.angle S'.angle`,
+with wedge contained inside `openBall2 S.center` of radius `√((1/2 + ρ)^2 + 1/4)`. -/
+theorem edge_wedge_void_band (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.openRegion)
+    {ρ g0 c_g : ℝ}
+    (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 9 / 20)
+    (hcg0 : 0 < c_g) (hcg1 : c_g ≤ 1 / 10)
+    (hg0_pos : 0 < g0) (hg0_le : g0 ≤ c_g * ρ)
+    {p q' : Fin 2 → ℝ} (hp_cl : p ∈ S.closedRegion) (hp_not : p ∉ S.openRegion)
+    (hp_vert : ∀ s0 s1 : ℝ, |s0| = 1 / 2 → |s1| = 1 / 2 →
+      ρ ^ 2 ≤ normSq2 (p - rigidEquiv S.center S.angle (vec2 s0 s1)))
+    (hq' : q' ∈ S'.openRegion) (hdist : normSq2 (q' - p) < g0 ^ 2) :
+    let L2 : ℝ := 1 - 2 * c_g - 5 / 1000
+    let a1 : ℝ := c_g / 2 + 1 / 100
+    let a2min : ℝ := L2 / 2 - c_g / 2 - 5 / 1000
+    ∃ W : Set (Fin 2 → ℝ), MeasurableSet W ∧
+      (∀ x ∈ W, normSq2 (x - S.center) < (1 / 2 + ρ) ^ 2 + (1 / 2) ^ 2) ∧
+      Disjoint W S.openRegion ∧ Disjoint W S'.openRegion ∧
+      (∀ Q : UnitSquare, Disjoint Q.openRegion S.openRegion → Disjoint Q.openRegion S'.openRegion →
+        Disjoint W Q.openRegion) ∧
+      ENNReal.ofReal (((a2min ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * angleDistC4 S.angle S'.angle) ≤ volume W := by
+  intro L2 a1 a2min
+  rcases edge_wedge_void_gen S S' hDisj hρ0 hρ1 hcg0 hcg1 hg0_pos hg0_le hp_cl hp_not hp_vert hq' hdist with
+    ⟨W, hWm, hWc, _, _, hWS, hWS', hWQ, hWv⟩
+  refine ⟨W, hWm, hWc, hWS, hWS', hWQ, ?_⟩
+  have hθb := unsignedTilt_bounds (S.angle - S'.angle)
+  let θ := angleDistC4 S.angle S'.angle
+  let t := Real.sin θ / Real.cos θ
+  have hθ0 : 0 ≤ θ := hθb.1
+  have hθ1 : θ ≤ Real.pi / 4 := hθb.2.1
+  have hc_pos : 0 < Real.cos θ := by
+    dsimp only [θ, angleDistC4]
+    rw [hθb.2.2.2.1]; exact lt_of_lt_of_le (div_pos one_pos (Real.sqrt_pos.mpr (by norm_num))) (sinTilt_bounds _).2.2.1
+  have ht_le1 : t ≤ 1 := by
+    dsimp only [t]; rw [div_le_one hc_pos]; dsimp only [θ, angleDistC4]
+    rw [hθb.2.2.1, hθb.2.2.2.1]; exact min_le_max
+  have hθ_le_t : θ ≤ t := le_sin_div_cos hθ0 hθ1
+  have ha2_ge : a2min ≤ L2 * (1 - t / 2) - c_g / 2 - 5 / 1000 := by
+    have hL2_nn : 0 ≤ L2 := by dsimp only [L2]; linarith only [hcg1]
+    dsimp only [a2min]; nlinarith only [ht_le1, hL2_nn]
+  have ha1_le_min : a1 ≤ a2min := by dsimp only [a1, a2min, L2]; linarith only [hcg0, hcg1]
+  have ha1_nn : 0 ≤ a1 := by dsimp only [a1]; linarith only [hcg0]
+  have hcoef_le : (a2min ^ 2 - a1 ^ 2) / 2 ≤ ((L2 * (1 - t / 2) - c_g / 2 - 5 / 1000) ^ 2 - a1 ^ 2) / 2 := by
+    nlinarith only [ha2_ge, ha1_le_min, ha1_nn]
+  have hnum : ((a2min ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * θ ≤
+      (((L2 * (1 - t / 2) - c_g / 2 - 5 / 1000) ^ 2 - a1 ^ 2) / 2) * ρ ^ 2 * t := by
+    have h1 : 0 ≤ (a2min ^ 2 - a1 ^ 2) / 2 := by nlinarith only [ha1_le_min, ha1_nn]
+    have h2 : 0 ≤ ρ ^ 2 := sq_nonneg ρ
+    exact mul_le_mul (mul_le_mul_of_nonneg_right hcoef_le h2) hθ_le_t hθ0 (mul_nonneg (h1.trans hcoef_le) h2)
+  exact (ENNReal.ofReal_le_ofReal hnum).trans hWv
+
+/-- Edge-midpoint probe corollary for the 2-step corner lock (`ρ = 9/20`, `c_g = 1/10`, `g0 = 44/1000`). -/
+theorem edge_wedge_void_probe (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.openRegion)
+    {p q' : Fin 2 → ℝ} (hp_cl : p ∈ S.closedRegion) (hp_not : p ∉ S.openRegion)
+    (hp_mid : normSq2 (p - S.center) = 1 / 4)
+    (hp_vert : ∀ s0 s1 : ℝ, |s0| = 1 / 2 → |s1| = 1 / 2 →
+      (9 / 20 : ℝ) ^ 2 ≤ normSq2 (p - rigidEquiv S.center S.angle (vec2 s0 s1)))
+    (hq' : q' ∈ S'.openRegion) (hdist : normSq2 (q' - p) < (44 / 1000 : ℝ) ^ 2) :
+    ∃ W : Set (Fin 2 → ℝ), MeasurableSet W ∧
+      (∀ x ∈ W, normSq2 (x - p) < (9 / 20 : ℝ) ^ 2 + (1 / 2) ^ 2) ∧
+      Disjoint W S.openRegion ∧ Disjoint W S'.openRegion ∧
+      (∀ Q : UnitSquare, Disjoint Q.openRegion S.openRegion → Disjoint Q.openRegion S'.openRegion →
+        Disjoint W Q.openRegion) ∧
+      ENNReal.ofReal (min ((1 / 5 : ℝ) * (9 / 20) ^ 2 * angleDistC4 S.angle S'.angle) (1 / 400)) ≤ volume W := by
+  rcases edge_wedge_void_gen S S' hDisj (ρ := 9 / 20) (g0 := 44 / 1000) (c_g := 1 / 10)
+    (by norm_num) le_rfl (by norm_num) le_rfl (by norm_num) (by norm_num)
+    hp_cl hp_not hp_vert hq' hdist with ⟨W, hWm, _, _, hWp, hWS, hWS', hWQ, hWv⟩
+  refine ⟨W, hWm, hWp hp_mid, hWS, hWS', hWQ, ?_⟩
+  have hθb := unsignedTilt_bounds (S.angle - S'.angle)
+  let θ := angleDistC4 S.angle S'.angle
+  let t := Real.sin θ / Real.cos θ
+  have hθ0 : 0 ≤ θ := hθb.1
+  have hθ1 : θ ≤ Real.pi / 4 := hθb.2.1
+  have hc_pos : 0 < Real.cos θ := by
+    dsimp only [θ, angleDistC4]
+    rw [hθb.2.2.2.1]; exact lt_of_lt_of_le (div_pos one_pos (Real.sqrt_pos.mpr (by norm_num))) (sinTilt_bounds _).2.2.1
+  have ht_le1 : t ≤ 1 := by
+    dsimp only [t]; rw [div_le_one hc_pos]; dsimp only [θ, angleDistC4]
+    rw [hθb.2.2.1, hθb.2.2.2.1]; exact min_le_max
+  have hθ_le_t : θ ≤ t := le_sin_div_cos hθ0 hθ1
+  have hnum : min ((1 / 5 : ℝ) * (9 / 20) ^ 2 * θ) (1 / 400) ≤
+      ((((1 - 2 * (1 / 10 : ℝ) - 5 / 1000) * (1 - t / 2) - (1 / 10) / 2 - 5 / 1000) ^ 2 -
+        ((1 / 10) / 2 + 1 / 100) ^ 2) / 2) * (9 / 20) ^ 2 * t := by
+    by_cases ht : t ≤ 1 / 4
+    · refine (min_le_left _ _).trans ?_
+      have h1 : (1 / 5 : ℝ) ≤
+          (((1 - 2 * (1 / 10 : ℝ) - 5 / 1000) * (1 - t / 2) - (1 / 10) / 2 - 5 / 1000) ^ 2 -
+            ((1 / 10) / 2 + 1 / 100) ^ 2) / 2 := by nlinarith only [ht, hθ0, hθ_le_t]
+      exact mul_le_mul (mul_le_mul_of_nonneg_right h1 (by positivity)) hθ_le_t hθ0 (by nlinarith only [h1])
+    · push Not at ht
+      refine (min_le_right _ _).trans ?_
+      have h1 : (55 / 1000 : ℝ) ≤
+          (((1 - 2 * (1 / 10 : ℝ) - 5 / 1000) * (1 - t / 2) - (1 / 10) / 2 - 5 / 1000) ^ 2 -
+            ((1 / 10) / 2 + 1 / 100) ^ 2) / 2 := by nlinarith only [ht_le1]
+      nlinarith only [h1, ht]
+  exact (ENNReal.ofReal_le_ofReal hnum).trans hWv
+
+/-- General edge-wedge void lemma for any two disjoint unit squares `S, S'` (legacy `ρ = 1/60` form). -/
+theorem edge_wedge_void (S S' : UnitSquare) (hDisj : Disjoint S.openRegion S'.openRegion)
+    {p q' : Fin 2 → ℝ} (hp_cl : p ∈ S.closedRegion) (hp_not : p ∉ S.openRegion)
+    (hp_vert : ∀ s0 s1 : ℝ, |s0| = 1 / 2 → |s1| = 1 / 2 →
+      (1 / 60 : ℝ) ^ 2 ≤ normSq2 (p - rigidEquiv S.center S.angle (vec2 s0 s1)))
+    (hq' : q' ∈ S'.openRegion) (hdist : normSq2 (q' - p) < (1 / 600 : ℝ) ^ 2) :
+    ∃ W : Set (Fin 2 → ℝ), MeasurableSet W ∧
+      W ⊆ openBall2 p (101 / 100) ∧
+      Disjoint W S.openRegion ∧ Disjoint W S'.openRegion ∧
+      (∀ Q : UnitSquare, Disjoint Q.openRegion S.openRegion → Disjoint Q.openRegion S'.openRegion →
+        Disjoint W Q.openRegion) ∧
+      ENNReal.ofReal ((7 / 450000 : ℝ) * angleDistC4 S.angle S'.angle) ≤ volume W := by
+  rcases edge_wedge_void_gen S S' hDisj (ρ := 1 / 60) (g0 := 1 / 600) (c_g := 1 / 10)
+    (by norm_num) (by norm_num) (by norm_num) le_rfl (by norm_num) (by norm_num)
+    hp_cl hp_not hp_vert hq' hdist with ⟨W, hWm, _, hWp, _, hWS, hWS', hWQ, hWv⟩
+  refine ⟨W, hWm, fun x hx => ?_, hWS, hWS', hWQ, ?_⟩
+  · change normSq2 (x - p) < (101 / 100 : ℝ) ^ 2
+    exact (hWp x hx).trans_le (by norm_num)
+  · have hθb := unsignedTilt_bounds (S.angle - S'.angle)
+    let θ := angleDistC4 S.angle S'.angle
+    let t := Real.sin θ / Real.cos θ
+    have hc_pos : 0 < Real.cos θ := by
+      dsimp only [θ, angleDistC4]
+      rw [hθb.2.2.2.1]; exact lt_of_lt_of_le (div_pos one_pos (Real.sqrt_pos.mpr (by norm_num))) (sinTilt_bounds _).2.2.1
+    have ht_le1 : t ≤ 1 := by
+      dsimp only [t]; rw [div_le_one hc_pos]; dsimp only [θ, angleDistC4]
+      rw [hθb.2.2.1, hθb.2.2.2.1]; exact min_le_max
+    have hθ_le_t : θ ≤ t := le_sin_div_cos hθb.1 hθb.2.1
+    have hnum : (7 / 450000 : ℝ) * θ ≤
+        ((((1 - 2 * (1 / 10 : ℝ) - 5 / 1000) * (1 - t / 2) - (1 / 10) / 2 - 5 / 1000) ^ 2 -
+          ((1 / 10) / 2 + 1 / 100) ^ 2) / 2) * (1 / 60) ^ 2 * t := by
+      have h1 : (56 / 1000 : ℝ) ≤
+          (((1 - 2 * (1 / 10 : ℝ) - 5 / 1000) * (1 - t / 2) - (1 / 10) / 2 - 5 / 1000) ^ 2 -
+            ((1 / 10) / 2 + 1 / 100) ^ 2) / 2 := by nlinarith only [ht_le1]
+      have h2 : (7 / 450000 : ℝ) ≤
+          ((((1 - 2 * (1 / 10 : ℝ) - 5 / 1000) * (1 - t / 2) - (1 / 10) / 2 - 5 / 1000) ^ 2 -
+            ((1 / 10) / 2 + 1 / 100) ^ 2) / 2) * (1 / 60) ^ 2 := by linarith only [h1]
+      exact mul_le_mul h2 hθ_le_t hθb.1 (by linarith only [h2])
+    exact (ENNReal.ofReal_le_ofReal hnum).trans hWv
 
 end SquarePacking

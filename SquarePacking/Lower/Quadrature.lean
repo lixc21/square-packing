@@ -1319,10 +1319,48 @@ theorem mDiag_eq_signed (α : ℝ) :
   · have heq : signedSin α = -sinTilt α := by rw [← abs_signedSin_eq α, abs_of_nonpos h]; ring
     rw [heq]; ring_nf
 
+private theorem sin_le_sub_cube_add_fifth {x : ℝ} (hx : 0 ≤ x) :
+    Real.sin x ≤ x - x ^ 3 / 6 + x ^ 5 / 120 := by
+  have hcos : ∀ u : ℝ, 0 ≤ u → Real.cos u ≤ 1 - u ^ 2 / 2 + u ^ 4 / 24 := fun u hu => by
+    have hftc : 1 - Real.cos u = ∫ t in (0 : ℝ)..u, Real.sin t := by
+      have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := u)
+        (f := fun t => -Real.cos t) (f' := Real.sin)
+        (fun t _ => ((Real.hasDerivAt_cos t).neg).congr_deriv (neg_neg _)) (Real.continuous_sin.intervalIntegrable 0 u)
+      simp only [Real.cos_zero] at h; linarith only [h]
+    have hpoly : u ^ 2 / 2 - u ^ 4 / 24 = ∫ t in (0 : ℝ)..u, (t - t ^ 3 / 6) := by
+      have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := u)
+        (f := fun t => t ^ 2 / 2 - t ^ 4 / 24) (f' := fun t => t - t ^ 3 / 6)
+        (fun t _ => (((hasDerivAt_id' t).pow 2).div_const 2 |>.sub (((hasDerivAt_id' t).pow 4).div_const 24)).congr_deriv (by ring))
+        ((continuous_id.sub ((continuous_id.pow 3).div_const 6)).intervalIntegrable 0 u)
+      norm_num at h; linarith only [h]
+    have hmono : ∫ t in (0 : ℝ)..u, (t - t ^ 3 / 6) ≤ ∫ t in (0 : ℝ)..u, Real.sin t :=
+      intervalIntegral.integral_mono_on hu
+        ((continuous_id.sub ((continuous_id.pow 3).div_const 6)).intervalIntegrable 0 u)
+        (Real.continuous_sin.intervalIntegrable 0 u) fun t ht => by
+        rcases eq_or_lt_of_le ht.1 with rfl | htpos
+        · simp
+        · exact (Real.sin_gt_sub_cube htpos).le
+    linarith only [hftc, hpoly, hmono]
+  have hftc : Real.sin x = ∫ u in (0 : ℝ)..x, Real.cos u := by
+    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := x)
+      (f := Real.sin) (f' := Real.cos) (fun u _ => Real.hasDerivAt_sin u) (Real.continuous_cos.intervalIntegrable 0 x)
+    simp only [Real.sin_zero, sub_zero] at h; exact h.symm
+  have hpoly : x - x ^ 3 / 6 + x ^ 5 / 120 = ∫ u in (0 : ℝ)..x, (1 - u ^ 2 / 2 + u ^ 4 / 24) := by
+    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := x)
+      (f := fun u => u - u ^ 3 / 6 + u ^ 5 / 120) (f' := fun u => 1 - u ^ 2 / 2 + u ^ 4 / 24)
+      (fun u _ => (((hasDerivAt_id' u).sub (((hasDerivAt_id' u).pow 3).div_const 6)).add
+        (((hasDerivAt_id' u).pow 5).div_const 120)).congr_deriv (by ring))
+      (((continuous_const.sub ((continuous_id.pow 2).div_const 2)).add ((continuous_id.pow 4).div_const 24)).intervalIntegrable 0 x)
+    norm_num at h; linarith only [h]
+  rw [hftc, hpoly]
+  exact intervalIntegral.integral_mono_on hx (Real.continuous_cos.intervalIntegrable 0 x)
+    (((continuous_const.sub ((continuous_id.pow 2).div_const 2)).add ((continuous_id.pow 4).div_const 24)).intervalIntegrable 0 x)
+    fun u hu => hcos u hu.1
+
 /-- Sharp bounds on `mDiag α`: quadratic upper bound globally and negative main signal for small tilt. -/
 theorem mDiag_bounds (α : ℝ) :
-    |mDiag α| ≤ 6 * (unsignedTilt α) ^ 2 ∧
-    (unsignedTilt α ≤ 1 / 100 → mDiag α ≤ -(1 / 2 : ℝ) * (unsignedTilt α) ^ 2) := by
+    |mDiag α| ≤ (11 / 10 : ℝ) * (sinTilt α) ^ 2 ∧
+    (unsignedTilt α ≤ 1 / 20 → mDiag α ≤ -(98 / 100 : ℝ) * (unsignedTilt α) ^ 2) := by
   have hb := sinTilt_bounds α
   have hθ := unsignedTilt_bounds α
   set c := cosTilt α
@@ -1343,32 +1381,207 @@ theorem mDiag_bounds (α : ℝ) :
     have : (c + s) ^ 2 = 1 + 2 * c * s := by nlinarith only [hcs_sq]
     have : 0 ≤ c * s := mul_nonneg (by linarith only [hc_ge]) hb.1
     nlinarith only [this, ‹(c + s) ^ 2 = 1 + 2 * c * s›, hc_ge, hb.1]
-  have hsinc_α : |sincPi (c + s)| ≤ s := by
-    have h1 := abs_sincPi_le_dist_one (by linarith only [hα_ge1] : 0 < c + s)
-    have h2 : |1 - (c + s)| = c + s - 1 := by rw [abs_of_nonpos (by linarith only [hα_ge1])]; ring
-    rw [h2] at h1
-    have h3 : (c + s - 1) / (c + s) ≤ c + s - 1 := div_le_self (by linarith only [hα_ge1]) hα_ge1
-    linarith only [h1, h3, hb.2.2.2]
-  have hsinc_β : |sincPi (c - s)| ≤ 6 * s := by
-    by_cases hs : s ≤ 1 / 2
-    · have hc_ge2 : (4 / 5 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs, hc_ge, hb.1]
-      have hβ_ge : (3 / 10 : ℝ) ≤ c - s := by linarith only [hc_ge2, hs]
-      have h1 := abs_sincPi_le_dist_one (by linarith only [hβ_ge] : 0 < c - s)
-      have h2 : |1 - (c - s)| = 1 - c + s := by rw [abs_of_nonneg (by linarith only [hb.2.2.2, hb.1])]; ring
-      rw [h2] at h1
-      have h3 : 1 - c + s ≤ (3 / 2 : ℝ) * s := by nlinarith only [h1mc.2, hs, hb.1]
-      calc |sincPi (c - s)| ≤ (1 - c + s) / (c - s) := h1
-        _ ≤ ((3 / 2 : ℝ) * s) / (3 / 10 : ℝ) := div_le_div₀ (mul_nonneg (by norm_num) hb.1) h3 (by norm_num) hβ_ge
-        _ = 5 * s := by ring
-        _ ≤ 6 * s := by linarith only [hb.1]
-    · push Not at hs
-      calc |sincPi (c - s)| ≤ 1 := abs_sincPi_le_one _
-        _ ≤ 6 * s := by linarith only [hs]
+  have hpi_lo : (314 / 100 : ℝ) < Real.pi := lt_trans (by norm_num) Real.pi_gt_d4
+  have hpi_hi : Real.pi < (315 / 100 : ℝ) := lt_trans Real.pi_lt_d4 (by norm_num)
   constructor
   · unfold mDiag; rw [abs_mul]
-    have h1 := mul_le_mul hsinc_α hsinc_β (abs_nonneg _) hb.1
-    have hs2 : s ^ 2 ≤ θ ^ 2 := pow_le_pow_left₀ hb.1 hθ.2.2.2.2.1 2
-    linarith only [h1, hs2]
+    by_cases hs21 : s ≤ 21 / 100
+    · have hcs_diff : (10 / 11 : ℝ) ≤ c ^ 2 - s ^ 2 := by nlinarith only [hcs_sq, hs21, hb.1]
+      have hβ_pos : 0 < c - s := by nlinarith only [hcs_diff, hα_ge1]
+      have h1 := abs_sincPi_le_dist_one (by linarith only [hα_ge1] : 0 < c + s)
+      have h2 := abs_sincPi_le_dist_one hβ_pos
+      rw [abs_of_nonpos (by linarith only [hα_ge1] : 1 - (c + s) ≤ 0)] at h1
+      rw [abs_of_nonneg (by linarith only [hb.2.2.2, hb.1] : 0 ≤ 1 - (c - s))] at h2
+      have hprod := mul_le_mul h1 h2 (abs_nonneg _) (div_nonneg (by linarith only [hα_ge1]) (by linarith only [hα_ge1]))
+      have hmul_eq : (-(1 - (c + s))) / (c + s) * ((1 - (c - s)) / (c - s)) = (s ^ 2 - (1 - c) ^ 2) / (c ^ 2 - s ^ 2) := by
+        field_simp [(by linarith only [hα_ge1] : c + s ≠ 0), hβ_pos.ne']; ring
+      rw [hmul_eq] at hprod
+      have hdiv : (s ^ 2 - (1 - c) ^ 2) / (c ^ 2 - s ^ 2) ≤ (11 / 10 : ℝ) * s ^ 2 := by
+        rw [div_le_iff₀ (by linarith only [hcs_diff])]; nlinarith only [hcs_diff, sq_nonneg (1 - c), sq_nonneg s]
+      linarith only [hprod, hdiv]
+    · push Not at hs21
+      by_cases hs47 : s ≤ 47 / 100
+      · have hc_ge2 : (88 / 100 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs47, hc_ge, hb.1]
+        have hβ_pos : (41 / 100 : ℝ) ≤ c - s := by linarith only [hc_ge2, hs47]
+        have hcs_diff : (1 - 2 * s ^ 2) = c ^ 2 - s ^ 2 := by linarith only [hcs_sq]
+        have hcs_pos : 0 < c ^ 2 - s ^ 2 := by nlinarith only [hcs_diff, hs47, hb.1]
+        set u := c + s - 1
+        set v := 1 - (c - s)
+        have hu_nn : 0 ≤ u := by dsimp only [u]; linarith only [hα_ge1]
+        have hv_nn : 0 ≤ v := by dsimp only [v]; linarith only [hb.2.2.2, hb.1]
+        have hu_lt1 : u < 1 := by dsimp only [u]; linarith only [hb.2.2.2, hs47]
+        have hv_lt1 : v < 1 := by dsimp only [v]; linarith only [hβ_pos]
+        have hsin_u : |sincPi (c + s)| ≤ u * (1 - (Real.pi * u) ^ 2 / 6 + (Real.pi * u) ^ 4 / 120) / (c + s) := by
+          unfold sincPi; simp only [show c + s ≠ 0 by linarith only [hα_ge1], ↓reduceIte]
+          have harg : Real.pi * (c + s) = Real.pi * u + Real.pi := by dsimp only [u]; ring
+          have hsin_eq : |Real.sin (Real.pi * (c + s))| = Real.sin (Real.pi * u) := by
+            rw [harg, Real.sin_add_pi, abs_neg,
+              abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le hu_nn) (by nlinarith only [hu_lt1, Real.pi_pos]))]
+          rw [abs_div, hsin_eq, abs_of_pos (mul_pos Real.pi_pos (by linarith only [hα_ge1]))]
+          have ht := sin_le_sub_cube_add_fifth (mul_nonneg Real.pi_pos.le hu_nn)
+          rw [div_le_div_iff₀ (mul_pos Real.pi_pos (by linarith only [hα_ge1])) (by linarith only [hα_ge1])]
+          have hfac : Real.pi * u - (Real.pi * u) ^ 3 / 6 + (Real.pi * u) ^ 5 / 120 =
+              Real.pi * (u * (1 - (Real.pi * u) ^ 2 / 6 + (Real.pi * u) ^ 4 / 120)) := by ring
+          nlinarith only [ht, hfac, hα_ge1]
+        have hsin_v : |sincPi (c - s)| ≤ v * (1 - (Real.pi * v) ^ 2 / 6 + (Real.pi * v) ^ 4 / 120) / (c - s) := by
+          unfold sincPi; simp only [show c - s ≠ 0 by linarith only [hβ_pos], ↓reduceIte]
+          have harg : Real.pi * (c - s) = Real.pi - Real.pi * v := by dsimp only [v]; ring
+          have hsin_eq : |Real.sin (Real.pi * (c - s))| = Real.sin (Real.pi * v) := by
+            rw [harg, Real.sin_pi_sub,
+              abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le hv_nn) (by nlinarith only [hv_lt1, Real.pi_pos]))]
+          rw [abs_div, hsin_eq, abs_of_pos (mul_pos Real.pi_pos (by linarith only [hβ_pos]))]
+          have ht := sin_le_sub_cube_add_fifth (mul_nonneg Real.pi_pos.le hv_nn)
+          rw [div_le_div_iff₀ (mul_pos Real.pi_pos (by linarith only [hβ_pos])) (by linarith only [hβ_pos])]
+          have hfac : Real.pi * v - (Real.pi * v) ^ 3 / 6 + (Real.pi * v) ^ 5 / 120 =
+              Real.pi * (v * (1 - (Real.pi * v) ^ 2 / 6 + (Real.pi * v) ^ 4 / 120)) := by ring
+          nlinarith only [ht, hfac, hβ_pos]
+        -- Helper: on `t ∈ [a, b]` (`0 ≤ a ≤ b ≤ 2`), `1 - t^2/6 + t^4/120 ≤ 1 - a^2 * (1/6 - b^2/120)`
+        have hpoly_le : ∀ (t a b : ℝ), 0 ≤ a → a ≤ t → t ≤ b → b ≤ 2 →
+            1 - t ^ 2 / 6 + t ^ 4 / 120 ≤ 1 - a ^ 2 * (1 / 6 - b ^ 2 / 120) := fun t a b ha hat htb hb2 => by
+          have h1 : t ^ 4 ≤ b ^ 2 * t ^ 2 := by
+            have : t ^ 2 ≤ b ^ 2 := by nlinarith only [ha, hat, htb]
+            nlinarith only [this, sq_nonneg t]
+          have h2 : 0 ≤ 1 / 6 - b ^ 2 / 120 := by nlinarith only [ha, hat, htb, hb2]
+          have h3 : a ^ 2 ≤ t ^ 2 := by nlinarith only [ha, hat]
+          nlinarith only [h1, h2, h3]
+        -- Product identity: `(u/(c+s)) * (v/(c-s)) = (s^2 - (1-c)^2)/(c^2 - s^2) ≤ s^2 / (c^2 - s^2)`
+        have huv_le : (u / (c + s)) * (v / (c - s)) ≤ s ^ 2 / (c ^ 2 - s ^ 2) := by
+          have heq : (u / (c + s)) * (v / (c - s)) = (s ^ 2 - (1 - c) ^ 2) / (c ^ 2 - s ^ 2) := by
+            dsimp only [u, v]; field_simp [(by linarith only [hα_ge1] : c + s ≠ 0), (by linarith only [hβ_pos] : c - s ≠ 0)]; ring
+          rw [heq]; exact div_le_div_of_nonneg_right (by linarith only [sq_nonneg (1 - c)]) hcs_pos.le
+        have h1mc_lo : s ^ 2 / 2 ≤ 1 - c := by
+          have hmul : (1 - c) * (1 + c) = s ^ 2 := by nlinarith only [hcs_sq]
+          nlinarith only [hmul, hb.2.2.2, h1mc.1]
+        -- Split `(0.21, 0.47]` into `(0.21, 0.30]`, `(0.30, 0.39]`, `(0.39, 0.47]`
+        by_cases hs30 : s ≤ 30 / 100
+        · have hc30 : (95 / 100 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs30, hc_ge, hb.1]
+          have hpu_lo : (50 / 100 : ℝ) ≤ Real.pi * u := by dsimp only [u]; nlinarith only [hpi_lo, hs21, hc30, hu_nn]
+          have hpu_hi : Real.pi * u ≤ (95 / 100 : ℝ) := by dsimp only [u]; nlinarith only [hpi_hi, hs30, hb.2.2.2, hu_nn, Real.pi_pos]
+          have hpv_lo : (72 / 100 : ℝ) ≤ Real.pi * v := by dsimp only [v]; nlinarith only [hpi_lo, hs21, h1mc_lo, hv_nn]
+          have hpv_hi : Real.pi * v ≤ (111 / 100 : ℝ) := by dsimp only [v]; nlinarith only [hpi_hi, hs30, hc30, hv_nn, Real.pi_pos]
+          have hbu : 1 - (Real.pi * u) ^ 2 / 6 + (Real.pi * u) ^ 4 / 120 ≤ 961 / 1000 :=
+            (hpoly_le _ _ _ (by norm_num) hpu_lo hpu_hi (by norm_num)).trans (by norm_num)
+          have hbv : 1 - (Real.pi * v) ^ 2 / 6 + (Real.pi * v) ^ 4 / 120 ≤ 920 / 1000 :=
+            (hpoly_le _ _ _ (by norm_num) hpv_lo hpv_hi (by norm_num)).trans (by norm_num)
+          have ha_le : |sincPi (c + s)| ≤ (961 / 1000 : ℝ) * (u / (c + s)) := by
+            have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbu hu_nn) (by linarith only [hα_ge1] : 0 ≤ c + s)
+            linarith only [hsin_u, this, show u * (961 / 1000 : ℝ) / (c + s) = (961 / 1000 : ℝ) * (u / (c + s)) by ring]
+          have hb_le : |sincPi (c - s)| ≤ (920 / 1000 : ℝ) * (v / (c - s)) := by
+            have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbv hv_nn) (by linarith only [hβ_pos] : 0 ≤ c - s)
+            linarith only [hsin_v, this, show v * (920 / 1000 : ℝ) / (c - s) = (920 / 1000 : ℝ) * (v / (c - s)) by ring]
+          have hprod := mul_le_mul ha_le hb_le (abs_nonneg _) (by positivity)
+          have hcs_lo : (82 / 100 : ℝ) ≤ c ^ 2 - s ^ 2 := by nlinarith only [hcs_diff, hs30, hb.1]
+          have hdiv_le : s ^ 2 / (c ^ 2 - s ^ 2) ≤ s ^ 2 / (82 / 100 : ℝ) :=
+            div_le_div_of_nonneg_left (sq_nonneg s) (by norm_num) hcs_lo
+          nlinarith only [hprod, huv_le, hdiv_le, sq_nonneg s]
+        · push Not at hs30
+          by_cases hs35 : s ≤ 35 / 100
+          · have hc35 : (936 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs35, hc_ge, hb.1]
+            have hpu_lo : (73 / 100 : ℝ) ≤ Real.pi * u := by dsimp only [u]; nlinarith only [hpi_lo, hs30, hc35, hu_nn]
+            have hpu_hi : Real.pi * u ≤ (111 / 100 : ℝ) := by dsimp only [u]; nlinarith only [hpi_hi, hs35, hb.2.2.2, hu_nn, Real.pi_pos]
+            have hpv_lo : (108 / 100 : ℝ) ≤ Real.pi * v := by dsimp only [v]; nlinarith only [hpi_lo, hs30, h1mc_lo, hv_nn]
+            have hpv_hi : Real.pi * v ≤ (131 / 100 : ℝ) := by dsimp only [v]; nlinarith only [hpi_hi, hs35, hc35, hv_nn, Real.pi_pos]
+            have hbu : 1 - (Real.pi * u) ^ 2 / 6 + (Real.pi * u) ^ 4 / 120 ≤ 917 / 1000 :=
+              (hpoly_le _ _ _ (by norm_num) hpu_lo hpu_hi (by norm_num)).trans (by norm_num)
+            have hbv : 1 - (Real.pi * v) ^ 2 / 6 + (Real.pi * v) ^ 4 / 120 ≤ 823 / 1000 :=
+              (hpoly_le _ _ _ (by norm_num) hpv_lo hpv_hi (by norm_num)).trans (by norm_num)
+            have ha_le : |sincPi (c + s)| ≤ (917 / 1000 : ℝ) * (u / (c + s)) := by
+              have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbu hu_nn) (by linarith only [hα_ge1] : 0 ≤ c + s)
+              linarith only [hsin_u, this, show u * (917 / 1000 : ℝ) / (c + s) = (917 / 1000 : ℝ) * (u / (c + s)) by ring]
+            have hb_le : |sincPi (c - s)| ≤ (823 / 1000 : ℝ) * (v / (c - s)) := by
+              have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbv hv_nn) (by linarith only [hβ_pos] : 0 ≤ c - s)
+              linarith only [hsin_v, this, show v * (823 / 1000 : ℝ) / (c - s) = (823 / 1000 : ℝ) * (v / (c - s)) by ring]
+            have hprod := mul_le_mul ha_le hb_le (abs_nonneg _) (by positivity)
+            have hcs_lo : (75 / 100 : ℝ) ≤ c ^ 2 - s ^ 2 := by nlinarith only [hcs_diff, hs35, hb.1]
+            have hdiv_le : s ^ 2 / (c ^ 2 - s ^ 2) ≤ s ^ 2 / (75 / 100 : ℝ) :=
+              div_le_div_of_nonneg_left (sq_nonneg s) (by norm_num) hcs_lo
+            nlinarith only [hprod, huv_le, hdiv_le, sq_nonneg s]
+          · push Not at hs35
+            by_cases hs39 : s ≤ 39 / 100
+            · have hc39 : (92 / 100 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs39, hc_ge, hb.1]
+              have hpu_lo : (84 / 100 : ℝ) ≤ Real.pi * u := by dsimp only [u]; nlinarith only [hpi_lo, hs35, hc39, hu_nn]
+              have hpu_hi : Real.pi * u ≤ (123 / 100 : ℝ) := by dsimp only [u]; nlinarith only [hpi_hi, hs39, hb.2.2.2, hu_nn, Real.pi_pos]
+              have hpv_lo : (129 / 100 : ℝ) ≤ Real.pi * v := by dsimp only [v]; nlinarith only [hpi_lo, hs35, h1mc_lo, hv_nn]
+              have hpv_hi : Real.pi * v ≤ (149 / 100 : ℝ) := by dsimp only [v]; nlinarith only [hpi_hi, hs39, hc39, hv_nn, Real.pi_pos]
+              have hbu : 1 - (Real.pi * u) ^ 2 / 6 + (Real.pi * u) ^ 4 / 120 ≤ 892 / 1000 :=
+                (hpoly_le _ _ _ (by norm_num) hpu_lo hpu_hi (by norm_num)).trans (by norm_num)
+              have hbv : 1 - (Real.pi * v) ^ 2 / 6 + (Real.pi * v) ^ 4 / 120 ≤ 754 / 1000 :=
+                (hpoly_le _ _ _ (by norm_num) hpv_lo hpv_hi (by norm_num)).trans (by norm_num)
+              have ha_le : |sincPi (c + s)| ≤ (892 / 1000 : ℝ) * (u / (c + s)) := by
+                have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbu hu_nn) (by linarith only [hα_ge1] : 0 ≤ c + s)
+                linarith only [hsin_u, this, show u * (892 / 1000 : ℝ) / (c + s) = (892 / 1000 : ℝ) * (u / (c + s)) by ring]
+              have hb_le : |sincPi (c - s)| ≤ (754 / 1000 : ℝ) * (v / (c - s)) := by
+                have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbv hv_nn) (by linarith only [hβ_pos] : 0 ≤ c - s)
+                linarith only [hsin_v, this, show v * (754 / 1000 : ℝ) / (c - s) = (754 / 1000 : ℝ) * (v / (c - s)) by ring]
+              have hprod := mul_le_mul ha_le hb_le (abs_nonneg _) (by positivity)
+              have hcs_lo : (69 / 100 : ℝ) ≤ c ^ 2 - s ^ 2 := by nlinarith only [hcs_diff, hs39, hb.1]
+              have hdiv_le : s ^ 2 / (c ^ 2 - s ^ 2) ≤ s ^ 2 / (69 / 100 : ℝ) :=
+                div_le_div_of_nonneg_left (sq_nonneg s) (by norm_num) hcs_lo
+              nlinarith only [hprod, huv_le, hdiv_le, sq_nonneg s]
+            · push Not at hs39
+              by_cases hs43 : s ≤ 43 / 100
+              · have hc43 : (902 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs43, hc_ge, hb.1]
+                have hpu_lo : (91 / 100 : ℝ) ≤ Real.pi * u := by dsimp only [u]; nlinarith only [hpi_lo, hs39, hc43, hu_nn]
+                have hpu_hi : Real.pi * u ≤ (136 / 100 : ℝ) := by dsimp only [u]; nlinarith only [hpi_hi, hs43, hb.2.2.2, hu_nn, Real.pi_pos]
+                have hpv_lo : (146 / 100 : ℝ) ≤ Real.pi * v := by dsimp only [v]; nlinarith only [hpi_lo, hs39, h1mc_lo, hv_nn]
+                have hpv_hi : Real.pi * v ≤ (167 / 100 : ℝ) := by dsimp only [v]; nlinarith only [hpi_hi, hs43, hc43, hv_nn, Real.pi_pos]
+                have hbu : 1 - (Real.pi * u) ^ 2 / 6 + (Real.pi * u) ^ 4 / 120 ≤ 875 / 1000 :=
+                  (hpoly_le _ _ _ (by norm_num) hpu_lo hpu_hi (by norm_num)).trans (by norm_num)
+                have hbv : 1 - (Real.pi * v) ^ 2 / 6 + (Real.pi * v) ^ 4 / 120 ≤ 695 / 1000 :=
+                  (hpoly_le _ _ _ (by norm_num) hpv_lo hpv_hi (by norm_num)).trans (by norm_num)
+                have ha_le : |sincPi (c + s)| ≤ (875 / 1000 : ℝ) * (u / (c + s)) := by
+                  have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbu hu_nn) (by linarith only [hα_ge1] : 0 ≤ c + s)
+                  linarith only [hsin_u, this, show u * (875 / 1000 : ℝ) / (c + s) = (875 / 1000 : ℝ) * (u / (c + s)) by ring]
+                have hb_le : |sincPi (c - s)| ≤ (695 / 1000 : ℝ) * (v / (c - s)) := by
+                  have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbv hv_nn) (by linarith only [hβ_pos] : 0 ≤ c - s)
+                  linarith only [hsin_v, this, show v * (695 / 1000 : ℝ) / (c - s) = (695 / 1000 : ℝ) * (v / (c - s)) by ring]
+                have hprod := mul_le_mul ha_le hb_le (abs_nonneg _) (by positivity)
+                have hcs_lo : (63 / 100 : ℝ) ≤ c ^ 2 - s ^ 2 := by nlinarith only [hcs_diff, hs43, hb.1]
+                have hdiv_le : s ^ 2 / (c ^ 2 - s ^ 2) ≤ s ^ 2 / (63 / 100 : ℝ) :=
+                  div_le_div_of_nonneg_left (sq_nonneg s) (by norm_num) hcs_lo
+                nlinarith only [hprod, huv_le, hdiv_le, sq_nonneg s]
+              · push Not at hs43
+                have hpu_lo : (97 / 100 : ℝ) ≤ Real.pi * u := by dsimp only [u]; nlinarith only [hpi_lo, hs43, hc_ge2, hu_nn]
+                have hpu_hi : Real.pi * u ≤ (149 / 100 : ℝ) := by dsimp only [u]; nlinarith only [hpi_hi, hs47, hb.2.2.2, hu_nn, Real.pi_pos]
+                have hpv_lo : (163 / 100 : ℝ) ≤ Real.pi * v := by dsimp only [v]; nlinarith only [hpi_lo, hs43, h1mc_lo, hv_nn]
+                have hpv_hi : Real.pi * v ≤ (186 / 100 : ℝ) := by dsimp only [v]; nlinarith only [hpi_hi, hs47, hc_ge2, hv_nn, Real.pi_pos]
+                have hbu : 1 - (Real.pi * u) ^ 2 / 6 + (Real.pi * u) ^ 4 / 120 ≤ 861 / 1000 :=
+                  (hpoly_le _ _ _ (by norm_num) hpu_lo hpu_hi (by norm_num)).trans (by norm_num)
+                have hbv : 1 - (Real.pi * v) ^ 2 / 6 + (Real.pi * v) ^ 4 / 120 ≤ 634 / 1000 :=
+                  (hpoly_le _ _ _ (by norm_num) hpv_lo hpv_hi (by norm_num)).trans (by norm_num)
+                have ha_le : |sincPi (c + s)| ≤ (861 / 1000 : ℝ) * (u / (c + s)) := by
+                  have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbu hu_nn) (by linarith only [hα_ge1] : 0 ≤ c + s)
+                  linarith only [hsin_u, this, show u * (861 / 1000 : ℝ) / (c + s) = (861 / 1000 : ℝ) * (u / (c + s)) by ring]
+                have hb_le : |sincPi (c - s)| ≤ (634 / 1000 : ℝ) * (v / (c - s)) := by
+                  have := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbv hv_nn) (by linarith only [hβ_pos] : 0 ≤ c - s)
+                  linarith only [hsin_v, this, show v * (634 / 1000 : ℝ) / (c - s) = (634 / 1000 : ℝ) * (v / (c - s)) by ring]
+                have hprod := mul_le_mul ha_le hb_le (abs_nonneg _) (by positivity)
+                have hcs_lo : (55 / 100 : ℝ) ≤ c ^ 2 - s ^ 2 := by nlinarith only [hcs_diff, hs47, hb.1]
+                have hdiv_le : s ^ 2 / (c ^ 2 - s ^ 2) ≤ s ^ 2 / (55 / 100 : ℝ) :=
+                  div_le_div_of_nonneg_left (sq_nonneg s) (by norm_num) hcs_lo
+                nlinarith only [hprod, huv_le, hdiv_le, sq_nonneg s]
+      · push Not at hs47
+        have hα_ge : (132 / 100 : ℝ) ≤ c + s := by
+          by_cases hs54 : s ≤ 54 / 100
+          · have hc54 : (841 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs54, hc_ge, hb.1]
+            have hsq : (132 / 100 : ℝ) ^ 2 ≤ (c + s) ^ 2 := by
+              have : (c + s) ^ 2 = 1 + 2 * c * s := by nlinarith only [hcs_sq]
+              nlinarith only [this, hc54, hs47]
+            nlinarith only [hsq, hα_ge1]
+          · push Not at hs54
+            have hsq : (132 / 100 : ℝ) ^ 2 ≤ (c + s) ^ 2 := by
+              have : (c + s) ^ 2 = 1 + 2 * c * s := by nlinarith only [hcs_sq]
+              nlinarith only [this, hc_ge, hs54]
+            nlinarith only [hsq, hα_ge1]
+        have hsinc_α_hi : |sincPi (c + s)| ≤ 242 / 1000 := by
+          unfold sincPi; simp only [show c + s ≠ 0 by linarith only [hα_ge], ↓reduceIte]
+          rw [abs_div, abs_of_pos (mul_pos Real.pi_pos (by linarith only [hα_ge]))]
+          calc |Real.sin (Real.pi * (c + s))| / (Real.pi * (c + s))
+              ≤ 1 / ((314 / 100 : ℝ) * (132 / 100 : ℝ)) :=
+                div_le_div₀ zero_le_one (Real.abs_sin_le_one _) (by norm_num) (by nlinarith only [hpi_lo, hα_ge])
+            _ ≤ 242 / 1000 := by norm_num
+        have hmul := mul_le_mul hsinc_α_hi (abs_sincPi_le_one (c - s)) (abs_nonneg _) (by norm_num)
+        nlinarith only [hmul, hs47]
   · intro hθ_small
     by_cases hs0 : s = 0
     · have hθ0 : θ = 0 := by dsimp only [θ, unsignedTilt]; rw [show sinTilt α = 0 from hs0, Real.arcsin_zero]
@@ -1377,27 +1590,24 @@ theorem mDiag_bounds (α : ℝ) :
       have hc1 : cosTilt α = 1 := by nlinarith only [hcs_sq, hc_ge, hs0]
       rw [hc1, show sinTilt α = 0 from hs0]; norm_num [sincPi, Real.sin_pi]
     · have hs_pos : 0 < s := lt_of_le_of_ne hb.1 (Ne.symm hs0)
-      have hs_small : s ≤ 1 / 100 := le_trans hθ.2.2.2.2.1 hθ_small
-      have h1mc_le : 1 - c ≤ (1 / 100 : ℝ) * s := by nlinarith only [h1mc.2, hs_small, hb.1]
+      have hs_small : s ≤ 1 / 20 := le_trans hθ.2.2.2.2.1 hθ_small
+      have h1mc_le : 1 - c ≤ (1 / 20 : ℝ) * s := by nlinarith only [h1mc.2, hs_small, hb.1]
       have hα_gt : 1 < c + s := by linarith only [h1mc_le, hs_pos]
       have hβ_ge : 1 / 2 ≤ c - s := by linarith only [hc_ge, hs_small]
       set u := c + s - 1
       set v := 1 - (c - s)
-      have hu_lo : (99 / 100 : ℝ) * s ≤ u := by dsimp only [u]; linarith only [h1mc_le]
-      have hu_hi : u ≤ s := by dsimp only [u]; linarith only [hb.2.2.2]
-      have hv_lo : s ≤ v := by dsimp only [v]; linarith only [hb.2.2.2]
-      have hv_hi : v ≤ (101 / 100 : ℝ) * s := by dsimp only [v]; linarith only [h1mc_le]
-      have hpi : 3 < Real.pi ∧ Real.pi < 3.15 := ⟨Real.pi_gt_three, lt_trans Real.pi_lt_d4 (by norm_num)⟩
-      have hsin_lb : ∀ t : ℝ, 0 ≤ t → t ≤ 1 / 10 → (9 / 10 : ℝ) * t ≤ Real.sin t := fun t ht0 ht1 => by
+      have hu_nn : 0 ≤ u := by dsimp only [u]; linarith only [hα_gt]
+      have hv_nn : 0 ≤ v := by dsimp only [v]; linarith only [hb.2.2.2, hs_pos]
+      have hu_hi : u ≤ 1 / 20 := by dsimp only [u]; linarith only [hb.2.2.2, hs_small]
+      have hv_hi : v ≤ 53 / 1000 := by dsimp only [v]; nlinarith only [h1mc_le, hs_small, hb.1]
+      have hsin_lb : ∀ t : ℝ, 0 ≤ t → t ≤ 17 / 100 → (995 / 1000 : ℝ) * t ≤ Real.sin t := fun t ht0 ht1 => by
         rcases eq_or_lt_of_le ht0 with rfl | htpos
         · simp
         · have := Real.sin_gt_sub_cube htpos; nlinarith only [this, htpos, ht1, sq_nonneg t]
-      have hu_nn : 0 ≤ u := by linarith only [hu_lo, hs_pos]
-      have hv_nn : 0 ≤ v := by linarith only [hv_lo, hs_pos]
-      have hsin_u : (9 / 10 : ℝ) * (Real.pi * u) ≤ Real.sin (Real.pi * u) :=
-        hsin_lb (Real.pi * u) (mul_nonneg Real.pi_pos.le hu_nn) (by nlinarith only [hpi.2, hu_hi, hs_small, hb.1, Real.pi_pos])
-      have hsin_v : (9 / 10 : ℝ) * (Real.pi * v) ≤ Real.sin (Real.pi * v) :=
-        hsin_lb (Real.pi * v) (mul_nonneg Real.pi_pos.le hv_nn) (by nlinarith only [hpi.2, hv_hi, hs_small, hb.1, Real.pi_pos])
+      have hsin_u : (995 / 1000 : ℝ) * (Real.pi * u) ≤ Real.sin (Real.pi * u) :=
+        hsin_lb (Real.pi * u) (mul_nonneg Real.pi_pos.le hu_nn) (by nlinarith only [hpi_hi, hu_hi, Real.pi_pos])
+      have hsin_v : (995 / 1000 : ℝ) * (Real.pi * v) ≤ Real.sin (Real.pi * v) :=
+        hsin_lb (Real.pi * v) (mul_nonneg Real.pi_pos.le hv_nn) (by nlinarith only [hpi_hi, hv_hi, Real.pi_pos])
       have hsinc_u_eq : sincPi (c + s) = -Real.sin (Real.pi * u) / (Real.pi * (c + s)) := by
         unfold sincPi; simp only [show c + s ≠ 0 by linarith only [hα_gt], ↓reduceIte]
         have harg : Real.pi * (c + s) = Real.pi * u + Real.pi := by dsimp only [u]; ring
@@ -1406,30 +1616,38 @@ theorem mDiag_bounds (α : ℝ) :
         unfold sincPi; simp only [show c - s ≠ 0 by linarith only [hβ_ge], ↓reduceIte]
         have harg : Real.pi * (c - s) = Real.pi - Real.pi * v := by dsimp only [v]; ring
         rw [harg, Real.sin_pi_sub]
-      have hα_hi : c + s ≤ 11 / 10 := by linarith only [hb.2.2.2, hs_small]
-      have hβ_hi : c - s ≤ 1 := by linarith only [hb.2.2.2, hb.1]
-      have hval_u : (8 / 10 : ℝ) * s ≤ Real.sin (Real.pi * u) / (Real.pi * (c + s)) := by
+      have hval_u : (995 / 1000 : ℝ) * (u / (c + s)) ≤ Real.sin (Real.pi * u) / (Real.pi * (c + s)) := by
         rw [le_div_iff₀ (mul_pos Real.pi_pos (by linarith only [hα_gt]))]
-        have h0 : (8 / 10 : ℝ) * s * (c + s) ≤ (9 / 10 : ℝ) * u := by nlinarith only [hα_hi, hu_lo, hs_pos]
-        have h1 : (8 / 10 : ℝ) * s * (Real.pi * (c + s)) ≤ (9 / 10 : ℝ) * (Real.pi * u) := by
-          have := mul_le_mul_of_nonneg_left h0 Real.pi_pos.le; linarith only [this]
+        have h1 : (995 / 1000 : ℝ) * (u / (c + s)) * (Real.pi * (c + s)) = (995 / 1000 : ℝ) * (Real.pi * u) := by
+          field_simp [(by linarith only [hα_gt] : c + s ≠ 0)]
         linarith only [h1, hsin_u]
-      have hval_v : (9 / 10 : ℝ) * s ≤ Real.sin (Real.pi * v) / (Real.pi * (c - s)) := by
+      have hval_v : (995 / 1000 : ℝ) * (v / (c - s)) ≤ Real.sin (Real.pi * v) / (Real.pi * (c - s)) := by
         rw [le_div_iff₀ (mul_pos Real.pi_pos (by linarith only [hβ_ge]))]
-        have h0 : (9 / 10 : ℝ) * s * (c - s) ≤ (9 / 10 : ℝ) * v := by nlinarith only [hβ_hi, hv_lo, hs_pos]
-        have h1 : (9 / 10 : ℝ) * s * (Real.pi * (c - s)) ≤ (9 / 10 : ℝ) * (Real.pi * v) := by
-          have := mul_le_mul_of_nonneg_left h0 Real.pi_pos.le; linarith only [this]
+        have h1 : (995 / 1000 : ℝ) * (v / (c - s)) * (Real.pi * (c - s)) = (995 / 1000 : ℝ) * (Real.pi * v) := by
+          field_simp [(by linarith only [hβ_ge] : c - s ≠ 0)]
         linarith only [h1, hsin_v]
-      have hprod : (72 / 100 : ℝ) * s ^ 2 ≤
+      have huv_ge : (997 / 1000 : ℝ) * s ^ 2 ≤ (u / (c + s)) * (v / (c - s)) := by
+        have hcs_pos' : 0 < c ^ 2 - s ^ 2 := by nlinarith only [hcs_sq, hs_small, hb.1]
+        have heq : (u / (c + s)) * (v / (c - s)) = (s ^ 2 - (1 - c) ^ 2) / (c ^ 2 - s ^ 2) := by
+          dsimp only [u, v]
+          field_simp [(by linarith only [hα_gt] : c + s ≠ 0), (by linarith only [hβ_ge] : c - s ≠ 0), hcs_pos'.ne']
+          ring
+        rw [heq, le_div_iff₀ hcs_pos']
+        have hcs1 : c ^ 2 - s ^ 2 ≤ 1 := by nlinarith only [hcs_sq, sq_nonneg s]
+        have h1mc_sq : (1 - c) ^ 2 ≤ (1 / 400 : ℝ) * s ^ 2 := by nlinarith only [h1mc.1, h1mc_le, hs_pos]
+        nlinarith only [hcs1, h1mc_sq, sq_nonneg s]
+      have hprod : (985 / 1000 : ℝ) * s ^ 2 ≤
           (Real.sin (Real.pi * u) / (Real.pi * (c + s))) * (Real.sin (Real.pi * v) / (Real.pi * (c - s))) := by
-        have hnn_v : 0 ≤ Real.sin (Real.pi * v) / (Real.pi * (c - s)) := le_trans (by positivity) hval_v
-        have := mul_le_mul hval_u hval_v (by positivity) (le_trans (by positivity) hval_u)
-        linarith only [this, show ((8 / 10 : ℝ) * s) * ((9 / 10 : ℝ) * s) = (72 / 100 : ℝ) * s ^ 2 by ring]
-      have hs_ge_θ : (9 / 10 : ℝ) * θ ≤ s := by
-        rw [← hθ.2.2.1]; exact hsin_lb θ hθ.1 (by linarith only [hθ_small])
-      have hs2_ge : (81 / 100 : ℝ) * θ ^ 2 ≤ s ^ 2 := by
+        have h1 := mul_le_mul hval_u hval_v (by positivity) (le_trans (by positivity) hval_u)
+        nlinarith only [h1, huv_ge, sq_nonneg s]
+      have hs_ge_θ : (999 / 1000 : ℝ) * θ ≤ s := by
+        rw [← hθ.2.2.1]
+        rcases eq_or_lt_of_le hθ.1 with h0 | hpos
+        · rw [← h0]; simp
+        · have := Real.sin_gt_sub_cube hpos; nlinarith only [this, hpos, hθ_small, sq_nonneg θ]
+      have hs2_ge : (998 / 1000 : ℝ) * θ ^ 2 ≤ s ^ 2 := by
         have := pow_le_pow_left₀ (mul_nonneg (by norm_num) hθ.1) hs_ge_θ 2
-        linarith only [this, show ((9 / 10 : ℝ) * θ) ^ 2 = (81 / 100 : ℝ) * θ ^ 2 by ring]
+        nlinarith only [this, sq_nonneg θ]
       unfold mDiag; rw [hsinc_u_eq, hsinc_v_eq, neg_div, neg_mul]
       nlinarith only [hprod, hs2_ge, sq_nonneg θ]
 
@@ -1515,9 +1733,9 @@ theorem integral_H12_openRegion_exact (δ : ℝ) (q : UnitSquare) :
     rw [heq, mul_comm, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re, mul_comm]
   rw [hre1, hre2]; ring
 
-/-- Quadratic upper bound on `|∫_q H12_kernel δ|`. -/
-theorem H12_square_abs_le (δ : ℝ) (q : UnitSquare) :
-    |∫ x in q.openRegion, H12_kernel δ x| ≤ 6 * (unsignedTilt q.angle) ^ 2 := by
+/-- Sharp quadratic upper bound on `|∫_q H12_kernel δ|` in terms of `(sinTilt q.angle)^2`. -/
+theorem H12_square_abs_sinTilt_le (δ : ℝ) (q : UnitSquare) :
+    |∫ x in q.openRegion, H12_kernel δ x| ≤ (11 / 10 : ℝ) * (sinTilt q.angle) ^ 2 := by
   rw [integral_H12_openRegion_exact δ q, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
   have hcos : |Real.cos (2 * Real.pi * (q.center 0 - q.center 1)) +
       Real.cos (2 * Real.pi * (q.center 0 + q.center 1 + δ))| ≤ 2 := by
@@ -1527,12 +1745,20 @@ theorem H12_square_abs_le (δ : ℝ) (q : UnitSquare) :
   have hm := (mDiag_bounds q.angle).1
   nlinarith only [hcos, hm, abs_nonneg (mDiag q.angle)]
 
-/-- Near-lattice positivity of `-∫_q H12_kernel δ` for `δ ∈ (0, 35/100]` and `unsignedTilt q.angle ≤ 1/100`. -/
+/-- Quadratic upper bound on `|∫_q H12_kernel δ|`. -/
+theorem H12_square_abs_le (δ : ℝ) (q : UnitSquare) :
+    |∫ x in q.openRegion, H12_kernel δ x| ≤ (11 / 10 : ℝ) * (unsignedTilt q.angle) ^ 2 := by
+  have h1 := H12_square_abs_sinTilt_le δ q
+  have hsq : (sinTilt q.angle) ^ 2 ≤ (unsignedTilt q.angle) ^ 2 :=
+    pow_le_pow_left₀ (sinTilt_bounds q.angle).1 (unsignedTilt_bounds q.angle).2.2.2.2.1 2
+  linarith only [h1, hsq]
+
+/-- Near-lattice positivity of `-∫_q H12_kernel δ` for `δ ∈ (0, 35/100]` and `unsignedTilt q.angle ≤ 1/20`. -/
 theorem H12_square_pos {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 35 / 100) (q : UnitSquare)
-    (hθ : unsignedTilt q.angle ≤ 1 / 100)
+    (hθ : unsignedTilt q.angle ≤ 1 / 20)
     (hc0 : ∃ m0 : ℤ, |q.center 0 - ((m0 : ℝ) + 1 / 2)| ≤ 3 / 100)
     (hc1 : ∃ m1 : ℤ, |q.center 1 - ((m1 : ℝ) + 1 / 2)| ≤ 3 / 100) :
-    (23 / 1000 : ℝ) * (unsignedTilt q.angle) ^ 2 ≤ -(∫ x in q.openRegion, H12_kernel δ x) := by
+    (3 / 40 : ℝ) * (unsignedTilt q.angle) ^ 2 ≤ -(∫ x in q.openRegion, H12_kernel δ x) := by
   rw [integral_H12_openRegion_exact δ q]
   have htrig : (1 / 2 : ℝ) * (Real.cos (2 * Real.pi * (q.center 0 - q.center 1)) +
       Real.cos (2 * Real.pi * (q.center 0 + q.center 1 + δ))) =
@@ -1546,10 +1772,10 @@ theorem H12_square_pos {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 35 / 100) (q : 
     rw [h2] at hc1; rw [h1] at hc2; linarith only [hc1, hc2]
   rw [htrig]
   have hcos_neg : ∀ (c : ℝ), (∃ m : ℤ, |c - ((m : ℝ) + 1 / 2)| ≤ 3 / 100) →
-      Real.cos (2 * Real.pi * (c + δ / 2)) ≤ -(22 / 100 : ℝ) := by
+      Real.cos (2 * Real.pi * (c + δ / 2)) ≤ -(277 / 1000 : ℝ) := by
     rintro c ⟨m, hm⟩
     let t := c - ((m : ℝ) + 1 / 2) + δ / 2
-    have ht_abs : |t| ≤ 21 / 100 := by
+    have ht_abs : |t| ≤ 205 / 1000 := by
       have h1 := abs_add_le (c - ((m : ℝ) + 1 / 2)) (δ / 2)
       rw [abs_of_pos (by linarith only [hδ0] : 0 < δ / 2)] at h1; dsimp only [t]; linarith only [h1, hm, hδ1]
     have harg : 2 * Real.pi * (c + δ / 2) = 2 * Real.pi * t + Real.pi + m * (2 * Real.pi) := by
@@ -1558,7 +1784,7 @@ theorem H12_square_pos {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 35 / 100) (q : 
     have hpi_lo : 3.1415 < Real.pi := Real.pi_gt_d4
     have hpi_hi : Real.pi < 3.1416 := Real.pi_lt_d4
     set x := |2 * Real.pi * t|
-    have hx_le : x ≤ 132 / 100 := by
+    have hx_le : x ≤ 1289 / 1000 := by
       dsimp only [x]; rw [abs_mul, abs_of_pos (by positivity : 0 < 2 * Real.pi)]; nlinarith only [hpi_hi, ht_abs, abs_nonneg t]
     have hcos_eq : Real.cos (2 * Real.pi * t) = Real.sin (Real.pi / 2 - x) := by
       rw [Real.sin_pi_div_two_sub]; dsimp only [x]
@@ -1566,25 +1792,27 @@ theorem H12_square_pos {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 35 / 100) (q : 
       · rw [abs_of_nonneg h]
       · rw [abs_of_nonpos h, Real.cos_neg]
     set y := Real.pi / 2 - x
-    have hy_lo : (25 / 100 : ℝ) ≤ y := by dsimp only [y]; linarith only [hpi_lo, hx_le]
-    have hsin_y : (22 / 100 : ℝ) ≤ Real.sin y := by
-      by_cases hy1 : y ≤ 1
+    have hy_lo : (2817 / 10000 : ℝ) ≤ y := by dsimp only [y]; linarith only [hpi_lo, hx_le]
+    have hsin_y : (277 / 1000 : ℝ) ≤ Real.sin y := by
+      by_cases hy1 : y ≤ 31 / 100
       · have hgt := Real.sin_gt_sub_cube (by linarith only [hy_lo] : 0 < y)
-        nlinarith only [hgt, hy_lo, hy1, sq_nonneg y]
+        have hy2 : y ^ 2 ≤ 1 / 10 := by nlinarith only [hy_lo, hy1]
+        have hy3 : y ^ 3 ≤ (1 / 10 : ℝ) * y := by nlinarith only [hy2, hy_lo]
+        linarith only [hgt, hy3, hy_lo]
       · push Not at hy1
-        have h1 : Real.sin 1 ≤ Real.sin y := Real.sin_le_sin_of_le_of_le_pi_div_two
+        have h1 : Real.sin (31 / 100) ≤ Real.sin y := Real.sin_le_sin_of_le_of_le_pi_div_two
           (by linarith only [hpi_lo]) (by dsimp only [y]; have : 0 ≤ x := abs_nonneg _; linarith only [this]) hy1.le
-        have h2 := Real.sin_gt_sub_cube zero_lt_one
+        have h2 := Real.sin_gt_sub_cube (by norm_num : (0 : ℝ) < 31 / 100)
         linarith only [h1, h2]
     rw [hcos_eq]; linarith only [hsin_y]
   have h0 := hcos_neg (q.center 0) hc0
   have h1 := hcos_neg (q.center 1) hc1
-  have hprod : (484 / 10000 : ℝ) ≤
+  have hprod : (76729 / 1000000 : ℝ) ≤
       Real.cos (2 * Real.pi * (q.center 0 + δ / 2)) * Real.cos (2 * Real.pi * (q.center 1 + δ / 2)) := by
     nlinarith only [h0, h1]
   have hm := (mDiag_bounds q.angle).2 hθ
-  have hm_neg : (1 / 2 : ℝ) * (unsignedTilt q.angle) ^ 2 ≤ -mDiag q.angle := by linarith only [hm]
-  have hmul : (484 / 10000 : ℝ) * ((1 / 2 : ℝ) * (unsignedTilt q.angle) ^ 2) ≤
+  have hm_neg : (98 / 100 : ℝ) * (unsignedTilt q.angle) ^ 2 ≤ -mDiag q.angle := by linarith only [hm]
+  have hmul : (76729 / 1000000 : ℝ) * ((98 / 100 : ℝ) * (unsignedTilt q.angle) ^ 2) ≤
       (Real.cos (2 * Real.pi * (q.center 0 + δ / 2)) * Real.cos (2 * Real.pi * (q.center 1 + δ / 2))) * (-mDiag q.angle) :=
     mul_le_mul hprod hm_neg (by positivity) (by linarith only [hprod])
   nlinarith only [hmul, sq_nonneg (unsignedTilt q.angle)]
@@ -1593,7 +1821,7 @@ theorem H12_square_pos {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 35 / 100) (q : 
 theorem openRegion_lin_moment_cexp_le (q : UnitSquare) (s1 s2 : ℝ) (hs1 : |s1| = 1) (hs2 : |s2| = 1) (a : Fin 2) :
     ‖∫ x in q.openRegion, ((x a - q.center a : ℝ) : ℂ) *
       Complex.exp (2 * Real.pi * (s1 * x 0 + s2 * x 1) * Complex.I)‖ ≤
-      (7 / 4 : ℝ) * sinTilt q.angle := by
+      (5 / 8 : ℝ) * sinTilt q.angle := by
   let e := rigidEquiv q.center (signedTilt q.angle)
   have he_mp := rigidEquiv_measurePreserving q.center (signedTilt q.angle)
   have hsp := signedTilt_props q.angle
@@ -1730,7 +1958,7 @@ theorem openRegion_lin_moment_cexp_le (q : UnitSquare) (s1 s2 : ℝ) (hs1 : |s1|
       rw [abs_of_nonneg hc_nn, abs_neg, habs]; exact ⟨hb.2.2.2, hs1'⟩
     · change |signedSin q.angle| ≤ 1 ∧ |cosTilt q.angle| ≤ 1
       rw [habs, abs_of_nonneg hc_nn]; exact ⟨hs1', hb.2.2.2⟩
-  have hsinc_sum : |sincPi α| + |sincPi β| ≤ 7 * sinTilt q.angle := by
+  have hsinc_sum : |sincPi α| + |sincPi β| ≤ (5 / 2 : ℝ) * sinTilt q.angle := by
     have hcs_sq := cosTilt_sq_add_sinTilt_sq q.angle
     have hb := sinTilt_bounds q.angle
     have habs_s := abs_signedSin_eq q.angle
@@ -1740,29 +1968,135 @@ theorem openRegion_lin_moment_cexp_le (q : UnitSquare) (s1 s2 : ℝ) (hs1 : |s1|
           _ = 10 / 7 := Real.sqrt_sq (by norm_num)
       have h1 : (7 / 10 : ℝ) ≤ 1 / Real.sqrt 2 := by rw [le_div_iff₀ (Real.sqrt_pos.mpr (by norm_num))]; linarith only [hrt]
       linarith only [h1, hb.2.2.1]
+    have hpi_lo : (314 / 100 : ℝ) < Real.pi := lt_trans (by norm_num) Real.pi_gt_d4
     have hbound_pm : |sincPi (cosTilt q.angle + sinTilt q.angle)| + |sincPi (cosTilt q.angle - sinTilt q.angle)| ≤
-        7 * sinTilt q.angle := by
+        (5 / 2 : ℝ) * sinTilt q.angle := by
       set c := cosTilt q.angle; set s := sinTilt q.angle
-      have h1mc : 0 ≤ 1 - c ∧ 1 - c ≤ s ^ 2 := ⟨by linarith only [hb.2.2.2], by nlinarith only [hcs_sq, hc_ge]⟩
       have hα_ge1 : 1 ≤ c + s := by nlinarith only [hcs_sq, mul_nonneg (by linarith only [hc_ge] : 0 ≤ c) hb.1, hc_ge, hb.1]
-      have h1 : |sincPi (c + s)| ≤ s := by
-        have h := abs_sincPi_le_dist_one (by linarith only [hα_ge1] : 0 < c + s)
-        rw [abs_of_nonpos (by linarith only [hα_ge1] : 1 - (c + s) ≤ 0)] at h
-        have hdiv : (-(1 - (c + s))) / (c + s) ≤ -(1 - (c + s)) := div_le_self (by linarith only [hα_ge1]) hα_ge1
-        linarith only [h, hdiv, hb.2.2.2]
-      have h2 : |sincPi (c - s)| ≤ 6 * s := by
-        by_cases hs : s ≤ 1 / 2
-        · have hc_ge2 : (4 / 5 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs, hc_ge, hb.1]
-          have hβ_ge : (3 / 10 : ℝ) ≤ c - s := by linarith only [hc_ge2, hs]
-          have h := abs_sincPi_le_dist_one (by linarith only [hβ_ge] : 0 < c - s)
-          rw [abs_of_nonneg (by linarith only [hb.2.2.2, hb.1] : 0 ≤ 1 - (c - s))] at h
-          have hnum : 1 - (c - s) ≤ (3 / 2 : ℝ) * s := by nlinarith only [h1mc.2, hs, hb.1]
-          calc |sincPi (c - s)| ≤ (1 - (c - s)) / (c - s) := h
-            _ ≤ ((3 / 2 : ℝ) * s) / (3 / 10 : ℝ) := div_le_div₀ (mul_nonneg (by norm_num) hb.1) hnum (by norm_num) hβ_ge
-            _ = 5 * s := by ring
-            _ ≤ 6 * s := by linarith only [hb.1]
-        · push Not at hs; exact (abs_sincPi_le_one _).trans (by linarith only [hs])
-      linarith only [h1, h2]
+      have hsinc_pi : ∀ x : ℝ, 0 < x → |sincPi x| ≤ 1 / ((314 / 100 : ℝ) * x) := fun x hx => by
+        unfold sincPi; simp only [hx.ne', ↓reduceIte]
+        rw [abs_div, abs_of_pos (mul_pos Real.pi_pos hx)]
+        exact div_le_div₀ zero_le_one (Real.abs_sin_le_one _) (by positivity) (by nlinarith only [hpi_lo, hx])
+      by_cases hs28 : s ≤ 28 / 100
+      · have hc28 : (96 / 100 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs28, hc_ge, hb.1]
+        have hβ_ge : (68 / 100 : ℝ) ≤ c - s := by linarith only [hc28, hs28]
+        have h1mc' : 1 - c ≤ (15 / 100 : ℝ) * s := by
+          have hmul : (1 - c) * (1 + c) = s ^ 2 := by nlinarith only [hcs_sq]
+          nlinarith only [hmul, hc28, hs28, hb.1]
+        have hα_bd := abs_sincPi_le_dist_one (by linarith only [hα_ge1] : 0 < c + s)
+        rw [abs_of_nonpos (by linarith only [hα_ge1] : 1 - (c + s) ≤ 0)] at hα_bd
+        have hβ_bd := abs_sincPi_le_dist_one (by linarith only [hβ_ge] : 0 < c - s)
+        rw [abs_of_nonneg (by linarith only [hb.2.2.2, hb.1] : 0 ≤ 1 - (c - s))] at hβ_bd
+        by_cases hs21 : s ≤ 21 / 100
+        · have hc21 : (977 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs21, hc_ge, hb.1]
+          have hβ21 : (767 / 1000 : ℝ) ≤ c - s := by linarith only [hc21, hs21]
+          have h1mc21 : 1 - c ≤ (11 / 100 : ℝ) * s := by
+            have hmul : (1 - c) * (1 + c) = s ^ 2 := by nlinarith only [hcs_sq]
+            nlinarith only [hmul, hc21, hs21, hb.1]
+          have h1 : |sincPi (c + s)| ≤ s := by
+            have hd := div_le_self (by linarith only [hα_ge1] : 0 ≤ -(1 - (c + s))) hα_ge1
+            linarith only [hα_bd, hd, hb.2.2.2]
+          have h2 : |sincPi (c - s)| ≤ (145 / 100 : ℝ) * s := by
+            calc |sincPi (c - s)| ≤ (1 - (c - s)) / (c - s) := hβ_bd
+              _ ≤ ((111 / 100 : ℝ) * s) / (767 / 1000 : ℝ) :=
+                  div_le_div₀ (mul_nonneg (by norm_num) hb.1) (by linarith only [h1mc21]) (by norm_num) hβ21
+              _ ≤ (145 / 100 : ℝ) * s := by linarith only [hb.1]
+          linarith only [h1, h2, hb.1]
+        · push Not at hs21
+          have hα_lo : (117 / 100 : ℝ) ≤ c + s := by linarith only [hc28, hs21]
+          have h1mc_lo : (105 / 1000 : ℝ) * s ≤ 1 - c := by
+            have hmul : (1 - c) * (1 + c) = s ^ 2 := by nlinarith only [hcs_sq]
+            nlinarith only [hmul, hb.2.2.2, hs21, hb.1]
+          have h1 : |sincPi (c + s)| ≤ (77 / 100 : ℝ) * s := by
+            calc |sincPi (c + s)| ≤ (-(1 - (c + s))) / (c + s) := hα_bd
+              _ ≤ ((895 / 1000 : ℝ) * s) / (117 / 100 : ℝ) :=
+                  div_le_div₀ (mul_nonneg (by norm_num) hb.1) (by linarith only [h1mc_lo]) (by norm_num) hα_lo
+              _ ≤ (77 / 100 : ℝ) * s := by linarith only [hb.1]
+          have h2 : |sincPi (c - s)| ≤ (170 / 100 : ℝ) * s := by
+            calc |sincPi (c - s)| ≤ (1 - (c - s)) / (c - s) := hβ_bd
+              _ ≤ ((115 / 100 : ℝ) * s) / (68 / 100 : ℝ) :=
+                  div_le_div₀ (mul_nonneg (by norm_num) hb.1) (by linarith only [h1mc']) (by norm_num) hβ_ge
+              _ ≤ (170 / 100 : ℝ) * s := by linarith only [hb.1]
+          linarith only [h1, h2, hb.1]
+      · push Not at hs28
+        have h1mc_lo : s ^ 2 / 2 ≤ 1 - c := by
+          have hmul : (1 - c) * (1 + c) = s ^ 2 := by nlinarith only [hcs_sq]
+          nlinarith only [hmul, hb.2.2.2, hc_ge]
+        by_cases hs30 : s ≤ 30 / 100
+        · have hc30 : (953 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs30, hc_ge, hb.1]
+          have hα_lo : (1233 / 1000 : ℝ) ≤ c + s := by linarith only [hc30, hs28]
+          have hβ_lo : (653 / 1000 : ℝ) ≤ c - s := by linarith only [hc30, hs30]
+          have hα_bd := abs_sincPi_le_dist_one (by linarith only [hα_lo] : 0 < c + s)
+          rw [abs_of_nonpos (by linarith only [hα_ge1] : 1 - (c + s) ≤ 0)] at hα_bd
+          have h1 : |sincPi (c + s)| ≤ 212 / 1000 :=
+            calc |sincPi (c + s)| ≤ (-(1 - (c + s))) / (c + s) := hα_bd
+              _ ≤ (261 / 1000 : ℝ) / (1233 / 1000) :=
+                  div_le_div₀ (by norm_num) (by nlinarith only [h1mc_lo, hs28, hs30]) (by norm_num) hα_lo
+              _ ≤ 212 / 1000 := by norm_num
+          have h2 : |sincPi (c - s)| ≤ 488 / 1000 :=
+            (hsinc_pi (c - s) (by linarith only [hβ_lo])).trans (by rw [div_le_iff₀ (by linarith only [hβ_lo])]; linarith only [hβ_lo])
+          linarith only [h1, h2, hs28]
+        · push Not at hs30
+          by_cases hs33 : s ≤ 33 / 100
+          · have hc33 : (943 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs33, hc_ge, hb.1]
+            have hα_lo : (1243 / 1000 : ℝ) ≤ c + s := by linarith only [hc33, hs30]
+            have hβ_lo : (613 / 1000 : ℝ) ≤ c - s := by linarith only [hc33, hs33]
+            have hα_bd := abs_sincPi_le_dist_one (by linarith only [hα_lo] : 0 < c + s)
+            rw [abs_of_nonpos (by linarith only [hα_ge1] : 1 - (c + s) ≤ 0)] at hα_bd
+            have h1 : |sincPi (c + s)| ≤ 230 / 1000 :=
+              calc |sincPi (c + s)| ≤ (-(1 - (c + s))) / (c + s) := hα_bd
+                _ ≤ (285 / 1000 : ℝ) / (1243 / 1000) :=
+                    div_le_div₀ (by norm_num) (by nlinarith only [h1mc_lo, hs30, hs33]) (by norm_num) hα_lo
+                _ ≤ 230 / 1000 := by norm_num
+            have h2 : |sincPi (c - s)| ≤ 520 / 1000 :=
+              (hsinc_pi (c - s) (by linarith only [hβ_lo])).trans (by rw [div_le_iff₀ (by linarith only [hβ_lo])]; linarith only [hβ_lo])
+            linarith only [h1, h2, hs30]
+          · push Not at hs33
+            by_cases hs37 : s ≤ 37 / 100
+            · have hc37 : (929 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs37, hc_ge, hb.1]
+              have hα_lo : (1259 / 1000 : ℝ) ≤ c + s := by linarith only [hc37, hs33]
+              have hβ_lo : (559 / 1000 : ℝ) ≤ c - s := by linarith only [hc37, hs37]
+              have h1 : |sincPi (c + s)| ≤ 254 / 1000 :=
+                (hsinc_pi (c + s) (by linarith only [hα_lo])).trans (by rw [div_le_iff₀ (by linarith only [hα_lo])]; linarith only [hα_lo])
+              have h2 : |sincPi (c - s)| ≤ 570 / 1000 :=
+                (hsinc_pi (c - s) (by linarith only [hβ_lo])).trans (by rw [div_le_iff₀ (by linarith only [hβ_lo])]; linarith only [hβ_lo])
+              linarith only [h1, h2, hs33]
+            · push Not at hs37
+              by_cases hs42 : s ≤ 42 / 100
+              · have hc42 : (907 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs42, hc_ge, hb.1]
+                have hα_lo : (1277 / 1000 : ℝ) ≤ c + s := by linarith only [hc42, hs37]
+                have hβ_lo : (487 / 1000 : ℝ) ≤ c - s := by linarith only [hc42, hs42]
+                have h1 : |sincPi (c + s)| ≤ 250 / 1000 :=
+                  (hsinc_pi (c + s) (by linarith only [hα_lo])).trans (by rw [div_le_iff₀ (by linarith only [hα_lo])]; linarith only [hα_lo])
+                have h2 : |sincPi (c - s)| ≤ 654 / 1000 :=
+                  (hsinc_pi (c - s) (by linarith only [hβ_lo])).trans (by rw [div_le_iff₀ (by linarith only [hβ_lo])]; linarith only [hβ_lo])
+                linarith only [h1, h2, hs37]
+              · push Not at hs42
+                by_cases hs47 : s ≤ 47 / 100
+                · have hc47 : (882 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs47, hc_ge, hb.1]
+                  have hα_lo : (1302 / 1000 : ℝ) ≤ c + s := by linarith only [hc47, hs42]
+                  have hβ_lo : (412 / 1000 : ℝ) ≤ c - s := by linarith only [hc47, hs47]
+                  have h1 : |sincPi (c + s)| ≤ 245 / 1000 :=
+                    (hsinc_pi (c + s) (by linarith only [hα_lo])).trans (by rw [div_le_iff₀ (by linarith only [hα_lo])]; linarith only [hα_lo])
+                  have h2 : |sincPi (c - s)| ≤ 773 / 1000 :=
+                    (hsinc_pi (c - s) (by linarith only [hβ_lo])).trans (by rw [div_le_iff₀ (by linarith only [hβ_lo])]; linarith only [hβ_lo])
+                  linarith only [h1, h2, hs42]
+                · push Not at hs47
+                  by_cases hs51 : s ≤ 51 / 100
+                  · have hc51 : (860 / 1000 : ℝ) ≤ c := by nlinarith only [hcs_sq, hs51, hc_ge, hb.1]
+                    have hα_lo : (1330 / 1000 : ℝ) ≤ c + s := by linarith only [hc51, hs47]
+                    have hβ_lo : (350 / 1000 : ℝ) ≤ c - s := by linarith only [hc51, hs51]
+                    have h1 : |sincPi (c + s)| ≤ 240 / 1000 :=
+                      (hsinc_pi (c + s) (by linarith only [hα_lo])).trans (by rw [div_le_iff₀ (by linarith only [hα_lo])]; linarith only [hα_lo])
+                    have h2 : |sincPi (c - s)| ≤ 910 / 1000 :=
+                      (hsinc_pi (c - s) (by linarith only [hβ_lo])).trans (by rw [div_le_iff₀ (by linarith only [hβ_lo])]; linarith only [hβ_lo])
+                    linarith only [h1, h2, hs47]
+                  · push Not at hs51
+                    have hα_lo : (121 / 100 : ℝ) ≤ c + s := by linarith only [hc_ge, hs51]
+                    have h1 : |sincPi (c + s)| ≤ 264 / 1000 :=
+                      (hsinc_pi (c + s) (by linarith only [hα_lo])).trans (by rw [div_le_iff₀ (by linarith only [hα_lo])]; linarith only [hα_lo])
+                    have h2 : |sincPi (c - s)| ≤ 1 := abs_sincPi_le_one _
+                    linarith only [h1, h2, hs51]
     rcases eq_or_eq_neg_of_abs_eq hs1 with rfl | rfl <;> rcases eq_or_eq_neg_of_abs_eq hs2 with rfl | rfl <;>
       rcases le_total 0 (signedSin q.angle) with hs | hs
     · have hse : signedSin q.angle = sinTilt q.angle := by rw [← habs_s, abs_of_nonneg hs]
@@ -1812,11 +2146,11 @@ theorem openRegion_lin_moment_cexp_le (q : UnitSquare) (s1 s2 : ℝ) (hs1 : |s1|
           (mul_le_mul hw_le.1 (mul_le_mul_of_nonneg_right (hI1d_bd α) (abs_nonneg _)) (by positivity) zero_le_one)
           (mul_le_mul hw_le.2 (mul_le_mul_of_nonneg_left (hI1d_bd β) (abs_nonneg _)) (by positivity) zero_le_one)
     _ = (1 / 4 : ℝ) * (|sincPi α| + |sincPi β|) := by ring
-    _ ≤ (7 / 4 : ℝ) * sinTilt q.angle := by linarith only [hsinc_sum]
+    _ ≤ (5 / 8 : ℝ) * sinTilt q.angle := by linarith only [hsinc_sum]
 
 /-- Linear moment bound for `H12_kernel` on a rotated unit square. -/
 theorem H12_square_lin_moment_le (δ : ℝ) (q : UnitSquare) (a : Fin 2) :
-    |∫ x in q.openRegion, (x a - q.center a) * H12_kernel δ x| ≤ (7 / 4 : ℝ) * sinTilt q.angle := by
+    |∫ x in q.openRegion, (x a - q.center a) * H12_kernel δ x| ≤ (5 / 8 : ℝ) * sinTilt q.angle := by
   have hpt : ∀ x : Fin 2 → ℝ, (x a - q.center a) * H12_kernel δ x =
       (1 / 2 : ℝ) * (Complex.re (((x a - q.center a : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (1 * x 0 + (-1) * x 1) * Complex.I)) +
         Complex.re (Complex.exp (2 * Real.pi * δ * Complex.I) *
@@ -1876,16 +2210,16 @@ theorem H12_square_lin_moment_le (δ : ℝ) (q : UnitSquare) (a : Fin 2) :
           ∫ x in q.openRegion, ((x a - q.center a : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (1 * x 0 + 1 * x 1) * Complex.I)).re from by
       rw [← integral_const_mul]; exact Complex.reCLM.integral_comp_comm (hi_p1.const_mul _)]
   have hb1 : ‖∫ x in q.openRegion, ((x a - q.center a : ℝ) : ℂ) *
-      Complex.exp (2 * Real.pi * (1 * x 0 + -1 * x 1) * Complex.I)‖ ≤ (7 / 4 : ℝ) * sinTilt q.angle := by
+      Complex.exp (2 * Real.pi * (1 * x 0 + -1 * x 1) * Complex.I)‖ ≤ (5 / 8 : ℝ) * sinTilt q.angle := by
     simpa only [Complex.ofReal_one, Complex.ofReal_neg] using openRegion_lin_moment_cexp_le q 1 (-1) (by norm_num) (by norm_num) a
   have hb2 : ‖∫ x in q.openRegion, ((x a - q.center a : ℝ) : ℂ) *
-      Complex.exp (2 * Real.pi * (1 * x 0 + 1 * x 1) * Complex.I)‖ ≤ (7 / 4 : ℝ) * sinTilt q.angle := by
+      Complex.exp (2 * Real.pi * (1 * x 0 + 1 * x 1) * Complex.I)‖ ≤ (5 / 8 : ℝ) * sinTilt q.angle := by
     simpa only [Complex.ofReal_one] using openRegion_lin_moment_cexp_le q 1 1 (by norm_num) (by norm_num) a
   have hre1 : |(∫ x in q.openRegion, ((x a - q.center a : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (1 * x 0 + -1 * x 1) * Complex.I)).re| ≤
-      (7 / 4 : ℝ) * sinTilt q.angle := (Complex.abs_re_le_norm _).trans hb1
+      (5 / 8 : ℝ) * sinTilt q.angle := (Complex.abs_re_le_norm _).trans hb1
   have hre2 : |(Complex.exp (2 * Real.pi * δ * Complex.I) *
       ∫ x in q.openRegion, ((x a - q.center a : ℝ) : ℂ) * Complex.exp (2 * Real.pi * (1 * x 0 + 1 * x 1) * Complex.I)).re| ≤
-      (7 / 4 : ℝ) * sinTilt q.angle := by
+      (5 / 8 : ℝ) * sinTilt q.angle := by
     refine (Complex.abs_re_le_norm _).trans ?_
     rw [norm_mul]
     have h1 : ‖Complex.exp (2 * Real.pi * δ * Complex.I)‖ = 1 := by

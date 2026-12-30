@@ -16,10 +16,14 @@ Combines the constructive upper bound (`SquarePacking.UpperBound`) and the match
   positive rational constants `c_lb` and `C_ub`;
 - `main_three_phase_packing_theorem`: direct packing-level form combining the universal lower
   bound (`∀ P`) and constructive upper bound (`∃ P`);
-- One-sided and endpoint bounds exported in `SquarePacking`:
+- One-sided, all-real, and standard-deficiency bounds exported in `SquarePacking`:
   `three_phase_lower_bound`, `three_phase_upper_bound`, `minWastedArea_three_phase_lb`,
   `minWastedArea_three_phase_ub`, `minWastedArea_three_eighths_lb`,
-  `minWastedArea_three_fifths_lb`, `explicit_three_fifths_ub`, and `minWastedArea_three_fifths_ub`.
+  `minWastedArea_three_fifths_lb`, `minWastedArea_half_int_three_fifths_lb`,
+  `explicit_three_fifths_ub`, `minWastedArea_three_fifths_ub`,
+  `explicit_three_fifths_ub_all_real`, `minWastedArea_three_fifths_ub_all_real`,
+  `minBoxSide`, `standardDeficiency`, `standardDeficiency_plus_one_ge`,
+  `standardDeficiency_ge_sub_one`, and `standardDeficiency_ge_half_of_pos`.
 -/
 
 @[expose] public section

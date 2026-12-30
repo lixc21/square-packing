@@ -30,23 +30,30 @@ open scoped ENNReal Pointwise
 /-! ## Section 1: Explicit Universal Constants and Phase-Defect Slice Sets -/
 
 /-- Explicit Liouville bad-initial-set constant. -/
-def C_fl : ℝ := 120 * C_con
+def C_fl : ℝ := 9 * C_con
 
 /-- Explicit good-trajectory phase-accuracy constant. -/
-def C_fl_acc : ℝ := 60 + 32000 * C_con
+def C_fl_acc : ℝ := 32 + 1468 * C_con
 
-/-- Explicit 2D phase-defect section constant. -/
-def C_sec : ℝ := 2 * (C_fl + 12 * C_con) + C_fl_acc + 40
+/-- Explicit 2D phase-defect waste-ratio constant (`D / τ` branch). -/
+def C_sec_D : ℝ := 1 + 64 * C_con
+
+/-- Explicit 2D phase-defect tilt-energy constant (`S2τ` branch, `O(1)`). -/
+def C_sec_S : ℝ := 13
+
+/-- Legacy alias for the 2D phase-defect section constant. -/
+def C_sec : ℝ := C_sec_D
 
 /-- Explicit weighted phase-prediction constant. -/
-def C_pred : ℝ := 16 * C_con * (2 * (C_fl + 12 * C_con) + C_fl_acc)
+def C_pred : ℝ := 8 * C_con * C_sec_D
 
 theorem C_fl_pos : 0 < C_fl := by unfold C_fl; have := C_con_pos; positivity
 theorem C_fl_acc_pos : 0 < C_fl_acc := by unfold C_fl_acc; have := C_con_pos; positivity
-theorem C_sec_pos : 0 < C_sec := by
-  unfold C_sec; have := C_fl_pos; have := C_con_pos; have := C_fl_acc_pos; positivity
+theorem C_sec_D_pos : 0 < C_sec_D := by unfold C_sec_D; have := C_con_pos; positivity
+theorem C_sec_S_pos : 0 < C_sec_S := by unfold C_sec_S; norm_num
+theorem C_sec_pos : 0 < C_sec := C_sec_D_pos
 theorem C_pred_pos : 0 < C_pred := by
-  unfold C_pred; have := C_fl_pos; have := C_con_pos; have := C_fl_acc_pos; positivity
+  unfold C_pred; have := C_con_pos; have := C_sec_D_pos; positivity
 
 /-- Horizontal phase-defect slice set `Z_horiz(x; ε) = {y ∈ [0, L] : ‖u_h(x, y) - 1‖ ≥ ε}`. -/
 def Z_horiz {L : ℝ} (P : Packing L) (x ε : ℝ) : Set ℝ :=
@@ -437,6 +444,255 @@ theorem radial_collar_trace_openRegion_le (q : UnitSquare) (a : Fin 2) {ε : ℝ
     _ = (125 / 16 : ℝ) * ∫ y in q.openRegion, G y := by field_simp [hε0.ne']
     _ ≤ 16 * ∫ y in q.openRegion, G y := by linarith
 
+/-- Tight radial collar trace inequality on a rotated unit square `q` for `f` vanishing on
+`q.innerBox125` (`[-1/2 + 1/125, 1/2 - 1/125]²`) and collar width `ε ∈ (0, 1/100]`:
+`(1 / ε) * ∫ x in {x ∈ q.openRegion | 1 / 2 - ε < |q.canonLocal x a|}, |f x| ≤ (8 / 5) * ∫ z in q.openRegion, (|d0 z| + |d1 z|)`. -/
+theorem radial_collar_trace_openRegion125_le (q : UnitSquare) (a : Fin 2) {ε : ℝ}
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 100)
+    {f d0 d1 : (Fin 2 → ℝ) → ℝ}
+    (hf_c : Continuous f) (hd0_c : Continuous d0) (hd1_c : Continuous d1)
+    (hd0 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 0)) (d0 x) (0 : ℝ))
+    (hd1 : ∀ x, HasDerivAt (fun s : ℝ => f (x + s • stdBasis2 1)) (d1 x) (0 : ℝ))
+    (hzero : ∀ x ∈ q.innerBox125, f x = 0) :
+    let S := {x ∈ q.openRegion | 1 / 2 - ε < |q.canonLocal x a|}
+    (1 / ε) * ∫ x in S, |f x| ≤ (8 / 5 : ℝ) * ∫ z in q.openRegion, (|d0 z| + |d1 z|) := by
+  intro S
+  have hQ_meas := q.openRegion_measurableSet
+  have hcan_c : Continuous (fun x => q.canonLocal x a) := q.canonLocal_continuous a
+  have hS_meas : MeasurableSet S := hQ_meas.inter (isOpen_lt continuous_const hcan_c.abs).measurableSet
+  have hdist_Q : ∀ x ∈ q.openRegion, ∀ b : Fin 2, |x b - q.center b| ≤ 3 / 4 := fun x hx b => by
+    have hnorm : (x 0 - q.center 0) ^ 2 + (x 1 - q.center 1) ^ 2 < 1 / 2 := by
+      have h := q.openRegion_subset_ball hx; unfold normSq2 at h; simpa [Pi.sub_apply] using h
+    have hsq : (x b - q.center b) ^ 2 ≤ (3 / 4 : ℝ) ^ 2 := by
+      fin_cases b
+      · change (x 0 - q.center 0) ^ 2 ≤ (3 / 4 : ℝ) ^ 2; nlinarith only [hnorm, sq_nonneg (x 1 - q.center 1)]
+      · change (x 1 - q.center 1) ^ 2 ≤ (3 / 4 : ℝ) ^ 2; nlinarith only [hnorm, sq_nonneg (x 0 - q.center 0)]
+    rw [← sq_abs] at hsq; nlinarith only [hsq, abs_nonneg (x b - q.center b)]
+  have hp_in : ∀ x ∈ q.openRegion, (1 - (123 / 125 : ℝ)) • q.center + (123 / 125 : ℝ) • x ∈ q.innerBox125 := fun x hx => by
+    have hstd : (rigidEquiv q.center q.angle).symm x ∈ stdOpenSquare := by
+      rw [← q.preimage_openRegion, Set.mem_preimage, (rigidEquiv q.center q.angle).apply_symm_apply]; exact hx
+    intro b _
+    have hlin : (rigidEquiv q.center q.angle).symm ((1 - (123 / 125 : ℝ)) • q.center + (123 / 125 : ℝ) • x) b =
+        (123 / 125 : ℝ) * (rigidEquiv q.center q.angle).symm x b := by
+      rw [rigidEquiv_symm_apply, rigidEquiv_symm_apply]
+      fin_cases b
+      · simp only [Fin.zero_eta, Fin.isValue, Pi.add_apply, Pi.smul_apply, smul_eq_mul, vec2_zero]; ring
+      · simp only [Fin.mk_one, Fin.isValue, Pi.add_apply, Pi.smul_apply, smul_eq_mul, vec2_one]; ring
+    rw [hlin]
+    have hb := hstd b (Set.mem_univ b)
+    exact ⟨by linarith only [hb.1], by linarith only [hb.2]⟩
+  let G : (Fin 2 → ℝ) → ℝ := fun z => |d0 z| + |d1 z|
+  have hGc : Continuous G := hd0_c.abs.add hd1_c.abs
+  have hGnn : ∀ z, 0 ≤ G z := fun z => add_nonneg (abs_nonneg _) (abs_nonneg _)
+  have hpt : ∀ x ∈ q.openRegion, |f x| ≤ (3 / 4 : ℝ) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, G ((1 - t) • q.center + t • x) := fun x hx => by
+    have hderiv_seg : ∀ t : ℝ, HasDerivAt (fun s => f ((1 - s) • q.center + s • x))
+        ((x 0 - q.center 0) * d0 ((1 - t) • q.center + t • x) +
+         (x 1 - q.center 1) * d1 ((1 - t) • q.center + t • x)) t := fun t =>
+      hasDerivAt_segment_2D hd0_c hd1_c hd0 hd1 q.center x t
+    have hci : IntervalIntegrable (fun t => (x 0 - q.center 0) * d0 ((1 - t) • q.center + t • x) +
+        (x 1 - q.center 1) * d1 ((1 - t) • q.center + t • x)) volume (123 / 125) 1 :=
+      ((continuous_const.mul (hd0_c.comp (((continuous_const.sub continuous_id).smul continuous_const).add (continuous_id.smul continuous_const)))).add
+        (continuous_const.mul (hd1_c.comp (((continuous_const.sub continuous_id).smul continuous_const).add (continuous_id.smul continuous_const))))).intervalIntegrable _ _
+    have hval := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hderiv_seg t) hci
+    have hfx : f x = ∫ t in (123 / 125 : ℝ)..1, ((x 0 - q.center 0) * d0 ((1 - t) • q.center + t • x) +
+        (x 1 - q.center 1) * d1 ((1 - t) • q.center + t • x)) := by
+      have h1 : (1 - (1 : ℝ)) • q.center + (1 : ℝ) • x = x := by simp
+      rw [h1, hzero _ (hp_in x hx), sub_zero] at hval; exact hval.symm
+    rw [hfx, intervalIntegral.integral_of_le (by norm_num : (123 / 125 : ℝ) ≤ 1),
+      ← integral_Icc_eq_integral_Ioc, ← integral_const_mul]
+    refine abs_integral_le_integral_abs.trans ?_
+    have hci_icc : IntegrableOn (fun t => (x 0 - q.center 0) * d0 ((1 - t) • q.center + t • x) +
+        (x 1 - q.center 1) * d1 ((1 - t) • q.center + t • x)) (Set.Icc (123 / 125 : ℝ) 1) volume := by
+      rw [IntegrableOn, ← Measure.restrict_congr_set Ioc_ae_eq_Icc]; exact hci.1
+    refine setIntegral_mono_on hci_icc.abs
+      (((hGc.comp (((continuous_const.sub continuous_id).smul continuous_const).add (continuous_id.smul continuous_const))).integrableOn_Icc).const_mul (3 / 4 : ℝ))
+      measurableSet_Icc fun t _ => ?_
+    have hv0 : |x 0 - q.center 0| ≤ 3 / 4 := hdist_Q x hx 0
+    have hv1 : |x 1 - q.center 1| ≤ 3 / 4 := hdist_Q x hx 1
+    calc |(x 0 - q.center 0) * d0 ((1 - t) • q.center + t • x) + (x 1 - q.center 1) * d1 ((1 - t) • q.center + t • x)|
+        ≤ |x 0 - q.center 0| * |d0 ((1 - t) • q.center + t • x)| + |x 1 - q.center 1| * |d1 ((1 - t) • q.center + t • x)| := by
+          rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+      _ ≤ (3 / 4 : ℝ) * |d0 ((1 - t) • q.center + t • x)| + (3 / 4 : ℝ) * |d1 ((1 - t) • q.center + t • x)| :=
+          add_le_add (mul_le_mul_of_nonneg_right hv0 (abs_nonneg _)) (mul_le_mul_of_nonneg_right hv1 (abs_nonneg _))
+      _ = (3 / 4 : ℝ) * G ((1 - t) • q.center + t • x) := by dsimp only [G]; ring
+  have hprod_int : Integrable (fun p : (Fin 2 → ℝ) × ℝ => G ((1 - p.2) • q.center + p.2 • p.1))
+      ((volume.restrict S).prod (volume.restrict (Set.Icc (123 / 125 : ℝ) 1))) := by
+    have hKc : Continuous (fun p : (Fin 2 → ℝ) × ℝ => G ((1 - p.2) • q.center + p.2 • p.1)) :=
+      hGc.comp (((continuous_const.sub continuous_snd).smul continuous_const).add (continuous_snd.smul continuous_fst))
+    have hcomp := q.closedRegion_isCompact.prod (isCompact_Icc (a := (123 / 125 : ℝ)) (b := 1))
+    rw [Measure.prod_restrict]
+    exact (hKc.continuousOn.integrableOn_compact hcomp).mono_set
+      (Set.prod_mono (fun x hx => q.openRegion_subset_closedRegion hx.1) subset_rfl)
+  have hf_int : IntegrableOn (fun x => |f x|) S volume :=
+    (hf_c.abs.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set
+      (fun x hx => q.openRegion_subset_closedRegion hx.1)
+  have hstep1 : ∫ x in S, |f x| ≤ (3 / 4 : ℝ) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, ∫ x in S, G ((1 - t) • q.center + t • x) := by
+    calc ∫ x in S, |f x|
+        ≤ ∫ x in S, (3 / 4 : ℝ) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, G ((1 - t) • q.center + t • x) :=
+          setIntegral_mono_on hf_int (hprod_int.integral_prod_left.const_mul (3 / 4 : ℝ)) hS_meas fun x hx => hpt x hx.1
+      _ = (3 / 4 : ℝ) * ∫ x in S, ∫ t in Set.Icc (123 / 125 : ℝ) 1, G ((1 - t) • q.center + t • x) := integral_const_mul _ _
+      _ = (3 / 4 : ℝ) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, ∫ x in S, G ((1 - t) • q.center + t • x) := by
+          rw [integral_integral_swap hprod_int]
+  let Tset : ℝ → Set (Fin 2 → ℝ) := fun t =>
+    {y ∈ q.openRegion | t * (1 / 2 - ε) < |q.canonLocal y a| ∧ |q.canonLocal y a| < t * (1 / 2)}
+  have hTset_meas : ∀ t, MeasurableSet (Tset t) := fun t =>
+    hQ_meas.inter ((isOpen_lt continuous_const hcan_c.abs).measurableSet.inter (isOpen_lt hcan_c.abs continuous_const).measurableSet)
+  have hchg_t : ∀ t ∈ Set.Icc (123 / 125 : ℝ) 1,
+      ∫ x in S, G ((1 - t) • q.center + t • x) ≤ (104 / 100 : ℝ) * ∫ y in Tset t, G y := fun t ht => by
+    have ht0 : 0 < t := by linarith [ht.1]
+    have ht1 : t ≤ 1 := ht.2
+    let e := rigidEquiv q.center (signedTilt q.angle)
+    have he_mp := rigidEquiv_measurePreserving q.center (signedTilt q.angle)
+    have hcan_eq : ∀ z, e.symm z = q.canonLocal z := q.rigidEquiv_signedTilt_symm_eq_canonLocal
+    have hpreQ : e ⁻¹' q.openRegion = stdOpenSquare := q.preimage_canon_openRegion
+    have hpreS : e ⁻¹' S = {u ∈ stdOpenSquare | 1 / 2 - ε < |u a|} := by
+      ext u; simp only [Set.mem_preimage, S, Set.mem_ofPred_eq, ← hcan_eq, e.symm_apply_apply]
+      rw [← Set.mem_preimage (f := e), hpreQ]
+    have hlin : ∀ u : Fin 2 → ℝ, (1 - t) • q.center + t • e u = e (t • u) := fun u => by
+      change (1 - t) • q.center + t • rigidEquiv q.center (signedTilt q.angle) u =
+        rigidEquiv q.center (signedTilt q.angle) (t • u)
+      rw [rigidEquiv_apply, rigidEquiv_apply]
+      ext i; fin_cases i
+      · simp only [Fin.zero_eta, Fin.isValue, Pi.add_apply, Pi.smul_apply, smul_eq_mul, vec2_zero]; ring
+      · simp only [Fin.mk_one, Fin.isValue, Pi.add_apply, Pi.smul_apply, smul_eq_mul, vec2_one]; ring
+    have hL : ∫ x in S, G ((1 - t) • q.center + t • x) = ∫ u in e ⁻¹' S, G (e (t • u)) := by
+      have h := he_mp.setIntegral_preimage_emb e.measurableEmbedding (fun x => G ((1 - t) • q.center + t • x)) S
+      rw [← h]; exact setIntegral_congr_fun (e.measurable hS_meas) fun u _ => by rw [hlin u]
+    let S' : Set (Fin 2 → ℝ) := e ⁻¹' S
+    let T' : Set (Fin 2 → ℝ) := e ⁻¹' Tset t
+    have hSmul_sub : (t • ·) '' S' ⊆ T' := by
+      rintro v ⟨u, hu, rfl⟩
+      dsimp only [S'] at hu; rw [hpreS] at hu
+      change e (t • u) ∈ Tset t
+      have hcanv : q.canonLocal (e (t • u)) = t • u := by rw [← hcan_eq, e.symm_apply_apply]
+      refine ⟨(q.mem_regions_iff_canonLocal _).1.mpr ?_, ?_, ?_⟩
+      · rw [hcanv]; constructor
+        · have h0 := hu.1 0 (Set.mem_univ 0)
+          simp only [Pi.smul_apply, smul_eq_mul, Set.mem_Ioo] at h0 ⊢
+          rw [abs_lt]; exact ⟨by nlinarith [h0.1], by nlinarith [h0.2]⟩
+        · have h1 := hu.1 1 (Set.mem_univ 1)
+          simp only [Pi.smul_apply, smul_eq_mul, Set.mem_Ioo] at h1 ⊢
+          rw [abs_lt]; exact ⟨by nlinarith [h1.1], by nlinarith [h1.2]⟩
+      · rw [hcanv, Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht0]
+        exact mul_lt_mul_of_pos_left hu.2 ht0
+      · rw [hcanv, Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht0]
+        have ha := hu.1 a (Set.mem_univ a)
+        exact mul_lt_mul_of_pos_left (abs_lt.mpr ha) ht0
+    have hsc := Measure.setIntegral_comp_smul_of_pos (μ := (volume : Measure (Fin 2 → ℝ))) (fun v => G (e v)) S' ht0
+    simp only [Module.finrank_fin_fun, smul_eq_mul] at hsc
+    rw [hL, hsc]
+    have hinv_le : (t ^ 2)⁻¹ ≤ 104 / 100 := by
+      rw [inv_le_comm₀ (sq_pos_of_pos ht0) (by norm_num : (0 : ℝ) < 104 / 100)]
+      nlinarith [ht.1]
+    have hR : ∫ y in Tset t, G y = ∫ v in T', G (e v) :=
+      (he_mp.setIntegral_preimage_emb e.measurableEmbedding G (Tset t)).symm
+    have hmono : ∫ v in t • S', G (e v) ≤ ∫ v in T', G (e v) := by
+      refine setIntegral_mono_set ?_ (Eventually.of_forall fun _ => hGnn _) (Eventually.of_forall fun v hv => hSmul_sub hv)
+      have hTi : IntegrableOn G (Tset t) volume :=
+        (hGc.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set
+          (fun y hy => q.openRegion_subset_closedRegion hy.1)
+      exact (he_mp.integrableOn_comp_preimage e.measurableEmbedding (s := Tset t)).mpr hTi
+    have hnn : 0 ≤ ∫ v in T', G (e v) := setIntegral_nonneg (e.measurable (hTset_meas t)) fun _ _ => hGnn _
+    rw [hR]
+    calc (t ^ 2)⁻¹ * ∫ v in t • S', G (e v)
+        ≤ (t ^ 2)⁻¹ * ∫ v in T', G (e v) := mul_le_mul_of_nonneg_left hmono (by positivity)
+      _ ≤ (104 / 100 : ℝ) * ∫ v in T', G (e v) := mul_le_mul_of_nonneg_right hinv_le hnn
+  let indT : ℝ × (Fin 2 → ℝ) → ℝ := fun p =>
+    if p.1 * (1 / 2 - ε) < |q.canonLocal p.2 a| ∧ |q.canonLocal p.2 a| < p.1 * (1 / 2) then G p.2 else 0
+  have hindT_meas : Measurable indT := by
+    have hset : MeasurableSet {p : ℝ × (Fin 2 → ℝ) | p.1 * (1 / 2 - ε) < |q.canonLocal p.2 a| ∧ |q.canonLocal p.2 a| < p.1 * (1 / 2)} :=
+      (isOpen_lt (continuous_fst.mul continuous_const) (hcan_c.comp continuous_snd).abs).measurableSet.inter
+        (isOpen_lt (hcan_c.comp continuous_snd).abs (continuous_fst.mul continuous_const)).measurableSet
+    exact (hGc.comp continuous_snd).measurable.ite hset measurable_const
+  have hindT_int : Integrable indT ((volume.restrict (Set.Icc (123 / 125 : ℝ) 1)).prod (volume.restrict q.openRegion)) := by
+    have hdom : Integrable (fun p : ℝ × (Fin 2 → ℝ) => G p.2)
+        ((volume.restrict (Set.Icc (123 / 125 : ℝ) 1)).prod (volume.restrict q.openRegion)) := by
+      rw [Measure.prod_restrict]
+      exact ((hGc.comp continuous_snd).continuousOn.integrableOn_compact
+        ((isCompact_Icc (a := (123 / 125 : ℝ)) (b := 1)).prod q.closedRegion_isCompact)).mono_set
+        (Set.prod_mono subset_rfl q.openRegion_subset_closedRegion)
+    refine hdom.mono' hindT_meas.aestronglyMeasurable (Eventually.of_forall fun p => ?_)
+    dsimp only [indT]; split_ifs
+    · rw [Real.norm_eq_abs, abs_of_nonneg (hGnn p.2)]
+    · rw [norm_zero]; exact hGnn p.2
+  have hstep2 : ∫ t in Set.Icc (123 / 125 : ℝ) 1, ∫ x in S, G ((1 - t) • q.center + t • x) ≤
+      (104 / 100 : ℝ) * ∫ t in Set.Icc (123 / 125 : ℝ) 1, ∫ y in q.openRegion, indT (t, y) := by
+    rw [← integral_const_mul]
+    refine setIntegral_mono_on hprod_int.integral_prod_right (hindT_int.integral_prod_left.const_mul _) measurableSet_Icc fun t ht => ?_
+    refine (hchg_t t ht).trans_eq ?_
+    congr 1
+    rw [← integral_indicator (hTset_meas t), ← integral_indicator hQ_meas]
+    congr 1; funext y
+    by_cases hy : y ∈ q.openRegion
+    · rw [Set.indicator_of_mem hy]
+      by_cases hc : t * (1 / 2 - ε) < |q.canonLocal y a| ∧ |q.canonLocal y a| < t * (1 / 2)
+      · have hmem : y ∈ Tset t := ⟨hy, hc⟩
+        rw [Set.indicator_of_mem hmem]; dsimp only [indT]; split_ifs; rfl
+      · have hnot : y ∉ Tset t := fun h => hc h.2
+        rw [Set.indicator_of_notMem hnot]; dsimp only [indT]; split_ifs; rfl
+    · have hnot : y ∉ Tset t := fun h => hy h.1
+      rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hnot]
+  have hswapT := integral_integral_swap (f := fun t y => indT (t, y)) hindT_int
+  rw [hswapT] at hstep2
+  have hslice_y : ∀ y ∈ q.openRegion, ∫ t in Set.Icc (123 / 125 : ℝ) 1, indT (t, y) ≤ ((100 / 49 : ℝ) * ε) * G y := fun y hy => by
+    let r : ℝ := |q.canonLocal y a|
+    have hr_lt : r < 1 / 2 := by
+      have h := (q.mem_regions_iff_canonLocal y).1.mp hy
+      fin_cases a; exact h.1; exact h.2
+    have hr_nn : 0 ≤ r := abs_nonneg _
+    let I : Set ℝ := Set.Icc (2 * r) (r / (1 / 2 - ε))
+    have hpt_t : ∀ t ∈ Set.Icc (123 / 125 : ℝ) 1, indT (t, y) ≤ I.indicator (fun _ => G y) t := fun t _ => by
+      dsimp only [indT]
+      split_ifs with hc
+      · have hmem : t ∈ I := ⟨by linarith [hc.2], (le_div_iff₀ (by linarith : (0 : ℝ) < 1 / 2 - ε)).mpr (by linarith [hc.1])⟩
+        rw [Set.indicator_of_mem hmem]
+      · exact Set.indicator_nonneg (fun _ _ => hGnn y) t
+    have hi1 : IntegrableOn (fun t => indT (t, y)) (Set.Icc (123 / 125 : ℝ) 1) volume := by
+      have hdom : IntegrableOn (fun _ : ℝ => G y) (Set.Icc (123 / 125 : ℝ) 1) volume :=
+        integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
+      refine hdom.mono' (hindT_meas.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable (Eventually.of_forall fun t => ?_)
+      dsimp only [indT]; split_ifs
+      · rw [Real.norm_eq_abs, abs_of_nonneg (hGnn y)]
+      · rw [norm_zero]; exact hGnn y
+    have hi2 : IntegrableOn (I.indicator (fun _ => G y)) (Set.Icc (123 / 125 : ℝ) 1) volume :=
+      (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)).indicator isClosed_Icc.measurableSet
+    calc ∫ t in Set.Icc (123 / 125 : ℝ) 1, indT (t, y)
+        ≤ ∫ t in Set.Icc (123 / 125 : ℝ) 1, I.indicator (fun _ => G y) t := setIntegral_mono_on hi1 hi2 measurableSet_Icc hpt_t
+      _ ≤ ∫ t : ℝ, I.indicator (fun _ => G y) t :=
+          setIntegral_le_integral ((integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)).integrable_indicator isClosed_Icc.measurableSet)
+            (Eventually.of_forall fun t => Set.indicator_nonneg (fun _ _ => hGnn y) t)
+      _ = (volume I).toReal * G y := by
+          rw [integral_indicator isClosed_Icc.measurableSet, setIntegral_const, Measure.real, smul_eq_mul]
+      _ ≤ ((100 / 49 : ℝ) * ε) * G y := by
+          refine mul_le_mul_of_nonneg_right ?_ (hGnn y)
+          dsimp only [I]; rw [Real.volume_Icc]
+          have hlen : r / (1 / 2 - ε) - 2 * r ≤ (100 / 49 : ℝ) * ε := by
+            have hden : (49 / 100 : ℝ) ≤ 1 / 2 - ε := by linarith
+            have hne : (1 / 2 : ℝ) - ε ≠ 0 := by linarith
+            have h1 : r / (1 / 2 - ε) - 2 * r = (2 * ε * r) / (1 / 2 - ε) := by
+              apply mul_right_cancel₀ hne
+              rw [sub_mul, div_mul_cancel₀ _ hne, div_mul_cancel₀ _ hne]; ring
+            rw [h1, div_le_iff₀ (by linarith)]
+            nlinarith
+          calc (ENNReal.ofReal (r / (1 / 2 - ε) - 2 * r)).toReal
+              ≤ (ENNReal.ofReal ((100 / 49 : ℝ) * ε)).toReal :=
+                ENNReal.toReal_mono ENNReal.ofReal_ne_top (ENNReal.ofReal_le_ofReal hlen)
+            _ = (100 / 49 : ℝ) * ε := ENNReal.toReal_ofReal (by positivity)
+  have htot : ∫ y in q.openRegion, ∫ t in Set.Icc (123 / 125 : ℝ) 1, indT (t, y) ≤ ((100 / 49 : ℝ) * ε) * ∫ y in q.openRegion, G y := by
+    rw [← integral_const_mul]
+    exact setIntegral_mono_on hindT_int.integral_prod_right
+      (((hGc.continuousOn.integrableOn_compact q.closedRegion_isCompact).mono_set q.openRegion_subset_closedRegion).const_mul _)
+      hQ_meas hslice_y
+  have hcomb : ∫ x in S, |f x| ≤ (78 / 49 : ℝ) * ε * ∫ y in q.openRegion, G y := by
+    have h1 := mul_le_mul_of_nonneg_left hstep2 (by norm_num : (0 : ℝ) ≤ 3 / 4)
+    have h2 := mul_le_mul_of_nonneg_left htot (by norm_num : (0 : ℝ) ≤ (3 / 4 : ℝ) * (104 / 100 : ℝ))
+    linarith
+  have hG_int_nn : 0 ≤ ∫ y in q.openRegion, G y := setIntegral_nonneg hQ_meas fun _ _ => hGnn _
+  calc (1 / ε) * ∫ x in S, |f x|
+      ≤ (1 / ε) * ((78 / 49 : ℝ) * ε * ∫ y in q.openRegion, G y) := mul_le_mul_of_nonneg_left hcomb (by positivity)
+    _ = (78 / 49 : ℝ) * ∫ y in q.openRegion, G y := by field_simp [hε0.ne']
+    _ ≤ (8 / 5 : ℝ) * ∫ y in q.openRegion, G y := by linarith
+
 /-- 1D image measure bound: for any measurable `A ⊆ ℝ` and `C¹` map `g : ℝ → ℝ` with
 derivative `g'`, `volume (g '' A) ≤ ∫⁻ x in A, ENNReal.ofReal |g' x|`. -/
 theorem volume_image_le_lintegral_abs_deriv {g g' : ℝ → ℝ} {A : Set ℝ} (hA : MeasurableSet A)
@@ -462,10 +718,10 @@ theorem smoothTileField_zero_of_coord_le_neg1 {L : ℝ} (P : Packing L)
     smoothTileField P w x = 0 := by
   rw [smoothTileField_eq_sum]
   refine Finset.sum_eq_zero fun q hq => ?_
-  have h0 : ∫ y in q.openRegion, mol2D (1 / 20) (x - y) = 0 := by
+  have h0 : ∫ y in q.openRegion, mol2D (1 / 125) (x - y) = 0 := by
     refine setIntegral_eq_zero_of_forall_eq_zero fun y hy => ?_
     rcases P.inBox q hq y hy with ⟨hy0l, _, hy1l, _⟩
-    have hge : (1 / 20 : ℝ) ^ 2 ≤ (x - y) 0 ^ 2 + (x - y) 1 ^ 2 := by
+    have hge : (1 / 125 : ℝ) ^ 2 ≤ (x - y) 0 ^ 2 + (x - y) 1 ^ 2 := by
       simp only [Pi.sub_apply]
       rcases hx with h | h <;> nlinarith
     exact mol2D_zero_of_normSq_ge (by norm_num) hge
@@ -578,7 +834,7 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
     volume (badSetAx P τ ax) ≤ ENNReal.ofReal (C_fl * D / τ) ∧
     (∀ x ∈ Set.Icc (0 : ℝ) L,
       MeasurableSet (EbadAx P τ ax x) ∧
-      volume (EbadAx P τ ax x) ≤ ENNReal.ofReal ((C_fl + 12 * C_con) * D / τ)) ∧
+      volume (EbadAx P τ ax x) ≤ ENNReal.ofReal (C_fl * D / τ)) ∧
     (∀ y₀ ∉ badSetAx P τ ax, ∀ s ∈ Set.Icc (-2 : ℝ) (L + 2),
       (1 / 2 : ℝ) ≤ jacAx P τ ax s y₀ ∧ jacAx P τ ax s y₀ ≤ 2 ∧
       sTildeAlpha P (2 * τ) (ptAx ax s (flowAx P τ ax s y₀)) < τ / 2) := by
@@ -589,10 +845,10 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
   have hD_nn : 0 ≤ D := wastedArea_nonneg P
   have hC2_nn : 0 ≤ C_con := C_con_pos.le
   have hw_hyps : Continuous (Function.uncurry (wAx P τ ax)) ∧ Continuous (Function.uncurry (wyAx P τ ax)) ∧
-      (∀ t y, |wAx P τ ax t y| ≤ 3 * τ) ∧
+      (∀ t y, |wAx P τ ax t y| ≤ (21 / 10 : ℝ) * τ) ∧
       (∀ t y, HasDerivAt (wAx P τ ax t) (wyAx P τ ax t y) y) ∧
-      (∀ t y, |wyAx P τ ax t y| ≤ 60 * K1_mol2D * τ) ∧
-      (∀ t y₁ y₂, |wyAx P τ ax t y₁ - wyAx P τ ax t y₂| ≤ (1200 * K2_mol2D * τ) * |y₁ - y₂|) := by
+      (∀ t y, |wyAx P τ ax t y| ≤ 265 * K1_mol2D * τ) ∧
+      (∀ t y₁ y₂, |wyAx P τ ax t y₁ - wyAx P τ ax t y₂| ≤ (33000 * K2_mol2D * τ) * |y₁ - y₂|) := by
     fin_cases ax
     · have hw0 : wAx P τ ((fun i => i) ⟨0, by decide⟩) = wH_tau P τ := funext fun _ => funext fun _ => rfl
       have hwy0 : wyAx P τ ((fun i => i) ⟨0, by decide⟩) = wHy_tau P τ := funext fun _ => funext fun _ => rfl
@@ -600,7 +856,7 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
     · have hw1 : wAx P τ ((fun i => i) ⟨1, by decide⟩) = wV_tau P τ := funext fun _ => funext fun _ => rfl
       have hwy1 : wyAx P τ ((fun i => i) ⟨1, by decide⟩) = wVx_tau P τ := funext fun _ => funext fun _ => rfl
       rw [hw1, hwy1]; exact hV
-  have hw_lip : ∀ t y₁ y₂, |wAx P τ ax t y₁ - wAx P τ ax t y₂| ≤ (60 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
+  have hw_lip : ∀ t y₁ y₂, |wAx P τ ax t y₁ - wAx P τ ax t y₂| ≤ (265 * K1_mol2D * τ) * |y₁ - y₂| := fun t y₁ y₂ => by
     have h := Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ => (hw_hyps.2.2.2.1 t y).differentiableAt)
       (fun y _ => by rw [(hw_hyps.2.2.2.1 t y).deriv, Real.norm_eq_abs]; exact hw_hyps.2.2.2.2.1 t y)
       convex_univ (Set.mem_univ y₂) (Set.mem_univ y₁)
@@ -633,7 +889,7 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
     have h1 := hinit_c.comp ((continuous_const (y := x)).prodMk continuous_id)
     exact h1
   have hwy_L1 : Integrable (fun p : ℝ × ℝ => |wyAx P τ ax p.1 p.2|) volume ∧
-      ∫ p : ℝ × ℝ, |wyAx P τ ax p.1 p.2| ≤ 12 * C_con * D := by
+      ∫ p : ℝ × ℝ, |wyAx P τ ax p.1 p.2| ≤ 3 * C_con * D := by
     have ha_idx : ∃ a : Fin 2, ∀ p : ℝ × ℝ, |wyAx P τ ax p.1 p.2| = |vTauField_d1 P τ a (ptAx ax p.1 p.2)| := by
       fin_cases ax
       · exact ⟨1, fun _ => rfl⟩
@@ -648,7 +904,7 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
   have hw_c : Continuous (fun p : ℝ × ℝ => wAx P τ ax p.1 p.2) := hw_hyps.1
   have hwy_c : Continuous (fun p : ℝ × ℝ => |wyAx P τ ax p.1 p.2|) := hw_hyps.2.1.abs
   have hA_cont : Continuous (fun y₀ : ℝ => ∫ s in (-2 : ℝ)..(L + 2), |wyAx P τ ax s (flowAx P τ ax s y₀)|) := by
-    refine intervalIntegral.continuous_of_dominated_interval (bound := fun _ => 60 * K1_mol2D * τ)
+    refine intervalIntegral.continuous_of_dominated_interval (bound := fun _ => 265 * K1_mol2D * τ)
       (fun y₀ => by have h1 := hwy_c.comp (continuous_id.prodMk (hflow_s y₀)); exact h1.aestronglyMeasurable)
       (fun y₀ => Eventually.of_forall fun s _ => by rw [Real.norm_eq_abs, abs_abs]; exact hw_hyps.2.2.2.2.1 s _)
       intervalIntegrable_const
@@ -693,8 +949,8 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
     rcases abs_le.mp habs_int with ⟨hlo, hhi⟩
     unfold jacAx flow1DJac
     exact ⟨exp_half_bounds.1.trans (Real.exp_le_exp.mpr hlo), (Real.exp_le_exp.mpr hhi).trans exp_half_bounds.2.2⟩
-  -- Bound 1: exponential FTC bound on `volume (badJacAx P τ ax) ≤ 36 C_con D`
-  have hVol_Jac : volume (badJacAx P τ ax) ≤ ENNReal.ofReal (36 * C_con * D) := by
+  -- Bound 1: exponential FTC bound on `volume (badJacAx P τ ax) ≤ 9 C_con D`
+  have hVol_Jac : volume (badJacAx P τ ax) ≤ ENNReal.ofReal (9 * C_con * D) := by
     have hpt_exp : ∀ y₀ : ℝ,
         ENNReal.ofReal (1 - Real.exp (-(∫ s in (-2 : ℝ)..(L + 2), |wyAx P τ ax s (flowAx P τ ax s y₀)|))) ≤
           ∫⁻ s in Set.Icc (-2 : ℝ) (L + 2), ENNReal.ofReal (jacAx P τ ax s y₀ * |wyAx P τ ax s (flowAx P τ ax s y₀)|) := fun y₀ => by
@@ -746,7 +1002,7 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
         _ ≤ ∫⁻ y₀ : ℝ, ENNReal.ofReal (1 - Real.exp (-(∫ s in (-2 : ℝ)..(L + 2), |wyAx P τ ax s (flowAx P τ ax s y₀)|))) :=
             setLIntegral_le_lintegral _ _
     have hswap : ∫⁻ y₀ : ℝ, ∫⁻ s in Set.Icc (-2 : ℝ) (L + 2), ENNReal.ofReal (jacAx P τ ax s y₀ * |wyAx P τ ax s (flowAx P τ ax s y₀)|) ≤
-        ENNReal.ofReal (12 * C_con * D) := by
+        ENNReal.ofReal (3 * C_con * D) := by
       rw [lintegral_lintegral_swap hm_prod.aemeasurable]
       have hinner : ∀ s : ℝ, ∫⁻ y₀ : ℝ, ENNReal.ofReal (jacAx P τ ax s y₀ * |wyAx P τ ax s (flowAx P τ ax s y₀)|) =
           ∫⁻ y : ℝ, ENNReal.ofReal |wyAx P τ ax s y| := fun s => by
@@ -764,13 +1020,13 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
                 (ENNReal.measurable_ofReal.comp hwy_c.measurable).aemeasurable]
         _ = ENNReal.ofReal (∫ p : ℝ × ℝ, |wyAx P τ ax p.1 p.2|) :=
             (ofReal_integral_eq_lintegral_ofReal hwy_L1.1 (Eventually.of_forall fun _ => abs_nonneg _)).symm
-        _ ≤ ENNReal.ofReal (12 * C_con * D) := ENNReal.ofReal_le_ofReal hwy_L1.2
+        _ ≤ ENNReal.ofReal (3 * C_con * D) := ENNReal.ofReal_le_ofReal hwy_L1.2
     have hmul := hmarkov.trans ((lintegral_mono hpt_exp).trans hswap)
     calc volume (badJacAx P τ ax)
         = ENNReal.ofReal 3 * (ENNReal.ofReal (1 / 3 : ℝ) * volume (badJacAx P τ ax)) := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]; norm_num
-      _ ≤ ENNReal.ofReal 3 * ENNReal.ofReal (12 * C_con * D) := mul_le_mul_of_nonneg_left hmul bot_le
-      _ = ENNReal.ofReal (36 * C_con * D) := by rw [← ENNReal.ofReal_mul (by norm_num)]; congr 1; ring
+      _ ≤ ENNReal.ofReal 3 * ENNReal.ofReal (3 * C_con * D) := mul_le_mul_of_nonneg_left hmul bot_le
+      _ = ENNReal.ofReal (9 * C_con * D) := by rw [← ENNReal.ofReal_mul (by norm_num)]; congr 1; ring
   -- Bound 2: tilt-crossing bound `volume (badTiltAx \ badJacAx) ≤ 8 C_con D / τ`
   have hVol_Tilt : volume (badTiltAx P τ ax \ badJacAx P τ ax) ≤ ENNReal.ofReal (8 * C_con * D / τ) := by
     have hsT_gen := smoothTileField_general_C2 hL (by positivity : 0 ≤ 2 * τ) P (truncSinWeight (2 * τ)) (fun q _ => by
@@ -958,9 +1214,9 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
           rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), show (2 / τ) * (τ / 2) = 1 by field_simp [hτ0.ne'], ENNReal.ofReal_one, one_mul]
       _ ≤ ENNReal.ofReal (2 / τ) * ENNReal.ofReal (4 * C_con * D) := mul_le_mul_of_nonneg_left hmul bot_le
       _ = ENNReal.ofReal (8 * C_con * D / τ) := by rw [← ENNReal.ofReal_mul (by positivity)]; congr 1; ring
-  -- Bound 3: boundary-hit bound `volume (badBdryAx \ badJacAx) ≤ 24 C_con D`
+  -- Bound 3: boundary-hit bound `volume (badBdryAx \ badJacAx) ≤ 6 C_con D`
   have hVol_Bdry_c : ∀ c : ℝ, volume (((fun s => initAx P τ ax s c) '' Set.Icc (-2 : ℝ) (L + 2)) \ badJacAx P τ ax) ≤
-      ENNReal.ofReal (12 * C_con * D) := fun c => by
+      ENNReal.ofReal (3 * C_con * D) := fun c => by
     let g : ℝ → ℝ := fun s => initAx P τ ax s c
     let A : Set ℝ := {s ∈ Set.Icc (-2 : ℝ) (L + 2) | g s ∉ badJacAx P τ ax}
     have hA_meas : MeasurableSet A := measurableSet_Icc.inter ((hinit_s c).measurable hJac_meas.compl)
@@ -999,11 +1255,11 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
       _ = ENNReal.ofReal (∫ s : ℝ, ∫ y : ℝ, |wyAx P τ ax s y|) :=
           (ofReal_integral_eq_lintegral_ofReal (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hwy_L1.1).integral_prod_left
             (Eventually.of_forall fun _ => integral_nonneg fun _ => abs_nonneg _)).symm
-      _ ≤ ENNReal.ofReal (12 * C_con * D) := by
+      _ ≤ ENNReal.ofReal (3 * C_con * D) := by
           apply ENNReal.ofReal_le_ofReal
           rw [← integral_prod (fun p : ℝ × ℝ => |wyAx P τ ax p.1 p.2|) (Measure.volume_eq_prod (α := ℝ) (β := ℝ) ▸ hwy_L1.1), ← Measure.volume_eq_prod]
           exact hwy_L1.2
-  have hVol_Bad : volume (badSetAx P τ ax) ≤ ENNReal.ofReal (C_fl * D / τ) := by
+  have hVol_Bad_tight : volume (badSetAx P τ ax) ≤ ENNReal.ofReal ((271 / 32 : ℝ) * C_con * D / τ) := by
     have hcov_set : badSetAx P τ ax ⊆ badJacAx P τ ax ∪ (badTiltAx P τ ax \ badJacAx P τ ax) ∪
         (((fun s => initAx P τ ax s 0) '' Set.Icc (-2 : ℝ) (L + 2)) \ badJacAx P τ ax) ∪
         (((fun s => initAx P τ ax s L) '' Set.Icc (-2 : ℝ) (L + 2)) \ badJacAx P τ ax) := by
@@ -1023,22 +1279,28 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
           volume (((fun s => initAx P τ ax s 0) '' Set.Icc (-2 : ℝ) (L + 2)) \ badJacAx P τ ax) +
           volume (((fun s => initAx P τ ax s L) '' Set.Icc (-2 : ℝ) (L + 2)) \ badJacAx P τ ax) :=
           (measure_mono hcov_set).trans ((measure_union_le _ _).trans (add_le_add ((measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl)) le_rfl))
-      _ ≤ ENNReal.ofReal (36 * C_con * D) + ENNReal.ofReal (8 * C_con * D / τ) +
-          ENNReal.ofReal (12 * C_con * D) + ENNReal.ofReal (12 * C_con * D) :=
+      _ ≤ ENNReal.ofReal (9 * C_con * D) + ENNReal.ofReal (8 * C_con * D / τ) +
+          ENNReal.ofReal (3 * C_con * D) + ENNReal.ofReal (3 * C_con * D) :=
           add_le_add (add_le_add (add_le_add hVol_Jac hVol_Tilt) (hVol_Bdry_c 0)) (hVol_Bdry_c L)
-      _ = ENNReal.ofReal (60 * C_con * D + 8 * C_con * D / τ) := by
+      _ = ENNReal.ofReal (15 * C_con * D + 8 * C_con * D / τ) := by
           rw [← ENNReal.ofReal_add (by positivity) (by positivity),
               ← ENNReal.ofReal_add (by positivity) (by positivity),
               ← ENNReal.ofReal_add (by positivity) (by positivity)]
           congr 1; ring
-      _ ≤ ENNReal.ofReal (C_fl * D / τ) := by
-          apply ENNReal.ofReal_le_ofReal; unfold C_fl
-          have h1τ : (1 : ℝ) ≤ 1 / τ := by rw [le_div_iff₀ hτ0]; linarith
-          have hle : 60 * C_con * D ≤ 60 * C_con * D * (1 / τ) := by nlinarith [mul_nonneg hC2_nn hD_nn]
-          have heq : 60 * C_con * D * (1 / τ) = 60 * C_con * D / τ := by ring
-          have hsub : 120 * C_con * D / τ - (60 * C_con * D / τ + 8 * C_con * D / τ) = 52 * (C_con * D / τ) := by ring
-          have hnn : 0 ≤ C_con * D / τ := by positivity
+      _ ≤ ENNReal.ofReal ((271 / 32 : ℝ) * C_con * D / τ) := by
+          apply ENNReal.ofReal_le_ofReal
+          have h1τ : (1 : ℝ) ≤ (1 / 32 : ℝ) / τ := by rw [le_div_iff₀ hτ0]; linarith
+          have hle : 15 * C_con * D ≤ (15 / 32 : ℝ) * C_con * D / τ := by
+            have := mul_le_mul_of_nonneg_left h1τ (show 0 ≤ 15 * C_con * D by positivity)
+            linarith [show 15 * C_con * D * ((1 / 32 : ℝ) / τ) = (15 / 32 : ℝ) * C_con * D / τ by ring]
+          have hsum : (15 / 32 : ℝ) * C_con * D / τ + 8 * C_con * D / τ = (271 / 32 : ℝ) * C_con * D / τ := by ring
           linarith
+  have hVol_Bad : volume (badSetAx P τ ax) ≤ ENNReal.ofReal (C_fl * D / τ) := by
+    refine hVol_Bad_tight.trans (ENNReal.ofReal_le_ofReal ?_)
+    unfold C_fl
+    have hnn : 0 ≤ C_con * D / τ := by positivity
+    linarith [show (271 / 32 : ℝ) * C_con * D / τ = (271 / 32 : ℝ) * (C_con * D / τ) by ring,
+      show 9 * C_con * D / τ = 9 * (C_con * D / τ) by ring]
   refine ⟨hBad_meas, hVol_Bad, fun x hx => ?_, fun y₀ hy₀ s hs => ?_⟩
   · have hpre : EbadAx P τ ax x = (fun y => initAx P τ ax x y) ⁻¹' badSetAx P τ ax := by
       ext y; constructor
@@ -1048,7 +1310,7 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
     have hE_meas : MeasurableSet (EbadAx P τ ax x) :=
       hpre ▸ (hinit_y x).measurable hBad_meas
     have hliou := (hcov (-2) x).2.2.2 (by linarith [hx.1]) (badSetAx P τ ax) hBad_meas
-    have hwy_box : ∫⁻ s in Set.Icc (-2 : ℝ) x, ∫⁻ y : ℝ, ENNReal.ofReal |wyAx P τ ax s y| ≤ ENNReal.ofReal (12 * C_con * D) := by
+    have hwy_box : ∫⁻ s in Set.Icc (-2 : ℝ) x, ∫⁻ y : ℝ, ENNReal.ofReal |wyAx P τ ax s y| ≤ ENNReal.ofReal (3 * C_con * D) := by
       calc _ ≤ ∫⁻ s : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal |wyAx P τ ax s y| := setLIntegral_le_lintegral _ _
         _ = ∫⁻ p : ℝ × ℝ, ENNReal.ofReal |wyAx P τ ax p.1 p.2| := by
             rw [Measure.volume_eq_prod,
@@ -1056,20 +1318,21 @@ theorem badSets_and_liouville {L τ : ℝ} (hL : 0 < L) (hτ0 : 0 < τ) (hτ1 : 
                 (ENNReal.measurable_ofReal.comp hwy_c.measurable).aemeasurable]
         _ = ENNReal.ofReal (∫ p : ℝ × ℝ, |wyAx P τ ax p.1 p.2|) :=
             (ofReal_integral_eq_lintegral_ofReal hwy_L1.1 (Eventually.of_forall fun _ => abs_nonneg _)).symm
-        _ ≤ ENNReal.ofReal (12 * C_con * D) := ENNReal.ofReal_le_ofReal hwy_L1.2
+        _ ≤ ENNReal.ofReal (3 * C_con * D) := ENNReal.ofReal_le_ofReal hwy_L1.2
     refine ⟨hE_meas, ?_⟩
-    have hCfl_nn : 0 ≤ C_fl := by unfold C_fl; positivity
     calc volume (EbadAx P τ ax x)
-        ≤ ENNReal.ofReal (C_fl * D / τ) + ENNReal.ofReal (12 * C_con * D) :=
-          hliou.trans (add_le_add hVol_Bad hwy_box)
-      _ = ENNReal.ofReal (C_fl * D / τ + 12 * C_con * D) := (ENNReal.ofReal_add (by positivity) (by positivity)).symm
-      _ ≤ ENNReal.ofReal ((C_fl + 12 * C_con) * D / τ) := by
-          apply ENNReal.ofReal_le_ofReal
-          have h1τ : (1 : ℝ) ≤ 1 / τ := by rw [le_div_iff₀ hτ0]; linarith
-          have hle : 12 * C_con * D ≤ 12 * C_con * D / τ := by
-            have := mul_le_mul_of_nonneg_left h1τ (show 0 ≤ 12 * C_con * D by positivity)
-            linarith [show 12 * C_con * D * (1 / τ) = 12 * C_con * D / τ by ring]
-          linarith [show (C_fl + 12 * C_con) * D / τ = C_fl * D / τ + 12 * C_con * D / τ by ring]
+        ≤ ENNReal.ofReal ((271 / 32 : ℝ) * C_con * D / τ) + ENNReal.ofReal (3 * C_con * D) :=
+          hliou.trans (add_le_add hVol_Bad_tight hwy_box)
+      _ = ENNReal.ofReal ((271 / 32 : ℝ) * C_con * D / τ + 3 * C_con * D) := (ENNReal.ofReal_add (by positivity) (by positivity)).symm
+      _ ≤ ENNReal.ofReal (C_fl * D / τ) := by
+          apply ENNReal.ofReal_le_ofReal; unfold C_fl
+          have h1τ : (1 : ℝ) ≤ (1 / 32 : ℝ) / τ := by rw [le_div_iff₀ hτ0]; linarith
+          have hle : 3 * C_con * D ≤ (3 / 32 : ℝ) * C_con * D / τ := by
+            have := mul_le_mul_of_nonneg_left h1τ (show 0 ≤ 3 * C_con * D by positivity)
+            linarith [show 3 * C_con * D * ((1 / 32 : ℝ) / τ) = (3 / 32 : ℝ) * C_con * D / τ by ring]
+          have hnn : 0 ≤ C_con * D / τ := by positivity
+          linarith [show (271 / 32 : ℝ) * C_con * D / τ + (3 / 32 : ℝ) * C_con * D / τ = (274 / 32 : ℝ) * (C_con * D / τ) by ring,
+            show 9 * C_con * D / τ = 9 * (C_con * D / τ) by ring]
   · have hnjac : y₀ ∉ badJacAx P τ ax := fun h => hy₀ (Or.inl (Or.inl h))
     have hntilt : y₀ ∉ badTiltAx P τ ax := fun h => hy₀ (Or.inl (Or.inr h))
     have hJ := hJ_good y₀ hnjac s hs
